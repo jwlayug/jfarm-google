@@ -287,8 +287,8 @@ export const EmployeePerformanceChart: React.FC<EmployeePerformanceProps> = ({ d
                   cursor={{fill: '#F1F3E0', opacity: 0.5}}
                   contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
                   formatter={(value: number, name: string) => {
-                      if (name === 'Earnings') return [`₱${value.toLocaleString()}`, 'Earnings'];
-                      if (name === 'Debt') return [`₱${value.toLocaleString()}`, 'Debt'];
+                      if (name === 'Earnings') return [`₱${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 })}`, 'Earnings'];
+                      if (name === 'Debt') return [`₱${value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 })}`, 'Debt'];
                       return [value, name];
                   }}
                />
@@ -299,7 +299,7 @@ export const EmployeePerformanceChart: React.FC<EmployeePerformanceProps> = ({ d
                     fill="white" 
                     fontSize={10} 
                     fontWeight="bold"
-                    formatter={(val: number) => val > 0 ? `₱${val.toLocaleString()}` : ''}
+                    formatter={(val: number) => val > 0 ? `₱${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 })}` : ''}
                   />
                </Bar>
                <Bar dataKey="unpaidDebt" name="Debt" stackId="a" fill="#F87171" radius={[0, 4, 4, 0]} barSize={30}>
@@ -309,7 +309,7 @@ export const EmployeePerformanceChart: React.FC<EmployeePerformanceProps> = ({ d
                     fill="white" 
                     fontSize={10} 
                     fontWeight="bold"
-                    formatter={(val: number) => val > 0 ? `₱${val.toLocaleString()}` : ''}
+                    formatter={(val: number) => val > 0 ? `₱${val.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 1 })}` : ''}
                   />
                </Bar>
             </BarChart>
