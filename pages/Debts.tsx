@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Plus, Wallet, CheckCircle2, AlertCircle, User, ChevronUp, ChevronDown, Loader2 } from 'lucide-react';
 import { Employee, Debt } from '../types';
@@ -8,7 +7,7 @@ import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModa
 
 const Debts: React.FC = () => {
   // Consume global data from active farm
-  const { employees, debts, isLoading, services } = useFarmData();
+  const { employees, debts, isLoading, services, permissions } = useFarmData();
   
   const [searchQuery, setSearchQuery] = useState('');
   const [entriesPerPage, setEntriesPerPage] = useState(10);
@@ -29,6 +28,7 @@ const Debts: React.FC = () => {
   };
 
   const handleAddDebt = async (debtData: Omit<Debt, 'id'>) => {
+    if (!permissions.canCreate) return;
     try {
       await services.debts.add(debtData);
     } catch (error) {
@@ -37,6 +37,7 @@ const Debts: React.FC = () => {
   };
 
   const handleTogglePaid = async (debt: Debt) => {
+    if (!permissions.canEdit) return;
     try {
       const updatedStatus = !debt.paid;
       await services.debts.update(debt.id, { paid: updatedStatus });
@@ -46,6 +47,7 @@ const Debts: React.FC = () => {
   };
 
   const handleDeleteDebtClick = async (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -191,12 +193,14 @@ const Debts: React.FC = () => {
                             )}
                         </td>
                         <td className="px-6 py-4 text-right">
-                            <button 
-                                onClick={() => handleManageDebt(emp)}
-                                className="bg-white border border-sage-200 text-sage-600 hover:bg-sage-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-all shadow-sm active:scale-95 flex items-center gap-2 ml-auto"
-                            >
-                                <Wallet size={14} /> Manage Debt
-                            </button>
+                            {permissions.canEdit && (
+                                <button 
+                                    onClick={() => handleManageDebt(emp)}
+                                    className="bg-white border border-sage-200 text-sage-600 hover:bg-sage-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-all shadow-sm active:scale-95 flex items-center gap-2 ml-auto"
+                                >
+                                    <Wallet size={14} /> Manage Debt
+                                </button>
+                            )}
                         </td>
                         </tr>
                     );

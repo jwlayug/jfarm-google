@@ -36,7 +36,7 @@ const SidebarItem: React.FC<{
 );
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
-  const { farms, activeFarmId, setActiveFarmId, removeFarm } = useFarmData();
+  const { farms, activeFarmId, setActiveFarmId, removeFarm, permissions } = useFarmData();
   const [isFarmMenuOpen, setIsFarmMenuOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   
@@ -56,13 +56,17 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     { label: 'Employees', icon: Users, path: '/employees' },
     { label: 'Groups', icon: Layers, path: '/groups' },
     { label: 'Drivers', icon: Car, path: '/drivers' },
-    { label: 'Debts', icon: CreditCard, path: '/debts' },
+    // Admin Only
+    ...(permissions.canEdit ? [{ label: 'Debts', icon: CreditCard, path: '/debts' }] : []),
     { label: 'Lands', icon: Map, path: '/lands' },
     { label: 'Plates', icon: Hash, path: '/plates' },
     { label: 'Destinations', icon: Navigation, path: '/destinations' },
     { label: 'Summaries', icon: FileText, path: '/summaries' },
-    { label: 'Expenses', icon: Receipt, path: '/expenses' },
-    { label: 'Loans', icon: Landmark, path: '/loans' },
+    // Admin Only
+    ...(permissions.canEdit ? [
+        { label: 'Expenses', icon: Receipt, path: '/expenses' },
+        { label: 'Loans', icon: Landmark, path: '/loans' }
+    ] : []),
     { label: 'Settings', icon: Settings, path: '/settings' },
   ];
 
@@ -75,6 +79,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   };
 
   const handleDeleteClick = (farm: {id: string, name: string}) => {
+    if (!permissions.isAdmin) return; // Additional check
     setFarmToDelete(farm);
     setIsDeleteModalOpen(true);
     setIsFarmMenuOpen(false); // Close menu
@@ -158,25 +163,30 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                                    <span>{farm.name}</span>
                                    {activeFarmId === farm.id && <Check size={14} className="text-sage-600 mr-2"/>}
                                </button>
-                               <button 
-                                   onClick={(e) => { e.stopPropagation(); handleDeleteClick(farm); }}
-                                   className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                                   title="Delete Farm"
-                               >
-                                   <Trash2 size={14} />
-                               </button>
+                               {permissions.isAdmin && (
+                                   <button 
+                                       onClick={(e) => { e.stopPropagation(); handleDeleteClick(farm); }}
+                                       className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                                       title="Delete Farm"
+                                   >
+                                       <Trash2 size={14} />
+                                   </button>
+                               )}
                            </div>
                        ))}
-                       {farms.length === 0 && <div className="px-3 py-2 text-sm text-gray-400 italic">No farms created yet.</div>}
+                       {farms.length === 0 && <div className="px-3 py-2 text-sm text-gray-400 italic">No farms found.</div>}
                    </div>
-                   <div className="border-t border-gray-100 p-2 bg-gray-50">
-                       <button 
-                           onClick={() => { setIsCreateModalOpen(true); setIsFarmMenuOpen(false); }}
-                           className="w-full flex items-center justify-center gap-2 bg-sage-600 text-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-sage-700 transition-colors"
-                       >
-                           <Plus size={16} /> Create New Farm
-                       </button>
-                   </div>
+                   
+                   {permissions.isAdmin && (
+                       <div className="border-t border-gray-100 p-2 bg-gray-50">
+                           <button 
+                               onClick={() => { setIsCreateModalOpen(true); setIsFarmMenuOpen(false); }}
+                               className="w-full flex items-center justify-center gap-2 bg-sage-600 text-white px-3 py-2 rounded-lg text-sm font-bold hover:bg-sage-700 transition-colors"
+                           >
+                               <Plus size={16} /> Create New Farm
+                           </button>
+                       </div>
+                   )}
                </div>
            )}
         </div>
@@ -201,17 +211,19 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           <div className="mx-6 my-4 border-t border-sage-500 shrink-0"></div>
           
           <div className="shrink-0 pb-safe space-y-1">
-            <SidebarItem 
-              icon={Calculator} 
-              label="Calculator" 
-              active={isActive('/calculator')}
-              onClick={() => {
-                navigate('/calculator');
-                if (window.innerWidth < 1024) {
-                  setIsOpen(false);
-                }
-              }}
-            />
+            {permissions.canEdit && (
+                <SidebarItem 
+                icon={Calculator} 
+                label="Calculator" 
+                active={isActive('/calculator')}
+                onClick={() => {
+                    navigate('/calculator');
+                    if (window.innerWidth < 1024) {
+                    setIsOpen(false);
+                    }
+                }}
+                />
+            )}
             <SidebarItem 
               icon={LogOut} 
               label="Logout" 

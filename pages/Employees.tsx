@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Plus, MoreHorizontal, User, Trash2, Edit2, Loader2, ChevronUp, ChevronDown } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext'; // Context Hook
@@ -8,7 +7,7 @@ import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModa
 
 const Employees: React.FC = () => {
   // Access Global State & Services
-  const { employees, isLoading, services } = useFarmData();
+  const { employees, isLoading, services, permissions } = useFarmData();
   
   // Local UI State
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,17 +24,20 @@ const Employees: React.FC = () => {
 
   // Handlers
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingEmployee(null);
     setIsModalOpen(true);
   };
 
   const handleEdit = (employee: Employee) => {
+    if (!permissions.canEdit) return;
     setEditingEmployee(employee);
     setIsModalOpen(true);
     setActiveMenuId(null);
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
     setActiveMenuId(null);
@@ -97,12 +99,14 @@ const Employees: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Employees</h1>
           <p className="text-sage-500 text-sm">Manage your drivers and staff.</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Add Employee
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
+            >
+            <Plus size={18} /> Add Employee
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-visible">
@@ -155,7 +159,7 @@ const Employees: React.FC = () => {
                         </div>
                     </th>
                     <th className="px-6 py-4">ID</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
+                    {permissions.canEdit && <th className="px-6 py-4 text-right">Actions</th>}
                 </tr>
                 </thead>
                 <tbody className="divide-y divide-sage-100">
@@ -178,41 +182,45 @@ const Employees: React.FC = () => {
                         </span>
                     </td>
                     <td className="px-6 py-4 text-sage-500 text-xs font-mono">{emp.id}</td>
-                    <td className="px-6 py-4 text-right relative">
-                        <div className="relative inline-block">
-                        <button 
-                            onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveMenuId(activeMenuId === emp.id ? null : emp.id);
-                            }}
-                            className="text-sage-400 hover:text-sage-600 p-1 rounded-md hover:bg-sage-100 transition-colors"
-                        >
-                            <MoreHorizontal size={20} />
-                        </button>
+                    {permissions.canEdit && (
+                        <td className="px-6 py-4 text-right relative">
+                            <div className="relative inline-block">
+                            <button 
+                                onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuId(activeMenuId === emp.id ? null : emp.id);
+                                }}
+                                className="text-sage-400 hover:text-sage-600 p-1 rounded-md hover:bg-sage-100 transition-colors"
+                            >
+                                <MoreHorizontal size={20} />
+                            </button>
 
-                        {/* Dropdown Menu */}
-                        {activeMenuId === emp.id && (
-                            <div className="absolute right-8 top-0 mt-0 w-48 bg-white rounded-lg shadow-lg border border-sage-100 z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-100 origin-top-right">
-                            <button 
-                                onClick={(e) => { e.stopPropagation(); handleEdit(emp); }}
-                                className="w-full text-left px-4 py-3 text-sm text-sage-700 hover:bg-sage-50 flex items-center gap-2"
-                            >
-                                <Edit2 size={14} /> Edit Details
-                            </button>
-                            <button 
-                                onClick={(e) => { e.stopPropagation(); handleDeleteClick(emp.id); }}
-                                className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-sage-50"
-                            >
-                                <Trash2 size={14} /> Delete Employee
-                            </button>
+                            {/* Dropdown Menu */}
+                            {activeMenuId === emp.id && (
+                                <div className="absolute right-8 top-0 mt-0 w-48 bg-white rounded-lg shadow-lg border border-sage-100 z-20 overflow-hidden animate-in fade-in zoom-in-95 duration-100 origin-top-right">
+                                <button 
+                                    onClick={(e) => { e.stopPropagation(); handleEdit(emp); }}
+                                    className="w-full text-left px-4 py-3 text-sm text-sage-700 hover:bg-sage-50 flex items-center gap-2"
+                                >
+                                    <Edit2 size={14} /> Edit Details
+                                </button>
+                                {permissions.canDelete && (
+                                    <button 
+                                        onClick={(e) => { e.stopPropagation(); handleDeleteClick(emp.id); }}
+                                        className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 border-t border-sage-50"
+                                    >
+                                        <Trash2 size={14} /> Delete Employee
+                                    </button>
+                                )}
+                                </div>
+                            )}
                             </div>
-                        )}
-                        </div>
-                    </td>
+                        </td>
+                    )}
                     </tr>
                 )) : (
                     <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-sage-400">
+                    <td colSpan={permissions.canEdit ? 4 : 3} className="px-6 py-12 text-center text-sage-400">
                         No employees found.
                     </td>
                     </tr>

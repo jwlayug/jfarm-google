@@ -1,11 +1,11 @@
-
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Settings as SettingsIcon, Moon, Bell, User, Database, Download, Trash2, Upload, Loader2, AlertTriangle, CheckCircle, Cloud, Sprout } from 'lucide-react';
+import { Settings as SettingsIcon, Moon, Bell, User, Database, Download, Trash2, Upload, Loader2, AlertTriangle, CheckCircle, Cloud, Sprout, Shield } from 'lucide-react';
 import { collection, getDocs, writeBatch, doc, query } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useFarmData } from '../context/FarmContext';
 import { format } from 'date-fns';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
+import UserManagementPanel from '../components/UserManagementPanel';
 
 const COLLECTIONS = [
   'employees', 
@@ -24,7 +24,7 @@ const Settings: React.FC = () => {
   const { 
     activeFarmId, farms, removeFarm, isLoading: isDataLoading,
     employees, groups, travels, lands, plates, destinations, 
-    drivers, debts, expenses, loans
+    drivers, debts, expenses, loans, permissions
   } = useFarmData();
   
   // State
@@ -378,6 +378,7 @@ const Settings: React.FC = () => {
   };
 
   const handleDeleteAll = async () => {
+    if (!permissions.isAdmin) return;
     setLoading('deleteRoot');
     setStatusMsg(null);
     try {
@@ -414,7 +415,7 @@ const Settings: React.FC = () => {
   };
 
   const handleDeleteActiveFarm = async () => {
-      if (!activeFarmId) return;
+      if (!activeFarmId || !permissions.isAdmin) return;
       setLoading('deleteFarm');
       try {
           await removeFarm(activeFarmId);
@@ -428,6 +429,10 @@ const Settings: React.FC = () => {
   };
 
   const handleRestore = async (file: File) => {
+    if (!permissions.canEdit) {
+        alert("Permission denied.");
+        return;
+    }
     if (!window.confirm(`This will restore data into "${activeFarmName}". Continue?`)) return;
     setLoading('restore');
     setStatusMsg(null);
@@ -488,6 +493,13 @@ const Settings: React.FC = () => {
          <h1 className="text-2xl font-bold text-sage-800">Settings</h1>
          <p className="text-sage-500 text-sm">Manage your application preferences and data.</p>
       </div>
+
+      {/* --- ADMIN USER MANAGEMENT --- */}
+      {permissions.isAdmin && (
+          <section>
+              <UserManagementPanel />
+          </section>
+      )}
 
       {/* --- DATABASE MANAGEMENT SECTION --- */}
       <section>
@@ -555,52 +567,56 @@ const Settings: React.FC = () => {
                </button>
             </div>
 
-            {/* Restore Card */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
-               <div className="p-4 bg-amber-50 text-amber-600 rounded-full mb-4">
-                  <Upload size={32} />
-               </div>
-               <h3 className="font-bold text-sage-800 mb-2">Restore</h3>
-               <p className="text-xs text-sage-500 mb-6 flex-1">Import data into {activeFarmName}.</p>
-               
-               <input 
-                  type="file" 
-                  ref={fileInputRef}
-                  onChange={(e) => e.target.files?.[0] && handleRestore(e.target.files[0])}
-                  accept=".json"
-                  className="hidden"
-               />
-               
-               <button 
-                 onClick={() => fileInputRef.current?.click()}
-                 disabled={!!loading}
-                 className="w-full py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-               >
-                 {loading === 'restore' ? <Loader2 size={16} className="animate-spin" /> : 'Import Data'}
-               </button>
-            </div>
+            {/* Restore Card - Only if canEdit */}
+            {permissions.canEdit && (
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
+                <div className="p-4 bg-amber-50 text-amber-600 rounded-full mb-4">
+                    <Upload size={32} />
+                </div>
+                <h3 className="font-bold text-sage-800 mb-2">Restore</h3>
+                <p className="text-xs text-sage-500 mb-6 flex-1">Import data into {activeFarmName}.</p>
+                
+                <input 
+                    type="file" 
+                    ref={fileInputRef}
+                    onChange={(e) => e.target.files?.[0] && handleRestore(e.target.files[0])}
+                    accept=".json"
+                    className="hidden"
+                />
+                
+                <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={!!loading}
+                    className="w-full py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                    {loading === 'restore' ? <Loader2 size={16} className="animate-spin" /> : 'Import Data'}
+                </button>
+                </div>
+            )}
 
-            {/* Reset Database Card */}
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
-               <div className="p-4 bg-red-50 text-red-500 rounded-full mb-4">
-                  <Trash2 size={32} />
-               </div>
-               <h3 className="font-bold text-sage-800 mb-2">Reset Database</h3>
-               <p className="text-xs text-sage-500 mb-6 flex-1">Clear all data in {activeFarmName}.</p>
-               <button 
-                 onClick={() => setIsDeleteRootModalOpen(true)}
-                 disabled={!!loading}
-                 className="w-full py-2 px-4 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-               >
-                 {loading === 'deleteRoot' ? <Loader2 size={16} className="animate-spin" /> : 'Clear Data'}
-               </button>
-            </div>
+            {/* Reset Database Card - Admin Only */}
+            {permissions.isAdmin && (
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
+                <div className="p-4 bg-red-50 text-red-500 rounded-full mb-4">
+                    <Trash2 size={32} />
+                </div>
+                <h3 className="font-bold text-sage-800 mb-2">Reset Database</h3>
+                <p className="text-xs text-sage-500 mb-6 flex-1">Clear all data in {activeFarmName}.</p>
+                <button 
+                    onClick={() => setIsDeleteRootModalOpen(true)}
+                    disabled={!!loading}
+                    className="w-full py-2 px-4 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                    {loading === 'deleteRoot' ? <Loader2 size={16} className="animate-spin" /> : 'Clear Data'}
+                </button>
+                </div>
+            )}
 
          </div>
       </section>
 
-      {/* --- ACTIVE FARM MANAGEMENT --- */}
-      {activeFarmId && (
+      {/* --- ACTIVE FARM MANAGEMENT - Admin Only --- */}
+      {activeFarmId && permissions.isAdmin && (
           <section className="animate-in fade-in slide-in-from-bottom-4">
              <h2 className="text-lg font-bold text-sage-700 mb-4 flex items-center gap-2">
                 <Sprout size={20} /> Current Farm Settings

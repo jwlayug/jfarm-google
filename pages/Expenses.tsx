@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Receipt, Plus, Calendar, ChevronUp, ChevronDown, Loader2, Edit2, Trash2 } from 'lucide-react';
 import { OtherExpense } from '../types';
@@ -7,7 +6,7 @@ import ExpenseModal from '../components/modals/ExpenseModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 
 const Expenses: React.FC = () => {
-  const { expenses, isLoading, services } = useFarmData();
+  const { expenses, isLoading, services, permissions } = useFarmData();
   const [searchQuery, setSearchQuery] = useState('');
   
   // Pagination State
@@ -25,16 +24,19 @@ const Expenses: React.FC = () => {
 
   // Actions
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingExpense(null);
     setIsModalOpen(true);
   };
 
   const handleEdit = (expense: OtherExpense) => {
+    if (!permissions.canEdit) return;
     setEditingExpense(expense);
     setIsModalOpen(true);
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -86,12 +88,14 @@ const Expenses: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Other Expenses</h1>
           <p className="text-sage-500 text-sm">Track general operational expenses.</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Add Expense
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
+            >
+            <Plus size={18} /> Add Expense
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -170,18 +174,22 @@ const Expenses: React.FC = () => {
                       <td className="px-6 py-4 text-right font-bold text-sage-800">₱{exp.amount.toLocaleString()}</td>
                       <td className="px-6 py-4 text-right">
                          <div className="flex justify-end gap-2">
-                            <button 
-                                onClick={() => handleEdit(exp)}
-                                className="p-1.5 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded transition-colors"
-                            >
-                                <Edit2 size={16} />
-                            </button>
-                            <button 
-                                onClick={() => handleDeleteClick(exp.id)}
-                                className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                            >
-                                <Trash2 size={16} />
-                            </button>
+                            {permissions.canEdit && (
+                                <button 
+                                    onClick={() => handleEdit(exp)}
+                                    className="p-1.5 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded transition-colors"
+                                >
+                                    <Edit2 size={16} />
+                                </button>
+                            )}
+                            {permissions.canDelete && (
+                                <button 
+                                    onClick={() => handleDeleteClick(exp.id)}
+                                    className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            )}
                         </div>
                       </td>
                   </tr>

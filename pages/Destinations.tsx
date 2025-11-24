@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Navigation, Plus, Edit2, Trash2, Loader2 } from 'lucide-react';
 import { Destination } from '../types';
@@ -7,7 +6,7 @@ import DestinationModal from '../components/modals/DestinationModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 
 const Destinations: React.FC = () => {
-  const { destinations, isLoading, services } = useFarmData();
+  const { destinations, isLoading, services, permissions } = useFarmData();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDest, setEditingDest] = useState<Destination | null>(null);
@@ -23,16 +22,19 @@ const Destinations: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingDest(null);
     setIsModalOpen(true);
   };
 
   const handleEdit = (dest: Destination) => {
+    if (!permissions.canEdit) return;
     setEditingDest(dest);
     setIsModalOpen(true);
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -83,12 +85,14 @@ const Destinations: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Destinations</h1>
           <p className="text-sage-500 text-sm">Manage delivery destinations and color coding.</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Add Destination
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
+            >
+            <Plus size={18} /> Add Destination
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -142,8 +146,12 @@ const Destinations: React.FC = () => {
                     </div>
                     
                     <div className="absolute top-4 right-4 flex gap-2">
-                        <button onClick={() => handleEdit(dest)} className="text-sage-400 hover:text-sage-600 p-1 bg-white rounded shadow-sm"><Edit2 size={14} /></button>
-                        <button onClick={() => handleDeleteClick(dest.id)} className="text-red-300 hover:text-red-500 p-1 bg-white rounded shadow-sm"><Trash2 size={14} /></button>
+                        {permissions.canEdit && (
+                            <button onClick={() => handleEdit(dest)} className="text-sage-400 hover:text-sage-600 p-1 bg-white rounded shadow-sm"><Edit2 size={14} /></button>
+                        )}
+                        {permissions.canDelete && (
+                            <button onClick={() => handleDeleteClick(dest.id)} className="text-red-300 hover:text-red-500 p-1 bg-white rounded shadow-sm"><Trash2 size={14} /></button>
+                        )}
                     </div>
                     </div>
                 )) : (

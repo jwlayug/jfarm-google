@@ -2,9 +2,13 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from '
 import { orderBy } from 'firebase/firestore';
 import { FirestoreService } from '../lib/FirestoreService';
 import { getFarms, addFarm, deleteFarm } from '../services/farmService';
+import { getUserAccess } from '../services/permissionService';
+import { auth } from '../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { 
   Employee, Group, Travel, Land, Plate, 
-  Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation
+  Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
+  PermissionContext, UserFarmAccess
 } from '../types';
 
 interface FarmContextType {
@@ -25,6 +29,9 @@ interface FarmContextType {
   expenses: OtherExpense[];
   loans: Loan[];
   computations: CalculatorComputation[];
+  
+  // Permissions
+  permissions: PermissionContext;
   
   // Status
   isLoading: boolean;
@@ -48,10 +55,22 @@ interface FarmContextType {
 
 const FarmContext = createContext<FarmContextType | undefined>(undefined);
 
+const DEFAULT_PERMISSIONS: PermissionContext = {
+  isAdmin: false,
+  canEdit: false,
+  canDelete: false,
+  canCreate: false,
+  canView: false,
+  accessibleFarmIds: [],
+  role: 'none'
+};
+
 export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // --- Farm State ---
   const [farms, setFarms] = useState<Farm[]>([]);
   const [activeFarmId, setActiveFarmId] = useState<string | null>(() => localStorage.getItem('activeFarmId'));
+  const [userAccess, setUserAccess] = useState<UserFarmAccess[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
   // --- Data State ---
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -79,26 +98,96 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoadingState(prev => ({ ...prev, [key]: false }));
   };
 
+  // --- 0. Auth State & Permissions ---
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        setCurrentUserId(user.uid);
+        try {
+          const accessRecords = await getUserAccess(user.uid);
+          setUserAccess(accessRecords);
+        } catch (e) {
+          console.error("Failed to fetch permissions", e);
+        }
+      } else {
+        setCurrentUserId(null);
+        setUserAccess([]);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Calculate Permissions based on activeFarmId and userAccess
+  const permissions = useMemo<PermissionContext>(() => {
+    if (!currentUserId) return DEFAULT_PERMISSIONS;
+
+    // Check if global admin
+    const rootAccess = userAccess.find(a => a.farmId === 'ROOT' && a.role === 'admin');
+    if (rootAccess) {
+      return {
+        isAdmin: true,
+        canEdit: true,
+        canDelete: true,
+        canCreate: true,
+        canView: true,
+        accessibleFarmIds: ['ALL'],
+        role: 'admin'
+      };
+    }
+
+    const accessibleFarmIds = userAccess.map(a => a.farmId);
+    
+    // Check specific farm access
+    if (activeFarmId) {
+      const farmAccess = userAccess.find(a => a.farmId === activeFarmId);
+      if (farmAccess) {
+        const isEditor = farmAccess.role === 'admin'; // Admin on a farm = can edit
+        return {
+          isAdmin: false,
+          canEdit: isEditor,
+          canDelete: isEditor,
+          canCreate: isEditor,
+          canView: true,
+          accessibleFarmIds,
+          role: farmAccess.role
+        };
+      }
+    }
+
+    return {
+      ...DEFAULT_PERMISSIONS,
+      accessibleFarmIds
+    };
+  }, [activeFarmId, userAccess, currentUserId]);
+
   // --- 1. Fetch Farms on Load ---
   useEffect(() => {
     const initFarms = async () => {
       try {
         const fetchedFarms = await getFarms();
-        setFarms(fetchedFarms);
         
-        // If we have an active ID in local storage but it's not in the list, reset (or if list empty)
-        if (activeFarmId && !fetchedFarms.find(f => f.id === activeFarmId)) {
-           if (fetchedFarms.length > 0) {
-             setActiveFarmId(fetchedFarms[0].id);
-             localStorage.setItem('activeFarmId', fetchedFarms[0].id);
+        // Filter farms based on permissions
+        let visibleFarms = fetchedFarms;
+        if (!permissions.isAdmin && !permissions.accessibleFarmIds.includes('ALL')) {
+            visibleFarms = fetchedFarms.filter(f => permissions.accessibleFarmIds.includes(f.id));
+        }
+
+        setFarms(visibleFarms);
+        
+        // If we have an active ID in local storage but it's not in the visible list, reset
+        // Unless we are waiting for permissions to load? No, visibleFarms is derived from permissions.
+        if (activeFarmId && !visibleFarms.find(f => f.id === activeFarmId)) {
+           if (visibleFarms.length > 0) {
+             setActiveFarmId(visibleFarms[0].id);
+             localStorage.setItem('activeFarmId', visibleFarms[0].id);
            } else {
              setActiveFarmId(null);
              localStorage.removeItem('activeFarmId');
            }
-        } else if (!activeFarmId && fetchedFarms.length > 0) {
-           // Default to first farm if none selected
-           setActiveFarmId(fetchedFarms[0].id);
-           localStorage.setItem('activeFarmId', fetchedFarms[0].id);
+        } else if (!activeFarmId && visibleFarms.length > 0) {
+           // Default to first visible farm if none selected
+           setActiveFarmId(visibleFarms[0].id);
+           localStorage.setItem('activeFarmId', visibleFarms[0].id);
         }
         
         loaded('farms');
@@ -107,14 +196,16 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setError(e as Error);
       }
     };
-    initFarms();
-  }, []);
+    
+    // Only fetch if we have processed user access (or determined no user)
+    if (currentUserId !== undefined) {
+        initFarms();
+    }
+  }, [permissions.isAdmin, permissions.accessibleFarmIds.join(',')]); 
+  // Re-run when permission structure changes
 
   // Handler to switch farms
   const handleSetActiveFarm = (id: string | null) => {
-    // 1. Clear existing data immediately to ensure "Clean Slate" visually
-    // This ensures that when you create/switch to a new farm, you see empty tables immediately
-    // instead of stale data from the previous farm while the new data loads.
     setEmployees([]);
     setGroups([]);
     setTravels([]);
@@ -127,12 +218,10 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoans([]);
     setComputations([]);
 
-    // 2. Update ID
     setActiveFarmId(id);
     if (id) localStorage.setItem('activeFarmId', id);
     else localStorage.removeItem('activeFarmId');
     
-    // 3. Reset loading states for data to trigger spinners if needed
     setLoadingState(prev => ({
         ...prev,
         employees: true, groups: true, travels: true, lands: true,
@@ -142,17 +231,23 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const handleCreateFarm = async (name: string) => {
+    if (!permissions.canCreate) {
+      throw new Error("Permission denied");
+    }
     const newFarm = await addFarm(name);
+    // In a real app, we might need to auto-grant access to the creator here if not Global Admin
     setFarms(prev => [...prev, newFarm]);
     handleSetActiveFarm(newFarm.id);
   };
 
   const handleRemoveFarm = async (id: string) => {
+    if (!permissions.isAdmin) {
+       throw new Error("Permission denied");
+    }
     await deleteFarm(id);
     const updatedFarms = farms.filter(f => f.id !== id);
     setFarms(updatedFarms);
     
-    // If deleted active farm, switch to another or null
     if (activeFarmId === id) {
       if (updatedFarms.length > 0) {
         handleSetActiveFarm(updatedFarms[0].id);
@@ -163,9 +258,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // --- 2. Dynamic Services ---
-  // Re-create service instances whenever activeFarmId changes.
-  // If activeFarmId is null, use root collections (Legacy mode).
-  // If activeFarmId is set, use `farms/{id}/{collection}`.
   const services = useMemo(() => {
     const getPath = (col: string) => activeFarmId ? `farms/${activeFarmId}/${col}` : col;
 
@@ -186,7 +278,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // --- 3. Data Subscriptions ---
   useEffect(() => {
-    // Subscribe using the dynamic services
+    // Only subscribe if we have access
+    if (!permissions.canView) {
+        // Clear data if permission revoked while viewing
+        setEmployees([]); setGroups([]); setTravels([]); setLands([]); setPlates([]);
+        setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
+        return;
+    }
+
     const unsubEmp = services.employees.subscribe(data => { setEmployees(data); loaded('employees'); }, setError, [orderBy('name')]);
     const unsubGrp = services.groups.subscribe(data => { setGroups(data); loaded('groups'); }, setError, [orderBy('created_at', 'desc')]);
     const unsubTrv = services.travels.subscribe(data => { setTravels(data); loaded('travels'); }, setError); 
@@ -198,7 +297,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubExp = services.expenses.subscribe(data => { setExpenses(data); loaded('expenses'); }, setError, [orderBy('date', 'desc')]);
     const unsubComp = services.computations.subscribe(data => { setComputations(data); loaded('computations'); }, setError, [orderBy('createdAt', 'desc')]);
     
-    // Changed: Removed orderBy constraint and sorting client-side to show legacy/all loans
     const unsubLn = services.loans.subscribe(data => { 
       const sortedLoans = data.sort((a, b) => {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -214,7 +312,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubPlt(); unsubDst(); unsubDrv(); unsubDbt();
       unsubExp(); unsubLn(); unsubComp();
     };
-  }, [services]); // Re-run when services change (which happens when activeFarmId changes)
+  }, [services, permissions.canView]);
 
   const isLoading = Object.values(loadingState).some(s => s);
 
@@ -223,7 +321,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations,
     isLoading,
     error,
-    services
+    services,
+    permissions
   };
 
   return (

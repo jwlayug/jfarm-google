@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Hash, Plus, Trash2, Edit2, Loader2 } from 'lucide-react';
 import { Plate } from '../types';
@@ -7,7 +6,7 @@ import PlateModal from '../components/modals/PlateModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 
 const Plates: React.FC = () => {
-  const { plates, isLoading, services } = useFarmData();
+  const { plates, isLoading, services, permissions } = useFarmData();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPlate, setEditingPlate] = useState<Plate | null>(null);
@@ -23,16 +22,19 @@ const Plates: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingPlate(null);
     setIsModalOpen(true);
   };
 
   const handleEdit = (plate: Plate) => {
+    if (!permissions.canEdit) return;
     setEditingPlate(plate);
     setIsModalOpen(true);
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -83,12 +85,14 @@ const Plates: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Plates</h1>
           <p className="text-sage-500 text-sm">Manage truck plate numbers.</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Add Plate
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
+            >
+            <Plus size={18} /> Add Plate
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -133,8 +137,12 @@ const Plates: React.FC = () => {
                         <span className="text-xl font-mono font-bold text-sage-700">{plate.name}</span>
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={() => handleEdit(plate)} className="text-sage-300 hover:text-sage-600"><Edit2 size={16} /></button>
-                        <button onClick={() => handleDeleteClick(plate.id)} className="text-red-300 hover:text-red-500"><Trash2 size={16} /></button>
+                        {permissions.canEdit && (
+                            <button onClick={() => handleEdit(plate)} className="text-sage-300 hover:text-sage-600"><Edit2 size={16} /></button>
+                        )}
+                        {permissions.canDelete && (
+                            <button onClick={() => handleDeleteClick(plate.id)} className="text-red-300 hover:text-red-500"><Trash2 size={16} /></button>
+                        )}
                     </div>
                     </div>
                 )) : (

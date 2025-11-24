@@ -1,6 +1,5 @@
-
 import React, { useMemo, useState } from 'react';
-import { Users, DollarSign, Layers, CreditCard, Loader2 } from 'lucide-react';
+import { Users, DollarSign, Layers, CreditCard, Loader2, ShieldAlert } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { Travel } from '../types';
@@ -26,7 +25,7 @@ const Dashboard: React.FC = () => {
   // Consume global real-time data
   const { 
     travels, employees, debts, lands, groups, plates, destinations, drivers, expenses,
-    isLoading 
+    isLoading, permissions
   } = useFarmData();
 
   // --- Modal State ---
@@ -72,7 +71,7 @@ const Dashboard: React.FC = () => {
 
   const employeePerformance = useMemo(() => {
     return AnalyticsEngine.getEmployeeEarningsReport(employees, travels, groups, debts, drivers)
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => a.name.localeCompare(b.name)) // Sorted alphabetically (abcde)
       .map(emp => ({ 
         name: emp.name, 
         totalWage: emp.totalWage, 
@@ -128,14 +127,24 @@ const Dashboard: React.FC = () => {
     <>
       <WelcomeSection />
 
+      {!permissions.canEdit && (
+          <div className="bg-amber-50 border border-amber-100 text-amber-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-3">
+              <ShieldAlert size={20} />
+              <div>
+                  <p className="font-bold text-sm">Read-Only Access</p>
+                  <p className="text-xs">You are viewing this farm as a <strong>Viewer</strong>. You cannot make changes or add records.</p>
+              </div>
+          </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-6">
         {/* LEFT COLUMN */}
         <div className="md:col-span-1 xl:col-span-3 flex flex-col gap-6 order-2 xl:order-1">
           <TargetCard totalTons={globalStats.totalTons} />
+          <RecentTravelsList travels={sortedTravels} getLandName={getLandName} getDestName={getDestName} />
           <DailyTonnageChart data={tonnageChartData} />
-          <DistributionChart data={landChartData} totalValue={travels.length} title="Travels by Land" />
           <DistributionChart data={destinationChartData} totalValue={travels.length} title="Travels by Destination" />
-          
+          {/* <ExpenseStructureChart data={expenseData} /> */}
         </div>
 
         {/* MIDDLE COLUMN */}
@@ -174,10 +183,9 @@ const Dashboard: React.FC = () => {
 
         {/* RIGHT COLUMN */}
         <div className="md:col-span-1 xl:col-span-3 flex flex-col gap-6 order-3">
-          <RecentActivities />
-          <RecentTravelsList travels={sortedTravels} getLandName={getLandName} getDestName={getDestName} />
+          <DistributionChart data={landChartData} totalValue={travels.length} title="Travels by Land" />
           <DebtStatusCard paidCount={debtStats.paid} unpaidCount={debtStats.unpaid} totalUnpaid={globalStats.unpaidDebts} />
-          <ExpenseStructureChart data={expenseData} />
+          <RecentActivities />
           <GroupProductivityChart data={groupPerformanceData} />
         </div>
 

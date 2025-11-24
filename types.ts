@@ -223,3 +223,24 @@ export interface CalculatorComputation {
   grandTotal: number;
   createdAt: string; // ISO Date
 }
+
+// --- Permissions ---
+
+export interface UserFarmAccess {
+  id: string;
+  userId: string; // Firebase Auth UID
+  email?: string; // For display purposes
+  farmId: string; // Farm ID, or 'ROOT' for global admin
+  role: 'admin' | 'viewer';
+  createdAt: string;
+}
+
+export interface PermissionContext {
+  isAdmin: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  canCreate: boolean;
+  canView: boolean;
+  accessibleFarmIds: string[];
+  role: 'admin' | 'viewer' | 'none';
+}

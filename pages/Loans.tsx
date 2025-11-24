@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { Landmark, Plus, Eye, Edit2, Trash2, RefreshCw, Loader2 } from 'lucide-react';
 import { Loan } from '../types';
@@ -10,7 +9,7 @@ import LoanRenewalModal from '../components/modals/LoanRenewalModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 
 const Loans: React.FC = () => {
-  const { loans, isLoading, activeFarmId } = useFarmData();
+  const { loans, isLoading, activeFarmId, permissions } = useFarmData();
 
   // Modal States
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -36,6 +35,7 @@ const Loans: React.FC = () => {
 
   // Actions
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingLoan(null);
     setIsAddModalOpen(true);
   };
@@ -43,6 +43,7 @@ const Loans: React.FC = () => {
   const handleEdit = (e: React.MouseEvent, loan: Loan) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!permissions.canEdit) return;
     setEditingLoan(loan);
     setIsAddModalOpen(true);
   };
@@ -55,6 +56,7 @@ const Loans: React.FC = () => {
   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!permissions.canDelete) return;
     setLoanToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -77,6 +79,7 @@ const Loans: React.FC = () => {
   const handleOpenRenewal = (e: React.MouseEvent, loan: Loan) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!permissions.canEdit) return;
     setRenewingLoan(loan);
     setIsRenewalModalOpen(true);
   };
@@ -106,12 +109,14 @@ const Loans: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Loans</h1>
           <p className="text-sage-500 text-sm">Manage loans and payments</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium"
-        >
-          <Plus size={18} /> Add Loan
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium"
+            >
+            <Plus size={18} /> Add Loan
+            </button>
+        )}
       </div>
 
       {/* Summary Cards */}
@@ -188,30 +193,36 @@ const Loans: React.FC = () => {
                        </button>
                        
                        <div className="flex gap-1 relative z-20">
-                           <button 
-                              type="button"
-                              onClick={(e) => handleEdit(e, loan)} 
-                              className="p-2 bg-gray-50 text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer border border-transparent hover:border-gray-200" 
-                              title="Edit"
-                           >
-                               <Edit2 size={16} />
-                           </button>
-                           <button 
-                              type="button"
-                              onClick={(e) => handleOpenRenewal(e, loan)} 
-                              className="p-2 bg-gray-50 text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer border border-transparent hover:border-gray-200" 
-                              title="Renew"
-                           >
-                               <RefreshCw size={16} />
-                           </button>
-                           <button 
-                              type="button"
-                              onClick={(e) => handleDeleteClick(e, loan.id)} 
-                              className="p-2 bg-red-50 text-red-400 rounded-lg hover:bg-red-100 hover:text-red-600 transition-colors cursor-pointer border border-transparent hover:border-red-200" 
-                              title="Delete"
-                           >
-                               <Trash2 size={16} />
-                           </button>
+                           {permissions.canEdit && (
+                               <>
+                                   <button 
+                                      type="button"
+                                      onClick={(e) => handleEdit(e, loan)} 
+                                      className="p-2 bg-gray-50 text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer border border-transparent hover:border-gray-200" 
+                                      title="Edit"
+                                   >
+                                       <Edit2 size={16} />
+                                   </button>
+                                   <button 
+                                      type="button"
+                                      onClick={(e) => handleOpenRenewal(e, loan)} 
+                                      className="p-2 bg-gray-50 text-gray-500 rounded-lg hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer border border-transparent hover:border-gray-200" 
+                                      title="Renew"
+                                   >
+                                       <RefreshCw size={16} />
+                                   </button>
+                               </>
+                           )}
+                           {permissions.canDelete && (
+                               <button 
+                                  type="button"
+                                  onClick={(e) => handleDeleteClick(e, loan.id)} 
+                                  className="p-2 bg-red-50 text-red-400 rounded-lg hover:bg-red-100 hover:text-red-600 transition-colors cursor-pointer border border-transparent hover:border-red-200" 
+                                  title="Delete"
+                               >
+                                   <Trash2 size={16} />
+                               </button>
+                           )}
                        </div>
                    </div>
                </div>

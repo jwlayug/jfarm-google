@@ -7,8 +7,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Login from './components/Login';
-import Assistant from './components/Assistant'; // Import Assistant
-import { FarmProvider } from './context/FarmContext'; 
+import Assistant from './components/Assistant'; 
+import { FarmProvider, useFarmData } from './context/FarmContext'; 
 
 import Dashboard from './pages/Dashboard';
 import Employees from './pages/Employees';
@@ -24,8 +24,69 @@ import Summaries from './pages/Summaries';
 import Settings from './pages/Settings';
 import Calculator from './pages/Calculator';
 
-export default function App() {
+// Inner App Component to use Context
+const MainApp = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { permissions, isLoading } = useFarmData();
+
+  if (isLoading) {
+    return (
+      <div className="h-screen w-screen bg-sage-50 flex items-center justify-center text-sage-600">
+        <Loader2 size={48} className="animate-spin" />
+      </div>
+    );
+  }
+
+  // Admin Route Guard
+  const AdminRoute = ({ children }: { children: React.ReactElement }) => {
+    if (!permissions.canEdit) {
+      return <Navigate to="/" replace />;
+    }
+    return children;
+  };
+
+  return (
+    <div className="flex h-screen bg-sage-50 overflow-hidden">
+      <Sidebar 
+        isOpen={sidebarOpen} 
+        setIsOpen={setSidebarOpen} 
+      />
+      <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
+        <Header setSidebarOpen={setSidebarOpen} />
+        <div className="flex-1 overflow-y-auto bg-sage-50 p-4 lg:p-8 no-scrollbar">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/employees" element={<Employees />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/drivers" element={<Drivers />} />
+            
+            {/* Protected Routes */}
+            <Route path="/debts" element={<AdminRoute><Debts /></AdminRoute>} />
+            
+            <Route path="/lands" element={<Lands />} />
+            <Route path="/plates" element={<Plates />} />
+            <Route path="/destinations" element={<Destinations />} />
+            
+            {/* Protected Routes */}
+            <Route path="/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
+            <Route path="/loans" element={<AdminRoute><Loans /></AdminRoute>} />
+            <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
+            
+            <Route path="/summaries" element={<Summaries />} />
+            <Route path="/settings" element={<Settings />} />
+            
+            {/* Fallback Route */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+          <div className="h-8"></div>
+        </div>
+        <Assistant />
+      </main>
+    </div>
+  );
+};
+
+export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -52,37 +113,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <FarmProvider>
-        <div className="flex h-screen bg-sage-50 overflow-hidden">
-          <Sidebar 
-            isOpen={sidebarOpen} 
-            setIsOpen={setSidebarOpen} 
-          />
-          <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
-            <Header setSidebarOpen={setSidebarOpen} />
-            <div className="flex-1 overflow-y-auto bg-sage-50 p-4 lg:p-8 no-scrollbar">
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/employees" element={<Employees />} />
-                <Route path="/groups" element={<Groups />} />
-                <Route path="/drivers" element={<Drivers />} />
-                <Route path="/debts" element={<Debts />} />
-                <Route path="/lands" element={<Lands />} />
-                <Route path="/plates" element={<Plates />} />
-                <Route path="/destinations" element={<Destinations />} />
-                <Route path="/expenses" element={<Expenses />} />
-                <Route path="/loans" element={<Loans />} />
-                <Route path="/summaries" element={<Summaries />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/calculator" element={<Calculator />} />
-                {/* Fallback Route */}
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-              <div className="h-8"></div>
-            </div>
-            {/* Inject the AI Assistant here so it overlays content */}
-            <Assistant />
-          </main>
-        </div>
+        <MainApp />
       </FarmProvider>
     </BrowserRouter>
   );

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Car, Plus, Edit2, Trash2, Loader2, Eye, ChevronUp, ChevronDown } from 'lucide-react';
 import { Driver } from '../types';
@@ -9,7 +8,7 @@ import DriverHistoryModal from '../components/modals/DriverHistoryModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 
 const Drivers: React.FC = () => {
-  const { drivers, employees, travels, isLoading, services } = useFarmData();
+  const { drivers, employees, travels, isLoading, services, permissions } = useFarmData();
   
   const [searchQuery, setSearchQuery] = useState('');
   const [entriesPerPage, setEntriesPerPage] = useState(10);
@@ -29,11 +28,13 @@ const Drivers: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingDriver(null);
     setIsModalOpen(true);
   };
 
   const handleEdit = (driver: Driver) => {
+    if (!permissions.canEdit) return;
     setEditingDriver(driver);
     setIsModalOpen(true);
   };
@@ -44,6 +45,7 @@ const Drivers: React.FC = () => {
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -95,12 +97,14 @@ const Drivers: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Drivers</h1>
           <p className="text-sage-500 text-sm">Manage driver specific details and wages.</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Add Driver
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
+            >
+            <Plus size={18} /> Add Driver
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -183,20 +187,24 @@ const Drivers: React.FC = () => {
                             >
                                 <Eye size={16} />
                             </button>
-                            <button 
-                                onClick={() => handleEdit(driver)}
-                                className="p-1.5 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded transition-colors"
-                                title="Edit Driver"
-                            >
-                                <Edit2 size={16} />
-                            </button>
-                            <button 
-                                onClick={() => handleDeleteClick(driver.id)}
-                                className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
-                                title="Delete Driver"
-                            >
-                                <Trash2 size={16} />
-                            </button>
+                            {permissions.canEdit && (
+                                <button 
+                                    onClick={() => handleEdit(driver)}
+                                    className="p-1.5 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded transition-colors"
+                                    title="Edit Driver"
+                                >
+                                    <Edit2 size={16} />
+                                </button>
+                            )}
+                            {permissions.canDelete && (
+                                <button 
+                                    onClick={() => handleDeleteClick(driver.id)}
+                                    className="p-1.5 text-red-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                                    title="Delete Driver"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            )}
                         </div>
                         </td>
                     </tr>

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Map, Plus, Trash2, Edit2, Loader2 } from 'lucide-react';
 import { Land } from '../types';
@@ -7,7 +6,7 @@ import LandModal from '../components/modals/LandModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 
 const Lands: React.FC = () => {
-  const { lands, isLoading, services } = useFarmData();
+  const { lands, isLoading, services, permissions } = useFarmData();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLand, setEditingLand] = useState<Land | null>(null);
@@ -23,16 +22,19 @@ const Lands: React.FC = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleAdd = () => {
+    if (!permissions.canCreate) return;
     setEditingLand(null);
     setIsModalOpen(true);
   };
 
   const handleEdit = (land: Land) => {
+    if (!permissions.canEdit) return;
     setEditingLand(land);
     setIsModalOpen(true);
   };
 
   const handleDeleteClick = (id: string) => {
+    if (!permissions.canDelete) return;
     setItemToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -84,12 +86,14 @@ const Lands: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Lands</h1>
           <p className="text-sage-500 text-sm">Register source lands for travels.</p>
         </div>
-        <button 
-          onClick={handleAdd}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
-        >
-          <Plus size={18} /> Add Land
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAdd}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm"
+            >
+            <Plus size={18} /> Add Land
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -138,18 +142,22 @@ const Lands: React.FC = () => {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <button 
-                        onClick={() => handleEdit(land)}
-                        className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-200 rounded-lg"
-                        >
-                        <Edit2 size={16} />
-                        </button>
-                        <button 
-                        onClick={() => handleDeleteClick(land.id)}
-                        className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg"
-                        >
-                        <Trash2 size={16} />
-                        </button>
+                        {permissions.canEdit && (
+                            <button 
+                            onClick={() => handleEdit(land)}
+                            className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-200 rounded-lg"
+                            >
+                            <Edit2 size={16} />
+                            </button>
+                        )}
+                        {permissions.canDelete && (
+                            <button 
+                            onClick={() => handleDeleteClick(land.id)}
+                            className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg"
+                            >
+                            <Trash2 size={16} />
+                            </button>
+                        )}
                     </div>
                     </li>
                 )) : (

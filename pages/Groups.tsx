@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Plus, Users, Calendar, Loader2, Edit2, Trash2, History, ChevronUp, ChevronDown } from 'lucide-react';
 import { Group, Travel } from '../types';
@@ -10,7 +9,7 @@ import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModa
 
 const Groups: React.FC = () => {
   // Use Context Data instead of local fetch
-  const { groups, employees, lands, plates, destinations, isLoading, services } = useFarmData();
+  const { groups, employees, lands, plates, destinations, isLoading, services, permissions } = useFarmData();
 
   // Table State
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,16 +35,19 @@ const Groups: React.FC = () => {
 
   // --- Group Handlers ---
   const handleAddGroup = () => {
+    if (!permissions.canCreate) return;
     setEditingGroup(null);
     setIsGroupModalOpen(true);
   };
 
   const handleEditGroup = (group: Group) => {
+    if (!permissions.canEdit) return;
     setEditingGroup(group);
     setIsGroupModalOpen(true);
   };
 
   const handleDeleteGroup = (id: string) => {
+    if (!permissions.canDelete) return;
     setGroupToDelete(id);
     setIsDeleteModalOpen(true);
   };
@@ -75,6 +77,7 @@ const Groups: React.FC = () => {
 
   // --- Travel Handlers ---
   const handleAddTravel = (group: Group) => {
+    if (!permissions.canCreate) return;
     setActiveGroupForTravel(group);
     setEditingTravel(null);
     setIsTravelModalOpen(true);
@@ -86,6 +89,7 @@ const Groups: React.FC = () => {
   };
 
   const handleEditTravelFromList = (travel: Travel) => {
+    if (!permissions.canEdit) return;
     setIsTravelListOpen(false);
     setEditingTravel(travel);
     setIsTravelModalOpen(true);
@@ -121,12 +125,14 @@ const Groups: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Groups</h1>
           <p className="text-sage-500 text-sm">Manage work groups and assigned employees.</p>
         </div>
-        <button 
-          onClick={handleAddGroup}
-          className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm text-sm sm:text-base"
-        >
-          <Plus size={18} /> <span className="hidden sm:inline">Create Group</span><span className="sm:hidden">New</span>
-        </button>
+        {permissions.canCreate && (
+            <button 
+            onClick={handleAddGroup}
+            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm text-sm sm:text-base"
+            >
+            <Plus size={18} /> <span className="hidden sm:inline">Create Group</span><span className="sm:hidden">New</span>
+            </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -180,7 +186,7 @@ const Groups: React.FC = () => {
                     </th>
                     <th className="px-6 py-4">Members</th>
                     <th className="px-6 py-4 text-center">Quick Actions</th>
-                    <th className="px-6 py-4 text-right">Manage</th>
+                    {permissions.canEdit && <th className="px-6 py-4 text-right">Manage</th>}
                 </tr>
                 </thead>
                 <tbody className="divide-y divide-sage-100">
@@ -203,13 +209,15 @@ const Groups: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-center">
                          <div className="flex items-center justify-center gap-2">
-                             <button 
-                                onClick={() => handleAddTravel(group)}
-                                className="flex items-center gap-1.5 bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors shadow-sm"
-                                title="Add Travel Record"
-                            >
-                                <Plus size={14} /> <span className="hidden xl:inline">Add Travel</span>
-                            </button>
+                             {permissions.canCreate && (
+                                 <button 
+                                    onClick={() => handleAddTravel(group)}
+                                    className="flex items-center gap-1.5 bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors shadow-sm"
+                                    title="Add Travel Record"
+                                >
+                                    <Plus size={14} /> <span className="hidden xl:inline">Add Travel</span>
+                                </button>
+                             )}
                             <button 
                                 onClick={() => handleViewHistory(group)}
                                 className="flex items-center gap-1.5 bg-amber-50 text-amber-600 border border-amber-100 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-100 transition-colors shadow-sm"
@@ -219,20 +227,24 @@ const Groups: React.FC = () => {
                             </button>
                         </div>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                            <button onClick={() => handleEditGroup(group)} className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded-lg transition-colors" title="Edit Group">
-                                <Edit2 size={16} />
-                            </button>
-                            <button onClick={() => handleDeleteGroup(group.id)} className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete Group">
-                                <Trash2 size={16} />
-                            </button>
-                        </div>
-                    </td>
+                    {permissions.canEdit && (
+                        <td className="px-6 py-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                                <button onClick={() => handleEditGroup(group)} className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded-lg transition-colors" title="Edit Group">
+                                    <Edit2 size={16} />
+                                </button>
+                                {permissions.canDelete && (
+                                    <button onClick={() => handleDeleteGroup(group.id)} className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete Group">
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
+                            </div>
+                        </td>
+                    )}
                     </tr>
                 )) : (
                     <tr>
-                        <td colSpan={5} className="px-6 py-12 text-center text-sage-400">
+                        <td colSpan={permissions.canEdit ? 5 : 4} className="px-6 py-12 text-center text-sage-400">
                             No groups found.
                         </td>
                     </tr>
