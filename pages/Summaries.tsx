@@ -550,7 +550,7 @@ const Summaries: React.FC = () => {
                                         {currentItems.map(travel => (
                                         <tr key={travel.id} className="hover:bg-sage-50 transition-colors">
                                             {activeTab === 'land' && <td className="px-6 py-4 text-xs text-sage-600">{getLandName(travel.land)}</td>}
-                                            <td className="px-6 py-4 text-xs text-sage-600">{travel.name}</td>
+                                            <td className="px-6 py-4 text-xs text-sage-600">{travel.name} ➝ {travel.ticket}</td>
                                             <td className="px-6 py-4 text-xs text-sage-600">{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</td>
                                             <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
                                             <td className="px-6 py-4 text-right text-xs text-sage-700">{travel.tons.toFixed(2)}</td>
