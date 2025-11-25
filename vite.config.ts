@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom', 'lucide-react'],
+            react: ['react', 'react-dom', 'react-router-dom', 'lucide-react','remark-gfm','react-markdown'],
             firebase: ['firebase/app', "firebase/auth", 'firebase/firestore'],
             recharts: ['recharts'],
             google:['@google/genai'],
