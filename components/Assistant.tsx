@@ -21,12 +21,12 @@ interface Message {
 }
 
 const Assistant: React.FC = () => {
-  // Added 'drivers' and 'groups' to the destructured context
-  const { employees, travels, groups, debts, drivers } = useFarmData();
+  // Added 'drivers', 'groups', 'lands', 'plates', 'destinations' to the destructured context
+  const { employees, travels, groups, debts, drivers, lands, plates, destinations } = useFarmData();
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<Message[]>([
-    { id: 'init', role: 'assistant', text: 'Hello! I have access to your real-time farm data. Ask me about revenue, employee performance, or travel logs.' }
+    { id: 'init', role: 'assistant', text: 'Hello! I have access to your real-time farm data. Ask me about revenue, employee performance, travel logs, lands, or vehicles.' }
   ]);
   const [isThinking, setIsThinking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -72,6 +72,7 @@ const Assistant: React.FC = () => {
       .slice(0, 100)
       .map(t => {
         const driverName = employees.find(e => e.id === t.driver)?.name || 'Unknown';
+        const landName = lands.find(l => l.id === t.land)?.name || 'Unknown Land';
 
         // Calculate basic financials for the prompt context
         const sugarIncome = (t.sugarcane_price || 0) * (t.bags || 0);
@@ -81,7 +82,7 @@ const Assistant: React.FC = () => {
         // Expense Calc for context
         const otherExpenses = t.expenses?.reduce((acc, curr) => acc + curr.amount, 0) || 0;
 
-        return `Date: ${t.date}, Ticket: ${t.ticket || 'N/A'}, Name: ${t.name}, Driver: ${driverName}, Tons: ${t.tons}, Total Income: ₱${totalIncome}, Driver Tip: ₱${t.driverTip || 0}, Other Exp: ₱${otherExpenses}`;
+        return `Date: ${t.date}, Ticket: ${t.ticket || 'N/A'}, Land: ${landName}, Name: ${t.name}, Driver: ${driverName}, Tons: ${t.tons}, Total Income: ₱${totalIncome}, Driver Tip: ₱${t.driverTip || 0}, Other Exp: ₱${otherExpenses}`;
       }).join('\n');
 
     // Debt summary
@@ -91,6 +92,15 @@ const Assistant: React.FC = () => {
         const empName = employees.find(e => e.id === d.employeeId)?.name || 'Unknown';
         return `${empName} owes ₱${d.amount} (${d.description})`;
       }).join('; ');
+
+    // Lands Context
+    const landContext = lands.map(l => `- ${l.name}`).join('\n');
+
+    // Plates Context
+    const plateContext = plates.map(p => `- ${p.name} (Plate Number)`).join('\n');
+
+    // Destinations Context
+    const destinationContext = destinations.map(d => `- ${d.name}`).join('\n');
 
     return `
       Current Farm Snapshot:
@@ -104,6 +114,15 @@ const Assistant: React.FC = () => {
       Active Unpaid Debts:
       [${debtContext}]
       
+      Registered Lands:
+      ${landContext}
+
+      Registered Plates (Trucks):
+      ${plateContext}
+
+      Destinations & Rates:
+      ${destinationContext}
+
       Recent Travel Logs (Last 100 trips):
       ${recentTravels}
     `;
