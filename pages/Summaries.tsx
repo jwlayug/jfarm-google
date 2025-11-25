@@ -552,11 +552,11 @@ const Summaries: React.FC = () => {
                                             {activeTab === 'land' && <td className="px-6 py-4 text-xs text-sage-600">{getLandName(travel.land)}</td>}
                                             <td className="px-6 py-4 text-xs text-sage-600">{travel.name}</td>
                                             <td className="px-6 py-4 text-xs text-sage-600">{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</td>
-                                            <td className="px-6 py-4 text-sm text-sage-700">{getEmployeeName(travel.driver)}</td>
-                                            <td className="px-6 py-4 text-right font-medium text-sage-700">{travel.tons.toFixed(2)}</td>
-                                            <td className="px-6 py-4 text-right font-mono text-indigo-600 text-sm">{formatCurrency(travel.totalIncome)}</td>
-                                            <td className="px-6 py-4 text-right font-mono text-red-500 text-sm">-{formatCurrency(travel.totalExpenses)}</td>
-                                            <td className={`px-6 py-4 text-right font-mono font-bold text-sm ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(travel.netIncome)}</td>
+                                            <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
+                                            <td className="px-6 py-4 text-right text-xs text-sage-700">{travel.tons.toFixed(2)}</td>
+                                            <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
+                                            <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">-{formatCurrency(travel.totalExpenses)}</td>
+                                            <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(travel.netIncome)}</td>
                                         </tr>
                                         ))}
                                     </tbody>
