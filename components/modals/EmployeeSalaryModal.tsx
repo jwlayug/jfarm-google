@@ -1,0 +1,197 @@
+import React, { useMemo } from 'react';
+import { X, DollarSign, User } from 'lucide-react';
+import { Employee, Travel, Group, Debt } from '../../types';
+
+interface EmployeeSalaryModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    employee: Employee | null;
+    travels: Travel[];
+    groups: Group[];
+    employees: Employee[];
+    debts: Debt[];
+}
+
+const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
+    isOpen,
+    onClose,
+    employee,
+    travels,
+    groups,
+    employees,
+    debts
+}) => {
+    if (!isOpen || !employee) return null;
+
+    // --- Helpers ---
+    const formatCurrency = (val: number) => '₱' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // --- Calculations ---
+    const salaryData = useMemo(() => {
+        const employeeTravels = travels.filter(t => {
+            // Check if employee was present in this travel
+            return t.attendance.some(a => a.employeeId === employee.id && a.present);
+        });
+
+        const breakdown = employeeTravels.map(t => {
+            const group = groups.find(g => g.id === t.groupId);
+            const wageRate = group?.wage || 0;
+
+            // Calculate Total Group Wage
+            const totalGroupWage = (t.tons || 0) * wageRate;
+
+            // Count Present Staff
+            const presentStaffCount = t.attendance.filter(a => {
+                const emp = employees.find(e => e.id === a.employeeId);
+                return a.present && emp?.type === 'Staff';
+            }).length;
+
+            // Calculate Individual Share
+            // If staff count is 0 (shouldn't happen if current emp is Staff and present), avoid division by zero
+            const wage = presentStaffCount > 0 ? totalGroupWage / presentStaffCount : 0;
+
+            return {
+                travel: t,
+                groupName: group?.name || 'Unknown',
+                wageRate,
+                wage
+            };
+        });
+
+        const totalWage = breakdown.reduce((sum, item) => sum + item.wage, 0);
+
+        return { breakdown, totalWage };
+    }, [travels, employee, groups, employees]);
+
+    const employeeDebts = useMemo(() => {
+        return debts.filter(d => d.employeeId === employee.id && !d.paid);
+    }, [debts, employee]);
+
+    const totalDebt = employeeDebts.reduce((sum, d) => sum + d.amount, 0);
+
+    return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+            <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+
+                {/* Header */}
+                <div className="bg-sage-600 px-6 py-4 flex justify-between items-center shrink-0">
+                    <div>
+                        <h2 className="text-white font-bold text-lg flex items-center gap-2">
+                            <User size={20} className="text-sage-200" /> {employee.name}
+                        </h2>
+                        <p className="text-sage-200 text-xs">
+                            Salary Breakdown
+                        </p>
+                    </div>
+                    <button onClick={onClose} className="text-sage-200 hover:text-white transition-colors">
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-6 space-y-6">
+
+                    {/* Total Summary Card */}
+                    <div className="p-5 rounded-xl border border-green-100 bg-green-50 shadow-sm flex justify-between items-center">
+                        <div>
+                            <p className="text-xs font-bold uppercase mb-1 text-green-600">
+                                Total Earnings (Selected View)
+                            </p>
+                            <p className="text-3xl font-bold text-green-700">
+                                {formatCurrency(salaryData.totalWage)}
+                            </p>
+                        </div>
+                        <div className="p-3 rounded-full bg-green-100 text-green-600">
+                            <DollarSign size={24} />
+                        </div>
+                    </div>
+
+                    {/* Breakdown Table */}
+                    <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse min-w-[600px]">
+                                <thead className="bg-sage-50 text-sage-700 text-xs uppercase font-bold tracking-wider border-b border-sage-200">
+                                    <tr>
+                                        <th className="px-6 py-4">Date</th>
+                                        <th className="px-6 py-4">Travel</th>
+
+                                        <th className="px-6 py-4 text-right">Tons</th>
+                                        <th className="px-6 py-4 text-right">Rate</th>
+                                        <th className="px-6 py-4 text-right text-green-700">Wage</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-sage-100">
+                                    {salaryData.breakdown.length > 0 ? (
+                                        salaryData.breakdown.map((item, index) => (
+                                            <tr key={item.travel.id} className="hover:bg-sage-50 transition-colors">
+                                                <td className="px-6 py-4 text-xs text-sage-600 font-medium whitespace-nowrap">
+                                                    {item.travel.date}
+                                                </td>
+                                                <td className="px-6 py-4 text-xs text-sage-800 font-medium">
+                                                    {item.travel.name}
+                                                </td>
+
+                                                <td className="px-6 py-4 text-right text-xs text-sage-600">
+                                                    {item.travel.tons.toFixed(2)}
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-xs text-sage-600 font-mono">
+                                                    {formatCurrency(item.wageRate)}
+                                                </td>
+                                                <td className="px-6 py-4 text-right text-xs font-bold text-green-700 font-mono">
+                                                    {formatCurrency(item.wage)}
+                                                </td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan={6} className="px-6 py-8 text-center text-sage-400 text-sm italic">
+                                                No travels found for this employee in the current selection.
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* Debts Section */}
+                    {employeeDebts.length > 0 && (
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-end">
+                                <h3 className="text-xs font-bold text-sage-700 uppercase tracking-wider">Unpaid Debts</h3>
+                                <span className="text-xs font-bold text-red-600">Total: {formatCurrency(totalDebt)}</span>
+                            </div>
+                            <div className="bg-white rounded-xl shadow-sm border border-red-100 overflow-hidden">
+                                <table className="w-full text-left border-collapse">
+                                    <thead className="bg-red-50 text-red-800 text-xs uppercase font-bold tracking-wider border-b border-red-100">
+                                        <tr>
+                                            <th className="px-6 py-3">Date</th>
+                                            <th className="px-6 py-3">Description</th>
+                                            <th className="px-6 py-3 text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-red-50">
+                                        {employeeDebts.map(debt => (
+                                            <tr key={debt.id} className="hover:bg-red-50/50 transition-colors">
+                                                <td className="px-6 py-3 text-xs text-sage-600 font-medium whitespace-nowrap">
+                                                    {debt.date}
+                                                </td>
+                                                <td className="px-6 py-3 text-xs text-sage-800">
+                                                    {debt.description}
+                                                </td>
+                                                <td className="px-6 py-3 text-right text-xs font-bold text-red-600 font-mono">
+                                                    {formatCurrency(debt.amount)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default EmployeeSalaryModal;
