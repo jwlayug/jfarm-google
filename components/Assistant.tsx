@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, Sparkles, Loader2, Minimize2 } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 
@@ -41,54 +43,54 @@ const Assistant: React.FC = () => {
   // We format the data to be token-efficient before sending to Gemini
   const prepareContext = () => {
     const stats = AnalyticsEngine.getGlobalStats(travels, groups, employees, debts, drivers);
-    
+
     // Enhanced Employee Context with Wages
     const empContext = employees.map(e => {
-        let wageInfo = '';
-        
-        if (e.type === 'Driver') {
-            // Find driver specific record to get base wage
-            const driverRec = drivers.find(d => d.employeeId === e.id);
-            wageInfo = driverRec ? `Role: Driver, Base Wage: ₱${driverRec.wage} per trip` : 'Role: Driver (No wage set)';
+      let wageInfo = '';
+
+      if (e.type === 'Driver') {
+        // Find driver specific record to get base wage
+        const driverRec = drivers.find(d => d.employeeId === e.id);
+        wageInfo = driverRec ? `Role: Driver, Base Wage: ₱${driverRec.wage} per trip` : 'Role: Driver (No wage set)';
+      } else {
+        // Find groups this employee belongs to
+        const employeeGroups = groups.filter(g => g.employees && g.employees.includes(e.id));
+        if (employeeGroups.length > 0) {
+          // List all groups and their rates
+          const rates = employeeGroups.map(g => `${g.name} (Rate: ₱${g.wage}/ton)`).join(', ');
+          wageInfo = `Role: Staff, Groups: [${rates}]`;
         } else {
-            // Find groups this employee belongs to
-            const employeeGroups = groups.filter(g => g.employees && g.employees.includes(e.id));
-            if (employeeGroups.length > 0) {
-                // List all groups and their rates
-                const rates = employeeGroups.map(g => `${g.name} (Rate: ₱${g.wage}/ton)`).join(', ');
-                wageInfo = `Role: Staff, Groups: [${rates}]`;
-            } else {
-                wageInfo = 'Role: Staff (No active group)';
-            }
+          wageInfo = 'Role: Staff (No active group)';
         }
-        return `- ${e.name} (${wageInfo})`;
+      }
+      return `- ${e.name} (${wageInfo})`;
     }).join('\n');
-    
+
     // Expanded to 100 travels for better analysis scope
     const recentTravels = travels
       .sort((a, b) => new Date(b.date || '').getTime() - new Date(a.date || '').getTime())
       .slice(0, 100)
       .map(t => {
         const driverName = employees.find(e => e.id === t.driver)?.name || 'Unknown';
-        
+
         // Calculate basic financials for the prompt context
         const sugarIncome = (t.sugarcane_price || 0) * (t.bags || 0);
         const molassesIncome = (t.molasses_price || 0) * (t.molasses || 0);
         const totalIncome = sugarIncome + molassesIncome;
-        
+
         // Expense Calc for context
         const otherExpenses = t.expenses?.reduce((acc, curr) => acc + curr.amount, 0) || 0;
-        
+
         return `Date: ${t.date}, Ticket: ${t.ticket || 'N/A'}, Name: ${t.name}, Driver: ${driverName}, Tons: ${t.tons}, Total Income: ₱${totalIncome}, Driver Tip: ₱${t.driverTip || 0}, Other Exp: ₱${otherExpenses}`;
       }).join('\n');
 
     // Debt summary
     const debtContext = debts
-        .filter(d => !d.paid)
-        .map(d => {
-            const empName = employees.find(e => e.id === d.employeeId)?.name || 'Unknown';
-            return `${empName} owes ₱${d.amount} (${d.description})`;
-        }).join('; ');
+      .filter(d => !d.paid)
+      .map(d => {
+        const empName = employees.find(e => e.id === d.employeeId)?.name || 'Unknown';
+        return `${empName} owes ₱${d.amount} (${d.description})`;
+      }).join('; ');
 
     return `
       Current Farm Snapshot:
@@ -119,10 +121,10 @@ const Assistant: React.FC = () => {
     try {
       // 1. Snapshot current data
       const contextData = prepareContext();
-      
+
       // 2. Send to Gemini
       const responseText = await geminiService.askAssistant(userMsg.text, contextData);
-      
+
       const aiMsg: Message = { id: (Date.now() + 1).toString(), role: 'assistant', text: responseText };
       setMessages(prev => [...prev, aiMsg]);
     } catch (err) {
@@ -135,7 +137,7 @@ const Assistant: React.FC = () => {
 
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end pointer-events-none">
-      
+
       {/* Chat Window */}
       {isOpen && (
         <div className="mb-4 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-sage-200 overflow-hidden flex flex-col pointer-events-auto animate-in slide-in-from-bottom-10 fade-in duration-200">
@@ -146,29 +148,66 @@ const Assistant: React.FC = () => {
               <h3 className="font-bold">JFarm AI</h3>
             </div>
             <div className="flex items-center gap-2">
-                <button onClick={() => setMessages([])} className="text-sage-200 hover:text-white text-xs">Clear</button>
-                <button onClick={() => setIsOpen(false)} className="text-sage-200 hover:text-white">
+              <button onClick={() => setMessages([])} className="text-sage-200 hover:text-white text-xs">Clear</button>
+              <button onClick={() => setIsOpen(false)} className="text-sage-200 hover:text-white">
                 <Minimize2 size={18} />
-                </button>
+              </button>
             </div>
           </div>
 
           {/* Messages */}
           <div className="h-80 overflow-y-auto p-4 bg-sage-50 space-y-4">
             {messages.map((msg) => (
-              <div 
-                key={msg.id} 
+              <div
+                key={msg.id}
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <div 
+                <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-sm
-                    ${msg.role === 'user' 
-                      ? 'bg-sage-600 text-white rounded-br-none' 
+                    ${msg.role === 'user'
+                      ? 'bg-sage-600 text-white rounded-br-none'
                       : 'bg-white text-sage-800 border border-sage-100 rounded-bl-none'}
                   `}
                 >
-                  {/* Simple rendering of newlines; for full Markdown support, a library like react-markdown would be needed */}
-                  <div className="whitespace-pre-wrap font-sans">{msg.text}</div>
+                  {/* Markdown Rendering */}
+                  <div className="font-sans text-sm">
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        // Table Styling
+                        table: ({ node, ...props }) => (
+                          <div className="overflow-x-auto my-3 rounded-lg border border-sage-200 shadow-sm">
+                            <table {...props} className="w-full text-left border-collapse" />
+                          </div>
+                        ),
+                        thead: ({ node, ...props }) => <thead {...props} className="bg-sage-100 text-sage-700 text-xs uppercase tracking-wider" />,
+                        th: ({ node, ...props }) => <th {...props} className="px-4 py-3 font-semibold border-b border-sage-200" />,
+                        tbody: ({ node, ...props }) => <tbody {...props} className="bg-white divide-y divide-sage-100" />,
+                        tr: ({ node, ...props }) => <tr {...props} className="hover:bg-sage-50/50 transition-colors" />,
+                        td: ({ node, ...props }) => <td {...props} className="px-4 py-2.5 text-sage-600 whitespace-nowrap" />,
+
+                        // Text Styling
+                        p: ({ node, ...props }) => <p {...props} className="mb-3 last:mb-0 leading-relaxed" />,
+                        strong: ({ node, ...props }) => <strong {...props} className="font-bold text-sage-900" />,
+                        em: ({ node, ...props }) => <em {...props} className="text-sage-600 italic" />,
+
+                        // List Styling
+                        ul: ({ node, ...props }) => <ul {...props} className="list-disc list-outside ml-5 mb-3 space-y-1 text-sage-700" />,
+                        ol: ({ node, ...props }) => <ol {...props} className="list-decimal list-outside ml-5 mb-3 space-y-1 text-sage-700" />,
+                        li: ({ node, ...props }) => <li {...props} className="pl-1" />,
+
+                        // Headings
+                        h1: ({ node, ...props }) => <h1 {...props} className="text-lg font-bold text-sage-900 mt-5 mb-3 border-b border-sage-200 pb-1" />,
+                        h2: ({ node, ...props }) => <h2 {...props} className="text-base font-bold text-sage-800 mt-4 mb-2" />,
+                        h3: ({ node, ...props }) => <h3 {...props} className="text-sm font-bold text-sage-800 mt-3 mb-1.5 uppercase tracking-wide" />,
+
+                        // Code
+                        code: ({ node, ...props }) => <code {...props} className="bg-sage-100 text-sage-800 px-1.5 py-0.5 rounded text-xs font-mono" />,
+                      }}
+                    >
+                      {msg.text}
+                    </ReactMarkdown>
+                  </div>
                 </div>
               </div>
             ))}
@@ -192,7 +231,7 @@ const Assistant: React.FC = () => {
               placeholder="Ask about revenue, employees..."
               className="flex-1 bg-sage-50 border-transparent focus:bg-white border focus:border-sage-300 rounded-xl px-3 py-2 text-sm outline-none transition-all text-sage-800"
             />
-            <button 
+            <button
               type="submit"
               disabled={!query.trim() || isThinking}
               className="bg-sage-600 text-white p-2 rounded-xl hover:bg-sage-700 disabled:opacity-50 transition-colors"

@@ -1,24 +1,29 @@
-
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export class GeminiService {
-  private ai: GoogleGenAI;
+  private genAI: GoogleGenerativeAI;
+  private apiKey: string;
 
   constructor() {
     // In the preview environment, this uses the injected API key.
-    // For local use with Google GenAI, ensure PROCESS.ENV.API_KEY is set.
-    this.ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+    // For local use with Google GenAI, ensure VITE_GOOGLE_GENAI_API_KEY is set in .env.
+    this.apiKey = import.meta.env.VITE_GOOGLE_GENAI_API_KEY || '';
+    if (!this.apiKey) {
+      console.warn("Gemini API Key is missing! Please set VITE_GOOGLE_GENAI_API_KEY in your .env file.");
+    }
+    this.genAI = new GoogleGenerativeAI(this.apiKey);
   }
 
   async askAssistant(userPrompt: string, systemContext: string): Promise<string> {
     try {
-      const model = this.ai.models;
-      
-      const response = await model.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
-        config: {
-          systemInstruction: `You are JFarm Assistant, an expert agricultural financial analyst for a sugarcane farm.
+      if (!this.apiKey) {
+        return "Configuration Error: API Key is missing. Please set VITE_GOOGLE_GENAI_API_KEY in your .env file.";
+      }
+
+      // Use the available gemini-2.5-flash model
+      const model = this.genAI.getGenerativeModel({
+        model: "gemini-2.5-flash",
+        systemInstruction: `You are JFarm Assistant, an expert agricultural financial analyst for a sugarcane farm.
           
           Here is the current real-time database state:
           ${systemContext}
@@ -35,10 +40,13 @@ export class GeminiService {
           4. Be concise and professional.
           5. Currencies are in Philippine Peso (PHP/₱).
           `
-        }
       });
 
-      return response.text || "I couldn't generate a response.";
+      const result = await model.generateContent(userPrompt);
+      const response = await result.response;
+      const text = response.text();
+
+      return text || "I couldn't generate a response.";
 
     } catch (error: any) {
       console.error("AI Service Error:", error);
