@@ -719,7 +719,7 @@ const Summaries: React.FC = () => {
                                     </td>
                                 )}
                                 <td className="px-3 py-1.5">
-                                    <div className="text-slate-800 ">{t.name}</div>
+                                    <div className="text-slate-800 ">{t.name} ➝ {t.ticket}</div>
                                     <div className="text-[9px] text-slate-500">{getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
                                 </td>
                                 <td className="px-3 py-1.5 text-right text-slate-700">{t.tons.toFixed(2)}</td>
