@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Users, DollarSign, Layers, CreditCard, Loader2, ShieldAlert } from 'lucide-react';
+import { Users, DollarSign, Layers, CreditCard, Loader2, ShieldAlert, TrendingUp } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import { Travel } from '../types';
@@ -23,7 +23,7 @@ import {
 
 const Dashboard: React.FC = () => {
   // Consume global real-time data
-  const { 
+  const {
     travels, employees, debts, lands, groups, plates, destinations, drivers, expenses,
     isLoading, permissions
   } = useFarmData();
@@ -33,38 +33,38 @@ const Dashboard: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // --- ANALYTICS (Processed via OOP Engine) ---
-  
-  const globalStats = useMemo(() => 
-    AnalyticsEngine.getGlobalStats(travels, groups, employees, debts, drivers), 
+
+  const globalStats = useMemo(() =>
+    AnalyticsEngine.getGlobalStats(travels, groups, employees, debts, drivers),
     [travels, groups, employees, debts, drivers]
   );
 
-  const revenueChartData = useMemo(() => 
-      AnalyticsEngine.getDailyRevenueData(travels, groups, drivers), 
+  const revenueChartData = useMemo(() =>
+    AnalyticsEngine.getDailyRevenueData(travels, groups, drivers),
     [travels, groups, drivers]
   );
 
-  const tonnageChartData = useMemo(() => 
+  const tonnageChartData = useMemo(() =>
     AnalyticsEngine.getDailyTonnageData(travels),
     [travels]
   );
 
-  const landChartData = useMemo(() => 
-    AnalyticsEngine.getLandDistribution(travels, lands), 
+  const landChartData = useMemo(() =>
+    AnalyticsEngine.getLandDistribution(travels, lands),
     [travels, lands]
   );
 
-  const destinationChartData = useMemo(() => 
+  const destinationChartData = useMemo(() =>
     AnalyticsEngine.getDestinationDistribution(travels, destinations),
     [travels, destinations]
   );
 
-  const expenseData = useMemo(() => 
+  const expenseData = useMemo(() =>
     AnalyticsEngine.getExpenseBreakdown(travels, groups, expenses, drivers),
     [travels, groups, expenses, drivers]
   );
 
-  const groupPerformanceData = useMemo(() => 
+  const groupPerformanceData = useMemo(() =>
     AnalyticsEngine.getGroupPerformance(travels, groups),
     [travels, groups]
   );
@@ -72,35 +72,35 @@ const Dashboard: React.FC = () => {
   const employeePerformance = useMemo(() => {
     return AnalyticsEngine.getEmployeeEarningsReport(employees, travels, groups, debts, drivers)
       .sort((a, b) => a.name.localeCompare(b.name)) // Sorted alphabetically (abcde)
-      .map(emp => ({ 
-        name: emp.name, 
-        totalWage: emp.totalWage, 
+      .map(emp => ({
+        name: emp.name,
+        totalWage: emp.totalWage,
         daysWorked: emp.daysWorked,
         unpaidDebt: emp.unpaidDebt
       }));
   }, [employees, travels, groups, debts, drivers]);
 
   const debtStats = useMemo(() => ({
-      paid: debts.filter(d => d.paid).length,
-      unpaid: debts.filter(d => !d.paid).length
+    paid: debts.filter(d => d.paid).length,
+    unpaid: debts.filter(d => !d.paid).length
   }), [debts]);
 
   // Sort travels for lists (UI logic)
-  const sortedTravels = useMemo(() => 
+  const sortedTravels = useMemo(() =>
     [...travels].sort((a, b) => {
-       const getDate = (t: Travel) => {
-          // 1. Try parsing the Name as user names travels by date (e.g. "November 17, 2025")
-          const nameTime = new Date(t.name).getTime();
-          if (!isNaN(nameTime)) return nameTime;
-          
-          // 2. Fallback to explicit date field
-          if (t.date) return new Date(t.date).getTime();
-          return 0;
-       };
+      const getDate = (t: Travel) => {
+        // 1. Try parsing the Name as user names travels by date (e.g. "November 17, 2025")
+        const nameTime = new Date(t.name).getTime();
+        if (!isNaN(nameTime)) return nameTime;
 
-       return getDate(b) - getDate(a);
-    }), 
-  [travels]);
+        // 2. Fallback to explicit date field
+        if (t.date) return new Date(t.date).getTime();
+        return 0;
+      };
+
+      return getDate(b) - getDate(a);
+    }),
+    [travels]);
 
   // Helpers for Child Components
   const getLandName = (id: string) => lands.find(l => l.id === id)?.name || id;
@@ -114,11 +114,11 @@ const Dashboard: React.FC = () => {
   };
 
   if (isLoading) {
-      return (
-          <div className="flex h-screen items-center justify-center text-sage-500">
-              <Loader2 size={48} className="animate-spin mb-2" />
-          </div>
-      );
+    return (
+      <div className="flex h-screen items-center justify-center text-sage-500">
+        <Loader2 size={48} className="animate-spin mb-2" />
+      </div>
+    );
   }
 
   const activeGroup = viewingTravel ? groups.find(g => g.id === viewingTravel.groupId) || null : null;
@@ -128,13 +128,13 @@ const Dashboard: React.FC = () => {
       <WelcomeSection />
 
       {!permissions.canEdit && (
-          <div className="bg-amber-50 border border-amber-100 text-amber-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-3">
-              <ShieldAlert size={20} />
-              <div>
-                  <p className="font-bold text-sm">Read-Only Access</p>
-                  <p className="text-xs">You are viewing this farm as a <strong>Viewer</strong>. You cannot make changes or add records.</p>
-              </div>
+        <div className="bg-amber-50 border border-amber-100 text-amber-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-3">
+          <ShieldAlert size={20} />
+          <div>
+            <p className="font-bold text-sm">Read-Only Access</p>
+            <p className="text-xs">You are viewing this farm as a <strong>Viewer</strong>. You cannot make changes or add records.</p>
           </div>
+        </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-6">
@@ -150,33 +150,33 @@ const Dashboard: React.FC = () => {
         {/* MIDDLE COLUMN */}
         <div className="md:col-span-2 xl:col-span-6 flex flex-col gap-6 order-1 xl:order-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-             <StatCard 
-                label="Total Revenue" 
-                value={`₱${globalStats.totalRevenue.toLocaleString(undefined, {maximumFractionDigits: 0})}`} 
-                color="#778873" 
-                icon={DollarSign} 
-                trend={12} trendUp={true}
-                data={[10, 20, 15, 30, 25, 40]} 
-             />
-             <StatCard 
-                label="Employees" 
-                value={globalStats.totalEmployees.toString()} 
-                color="#A1BC98" 
-                icon={Users} 
-             />
-             <StatCard 
-                label="Active Groups" 
-                value={globalStats.activeGroups.toString()} 
-                color="#D2DCB6" 
-                icon={Layers} 
-             />
-              <StatCard 
-                label="Unpaid Debt" 
-                value={`₱${globalStats.unpaidDebts.toLocaleString()}`} 
-                color="#F87171" 
-                icon={CreditCard} 
-                trend={5} trendUp={false}
-             />
+            <StatCard
+              label="Total Revenue"
+              value={`₱${globalStats.totalRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+              color="#778873"
+              icon={DollarSign}
+              trend={12} trendUp={true}
+              data={[10, 20, 15, 30, 25, 40]}
+            />
+            <StatCard
+              label="Employees"
+              value={globalStats.totalEmployees.toString()}
+              color="#A1BC98"
+              icon={Users}
+            />
+            <StatCard
+              label="Net Income"
+              value={`₱${globalStats.netIncome.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+              color="#D2DCB6"
+              icon={TrendingUp}
+            />
+            <StatCard
+              label="Unpaid Debt"
+              value={`₱${globalStats.unpaidDebts.toLocaleString()}`}
+              color="#F87171"
+              icon={CreditCard}
+              trend={5} trendUp={false}
+            />
           </div>
           <RevenueChart data={revenueChartData} />
         </div>
@@ -195,18 +195,18 @@ const Dashboard: React.FC = () => {
         </div>
 
         <div className="col-span-1 md:col-span-2 xl:col-span-12 order-5">
-          <RecentTravelsTable 
-             travels={sortedTravels} 
-             getLandName={getLandName} 
-             getPlateName={getPlateName} 
-             getDriverName={getDriverName}
-             onView={handleViewTravel}
+          <RecentTravelsTable
+            travels={sortedTravels}
+            getLandName={getLandName}
+            getPlateName={getPlateName}
+            getDriverName={getDriverName}
+            onView={handleViewTravel}
           />
         </div>
       </div>
 
       {/* Detail Modal */}
-      <TravelDetailsModal 
+      <TravelDetailsModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         travel={viewingTravel}

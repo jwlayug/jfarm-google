@@ -7,7 +7,7 @@ import { Travel, Group, Employee, Debt, Land, Driver, OtherExpense, Destination 
  * Keeps React components clean of business logic.
  */
 export class AnalyticsEngine {
-  
+
   static calculateTravelFinancials(travel: Travel, groups: Group[], drivers: Driver[]) {
     // Income
     const sugarIncome = (travel.sugarcane_price || 0) * (travel.bags || 0);
@@ -43,18 +43,21 @@ export class AnalyticsEngine {
   }
 
   static getGlobalStats(
-    travels: Travel[], 
-    groups: Group[], 
-    employees: Employee[], 
+    travels: Travel[],
+    groups: Group[],
+    employees: Employee[],
     debts: Debt[],
     drivers: Driver[]
   ) {
     let totalRevenue = 0;
     let totalTons = 0;
 
+    let totalNetIncome = 0;
+
     travels.forEach(t => {
-      const { totalIncome } = this.calculateTravelFinancials(t, groups, drivers);
+      const { totalIncome, netIncome } = this.calculateTravelFinancials(t, groups, drivers);
       totalRevenue += totalIncome;
+      totalNetIncome += netIncome;
       totalTons += (t.tons || 0);
     });
 
@@ -65,7 +68,8 @@ export class AnalyticsEngine {
       totalTons,
       totalEmployees: employees.length,
       activeGroups: groups.length,
-      unpaidDebts
+      unpaidDebts,
+      netIncome: totalNetIncome
     };
   }
 
@@ -74,27 +78,27 @@ export class AnalyticsEngine {
 
     travels.forEach(t => {
       let dateVal = 0;
-      
+
       // 1. Try parsing the Name as user names travels by date (e.g. "November 17, 2025")
       const nameTime = new Date(t.name).getTime();
       if (!isNaN(nameTime)) {
-          dateVal = nameTime;
+        dateVal = nameTime;
       } else if (t.date) {
-          // 2. Fallback to explicit date field
-          dateVal = new Date(t.date).getTime();
+        // 2. Fallback to explicit date field
+        dateVal = new Date(t.date).getTime();
       } else {
-          return; // Skip if no valid date
+        return; // Skip if no valid date
       }
-      
+
       // Use YYYY-MM-DD as key to aggregate same-day travels
       const dateKey = new Date(dateVal).toISOString().split('T')[0];
 
       if (!dailyMap[dateKey]) {
-          dailyMap[dateKey] = { income: 0, expense: 0, dateVal };
+        dailyMap[dateKey] = { income: 0, expense: 0, dateVal };
       }
 
       const { totalIncome, totalExpenses } = this.calculateTravelFinancials(t, groups, drivers);
-      
+
       dailyMap[dateKey].income += totalIncome;
       dailyMap[dateKey].expense += totalExpenses;
     });
@@ -118,16 +122,16 @@ export class AnalyticsEngine {
       let dateVal = 0;
       const nameTime = new Date(t.name).getTime();
       if (!isNaN(nameTime)) {
-          dateVal = nameTime;
+        dateVal = nameTime;
       } else if (t.date) {
-          dateVal = new Date(t.date).getTime();
+        dateVal = new Date(t.date).getTime();
       } else {
-          return;
+        return;
       }
-      
+
       const dateKey = new Date(dateVal).toISOString().split('T')[0];
       if (!dailyMap[dateKey]) {
-          dailyMap[dateKey] = { tons: 0, dateVal };
+        dailyMap[dateKey] = { tons: 0, dateVal };
       }
       dailyMap[dateKey].tons += (t.tons || 0);
     });
@@ -163,20 +167,20 @@ export class AnalyticsEngine {
     });
 
     return Object.entries(counts).map(([name, value]) => {
-       const dest = destinations.find(d => d.name === name);
-       return {
-          name,
-          value,
-          color: dest?.color || '#778873'
-       };
+      const dest = destinations.find(d => d.name === name);
+      return {
+        name,
+        value,
+        color: dest?.color || '#778873'
+      };
     }).sort((a, b) => b.value - a.value);
   }
 
   static getEmployeeEarningsReport(
-    employees: Employee[], 
-    travels: Travel[], 
-    groups: Group[], 
-    debts: Debt[], 
+    employees: Employee[],
+    travels: Travel[],
+    groups: Group[],
+    debts: Debt[],
     drivers: Driver[]
   ) {
     return employees.map(emp => {
@@ -186,31 +190,31 @@ export class AnalyticsEngine {
       travels.forEach(travel => {
         // Check Staff Attendance
         if (emp.type === 'Staff') {
-           const attendance = travel.attendance?.find(a => a.employeeId === emp.id);
-           if (attendance?.present) {
-              // Recalculate shared wage pot
-              const group = groups.find(g => g.id === travel.groupId);
-              if (group) {
-                const pot = (travel.tons || 0) * group.wage;
-                const staffCount = travel.attendance.filter(a => {
-                    const member = employees.find(e => e.id === a.employeeId);
-                    return a.present && member?.type === 'Staff';
-                }).length;
-                
-                if (staffCount > 0) {
-                   daysWorked++;
-                   totalWage += (pot / staffCount);
-                }
+          const attendance = travel.attendance?.find(a => a.employeeId === emp.id);
+          if (attendance?.present) {
+            // Recalculate shared wage pot
+            const group = groups.find(g => g.id === travel.groupId);
+            if (group) {
+              const pot = (travel.tons || 0) * group.wage;
+              const staffCount = travel.attendance.filter(a => {
+                const member = employees.find(e => e.id === a.employeeId);
+                return a.present && member?.type === 'Staff';
+              }).length;
+
+              if (staffCount > 0) {
+                daysWorked++;
+                totalWage += (pot / staffCount);
               }
-           }
-        } 
+            }
+          }
+        }
         // Check Driver Trips
         else if (emp.type === 'Driver' && travel.driver === emp.id) {
-           daysWorked++;
-           const driverConf = drivers.find(d => d.employeeId === emp.id);
-           const base = driverConf?.wage || 0;
-           // Use full base wage for earnings report (Gross Earnings)
-           totalWage += base;
+          daysWorked++;
+          const driverConf = drivers.find(d => d.employeeId === emp.id);
+          const base = driverConf?.wage || 0;
+          // Use full base wage for earnings report (Gross Earnings)
+          totalWage += base;
         }
       });
 
@@ -234,16 +238,16 @@ export class AnalyticsEngine {
     let generalOps = otherExpenses.reduce((sum, e) => sum + e.amount, 0);
 
     travels.forEach(t => {
-       const g = groups.find(grp => grp.id === t.groupId);
-       wages += (t.tons || 0) * (g?.wage || 0);
-       
-       // Calculate Driver Pay (Base or Tip, whichever is effectively the cost)
-       const driverRec = drivers.find(d => d.employeeId === t.driver);
-       const driverBaseWage = driverRec?.wage || 0;
-       const driverTip = t.driverTip || 0;
-       driverPay += Math.max(driverBaseWage, driverTip);
+      const g = groups.find(grp => grp.id === t.groupId);
+      wages += (t.tons || 0) * (g?.wage || 0);
 
-       travelOps += t.expenses?.reduce((s,e) => s + e.amount, 0) || 0;
+      // Calculate Driver Pay (Base or Tip, whichever is effectively the cost)
+      const driverRec = drivers.find(d => d.employeeId === t.driver);
+      const driverBaseWage = driverRec?.wage || 0;
+      const driverTip = t.driverTip || 0;
+      driverPay += Math.max(driverBaseWage, driverTip);
+
+      travelOps += t.expenses?.reduce((s, e) => s + e.amount, 0) || 0;
     });
 
     const totalOps = travelOps + generalOps;
@@ -257,22 +261,22 @@ export class AnalyticsEngine {
   }
 
   static getGroupPerformance(travels: Travel[], groups: Group[]) {
-     const stats: Record<string, number> = {};
-     
-     // Initialize
-     groups.forEach(g => stats[g.name] = 0);
-     
-     // Sum Tons
-     travels.forEach(t => {
-        const g = groups.find(grp => grp.id === t.groupId);
-        if(g) {
-            stats[g.name] += (t.tons || 0);
-        }
-     });
+    const stats: Record<string, number> = {};
 
-     return Object.entries(stats)
-        .map(([name, value]) => ({ name, value }))
-        .sort((a,b) => b.value - a.value)
-        .slice(0, 5); // Top 5 Groups
+    // Initialize
+    groups.forEach(g => stats[g.name] = 0);
+
+    // Sum Tons
+    travels.forEach(t => {
+      const g = groups.find(grp => grp.id === t.groupId);
+      if (g) {
+        stats[g.name] += (t.tons || 0);
+      }
+    });
+
+    return Object.entries(stats)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5); // Top 5 Groups
   }
 }
