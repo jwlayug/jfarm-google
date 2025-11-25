@@ -699,17 +699,17 @@ const Summaries: React.FC = () => {
                         {activeTab === 'employee' ? printEmployeeData.map((emp, i) => (
                           <tr key={emp.id} className="bg-white">
                             <td className="px-6 py-4 text-center">
-                              <span className=" text-blue-700 px-2.5 py-1 rounded-lg font-bold text-xs whitespace-nowrap">
+                              <span className=" text-blue-700 px-2.5 py-1 rounded-lg  text-xs whitespace-nowrap">
                                 {emp.daysWorked}
                               </span>
                               <span>-</span>
-                              <span className="text-red-700 px-2.5 py-1 rounded-lg font-bold text-xs whitespace-nowrap">
+                              <span className="text-red-700 px-2.5 py-1 rounded-lg  text-xs whitespace-nowrap">
                                 {emp.daysAbsent}
                               </span>
                             </td>
-                            <td className="px-4 py-3 text-sage-800 font-bold text-right">{emp.name}</td>
-                            <td className="px-4 py-3 text-emerald-600 font-bold font-mono text-left">{formatCurrency(emp.totalWage)}</td>
-                            <td className="px-4 py-3 text-right text-red-500 font-bold font-mono">{emp.unpaidDebt > 0 ? formatCurrency(emp.unpaidDebt) : '-'}</td>
+                            <td className="px-4 py-3 text-sage-800  text-right">{emp.name}</td>
+                            <td className="px-4 py-3 text-emerald-600  font-mono text-left">{formatCurrency(emp.totalWage)}</td>
+                            <td className="px-4 py-3 text-right text-red-500  font-mono">{emp.unpaidDebt > 0 ? formatCurrency(emp.unpaidDebt) : '-'}</td>
                           </tr>
                         )) : travelSummaryData.map((t, i) => (
                              <tr key={t.id} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
@@ -719,13 +719,13 @@ const Summaries: React.FC = () => {
                                     </td>
                                 )}
                                 <td className="px-3 py-1.5">
-                                    <div className="text-slate-800 font-bold">{t.name}</div>
+                                    <div className="text-slate-800 ">{t.name}</div>
                                     <div className="text-[9px] text-slate-500">{getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
                                 </td>
                                 <td className="px-3 py-1.5 text-right text-slate-700">{t.tons.toFixed(2)}</td>
                                 <td className="px-3 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome)}</td>
                                 <td className="px-3 py-1.5 text-right text-red-500 font-mono">{formatCurrency(t.totalExpenses)}</td>
-                                <td className="px-3 py-1.5 text-right text-slate-700 font-mono font-bold">{formatCurrency(t.netIncome)}</td>
+                                <td className="px-3 py-1.5 text-right text-slate-700 font-mono ">{formatCurrency(t.netIncome)}</td>
                              </tr>
                         ))}
                     </tbody>
