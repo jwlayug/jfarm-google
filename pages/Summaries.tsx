@@ -464,7 +464,7 @@ const Summaries: React.FC = () => {
           {activeTab === 'employee' && (
              <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                   <SummaryCard label="Total Days Worked" value={empAggregates.totalDays} colorClass="bg-blue-50 border-blue-100 text-blue-700" icon={Calendar} />
+                   <SummaryCard label="Total Trips" value={filteredTravels.length} colorClass="bg-blue-50 border-blue-100 text-blue-700" icon={Calendar} />
                    <SummaryCard label="Total Wages Paid" value={formatCurrency(empAggregates.totalWages)} colorClass="bg-green-50 border-green-100 text-green-700" icon={DollarSign} />
                    <SummaryCard label="Unpaid Debt" value={formatCurrency(empAggregates.totalDebts)} colorClass="bg-amber-50 border-amber-100 text-amber-700" icon={CreditCard} />
                 </div>
@@ -597,8 +597,8 @@ const Summaries: React.FC = () => {
             {activeTab === 'employee' && (
                 <div className="grid grid-cols-3 gap-4 mb-6">
                     <EmployeePrintCard 
-                        label="Total Days Worked" 
-                        value={printEmpAggregates.totalDays} 
+                        label="Total Trips"
+                        value={filteredTravels.length} 
                         colorBg="bg-blue-50" 
                         colorText="text-blue-600" 
                         icon={Calendar} 
