@@ -189,7 +189,7 @@ const Summaries: React.FC = () => {
 
     return extendedReport
       .filter(e => e.name.toLowerCase().includes(searchQuery.toLowerCase()))
-      .sort((a, b) => b.totalWage - a.totalWage);
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [employees, filteredTravels, groups, debts, drivers, activeTab, searchQuery]);
 
   const empAggregates = useMemo(() => {

@@ -21,7 +21,7 @@ const EmployeeModal: React.FC<EmployeeModalProps> = ({ isOpen, onClose, onSave, 
       setType(initialData.type);
     } else if (isOpen && !initialData) {
       setName('');
-      setType('Driver');
+      setType('Staff');
     }
   }, [isOpen, initialData]);
 
