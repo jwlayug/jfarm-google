@@ -73,6 +73,8 @@ const Assistant: React.FC = () => {
       .map(t => {
         const driverName = employees.find(e => e.id === t.driver)?.name || 'Unknown';
         const landName = lands.find(l => l.id === t.land)?.name || 'Unknown Land';
+        const plateName = plates.find(p => p.id === t.plateNumber)?.name || 'Unknown Plate';
+        const destinationName = destinations.find(d => d.id === t.destination)?.name || 'Unknown Destination';
 
         // Calculate basic financials for the prompt context
         const sugarIncome = (t.sugarcane_price || 0) * (t.bags || 0);
@@ -82,7 +84,7 @@ const Assistant: React.FC = () => {
         // Expense Calc for context
         const otherExpenses = t.expenses?.reduce((acc, curr) => acc + curr.amount, 0) || 0;
 
-        return `Date: ${t.date}, Ticket: ${t.ticket || 'N/A'}, Land: ${landName}, Name: ${t.name}, Driver: ${driverName}, Tons: ${t.tons}, Total Income: ₱${totalIncome}, Driver Tip: ₱${t.driverTip || 0}, Other Exp: ₱${otherExpenses}`;
+        return `Date: ${t.date}, Ticket: ${t.ticket || 'N/A'}, Land: ${landName}, Plate: ${plateName}, Dest: ${destinationName}, Name: ${t.name}, Driver: ${driverName}, Tons: ${t.tons}, Total Income: ₱${totalIncome}, Driver Tip: ₱${t.driverTip || 0}, Other Exp: ₱${otherExpenses}`;
       }).join('\n');
 
     // Debt summary
