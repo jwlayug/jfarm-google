@@ -561,7 +561,7 @@ const Summaries: React.FC = () => {
                               <th className="px-6 py-4">Travel</th>
                               <th className="px-6 py-4">Route</th>
                               <th className="px-6 py-4">Driver</th>
-                              <th className="px-6 py-4 text-right">Tons</th>
+                              <th className="px-6 py-4 text-right">Tons - Bags</th>
                               <th className="px-6 py-4 text-right text-indigo-600">Income</th>
                               <th className="px-6 py-4 text-right text-red-500">Exp</th>
                               <th className="px-6 py-4 text-right">Net</th>
@@ -578,7 +578,7 @@ const Summaries: React.FC = () => {
                                 <td className="px-6 py-4 text-xs text-sage-600">{travel.name} ➝ {travel.ticket}</td>
                                 <td className="px-6 py-4 text-xs text-sage-600">{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</td>
                                 <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
-                                <td className="px-6 py-4 text-right text-xs text-sage-700">{travel.tons.toFixed(2)}</td>
+                                <td className="px-6 py-4 text-right text-xs text-sage-700">{travel.tons.toFixed(2)} ➝ {travel.bags.toFixed(2)}</td>
                                 <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
                                 <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">-{formatCurrency(travel.totalExpenses)}</td>
                                 <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(travel.netIncome)}</td>
@@ -713,7 +713,7 @@ const Summaries: React.FC = () => {
                     <>
                       {activeTab === 'land' && <th className="px-3 py-2">Land</th>}
                       <th className="px-3 py-2">Travel / Route</th>
-                      <th className="px-3 py-2 text-right">Tons</th>
+                      <th className="px-3 py-2 text-right">Tons - Bags</th>
                       <th className="px-3 py-2 text-right">Income</th>
                       <th className="px-3 py-2 text-right">Expense</th>
                       <th className="px-3 py-2 text-right">Net</th>
@@ -748,7 +748,7 @@ const Summaries: React.FC = () => {
                       <div className="text-slate-800 ">{t.name}</div>
                       <div className="text-[9px] text-slate-500">{t.ticket} ➝ {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
                     </td>
-                    <td className="px-3 py-1.5 text-right text-slate-700">{t.tons.toFixed(2)}</td>
+                    <td className="px-3 py-1.5 text-right text-slate-700">{t.tons.toFixed(2)} ➝ {t.bags.toFixed(2)}</td>
                     <td className="px-3 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome)}</td>
                     <td className="px-3 py-1.5 text-right text-red-500 font-mono">{formatCurrency(t.totalExpenses)}</td>
                     <td className="px-3 py-1.5 text-right text-slate-700 font-mono ">{formatCurrency(t.netIncome)}</td>
