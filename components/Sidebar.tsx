@@ -4,7 +4,7 @@ import {
   Hash, Navigation, Receipt, Landmark, FileText, Settings,
   Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2
 } from 'lucide-react';
-import SugarcaneIcon from './icons/SugarcaneIcon';
+
 import { auth } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
 import { useFarmData } from '../context/FarmContext';
@@ -128,8 +128,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
             className="flex items-center gap-3 cursor-pointer flex-1 min-w-0 hover:bg-sage-500 p-2 rounded-lg transition-colors"
             onClick={() => setIsFarmMenuOpen(!isFarmMenuOpen)}
           >
-            <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm text-sage-600 shrink-0">
-              <SugarcaneIcon size={22} />
+            <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center shadow-sm text-sage-600 shrink-0 overflow-hidden">
+              <img src="/jfarm_logo.jpg" alt="JFarm Logo" className="w-full h-full object-cover" />
             </div>
             <div className="flex flex-col leading-none min-w-0">
               <div className="flex items-center gap-1">
