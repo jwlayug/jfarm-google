@@ -56,7 +56,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                 wageRate,
                 wage
             };
-        });
+        }).sort((a, b) => new Date(b.travel.date).getTime() - new Date(a.travel.date).getTime());
 
         const totalWage = breakdown.reduce((sum, item) => sum + item.wage, 0);
 
