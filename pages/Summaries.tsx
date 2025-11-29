@@ -616,7 +616,7 @@ const Summaries: React.FC = () => {
 
         <div className="px-6 pb-8 space-y-6">
           {/* Filters Active */}
-          <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 flex flex-wrap gap-4 text-[10px]">
+          {/* <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 flex flex-wrap gap-4 text-[10px]">
             <div className="font-bold text-slate-700 uppercase tracking-wide">Filters Applied:</div>
             <div>Group: <span className="font-mono">{selectedGroupIds.length === 0 ? 'All' : `${selectedGroupIds.length} selected`}</span></div>
             {activeTab === 'land' && (
@@ -625,7 +625,7 @@ const Summaries: React.FC = () => {
                 <div>Driver: <span className="font-mono">{selectedDriverId === 'all' ? 'All' : getEmployeeName(selectedDriverId)}</span></div>
               </>
             )}
-          </div>
+          </div> */}
 
           {/* --- Employee Summary Specific Layout --- */}
           {activeTab === 'employee' && (
