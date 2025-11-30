@@ -123,6 +123,7 @@ export interface Debt {
   description: string;
   paid: boolean;
   date: string;
+  type?: 'debt' | 'payment';
 }
 
 export interface Land {
