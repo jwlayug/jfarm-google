@@ -269,10 +269,11 @@ const Summaries: React.FC = () => {
     return travelSummaryData.reduce((acc, curr) => ({
       count: acc.count + 1,
       tons: acc.tons + (curr.tons || 0),
+      molasses: acc.molasses + (curr.molasses || 0),
       income: acc.income + curr.totalIncome,
       expenses: acc.expenses + curr.totalExpenses,
       net: acc.net + curr.netIncome
-    }), { count: 0, tons: 0, income: 0, expenses: 0, net: 0 });
+    }), { count: 0, tons: 0, molasses: 0, income: 0, expenses: 0, net: 0 });
   }, [travelSummaryData]);
 
   // Chart Data for Print View
@@ -321,13 +322,13 @@ const Summaries: React.FC = () => {
 
   // --- RENDER ---
   const SummaryCard = ({ label, value, colorClass, icon: Icon, subValue }: any) => (
-    <div className={`p-6 rounded-2xl shadow-sm border transition-all duration-200 ${colorClass}`}>
-      <div className="flex justify-between items-start mb-2">
-        <p className="text-xs font-bold uppercase tracking-wider opacity-70 truncate">{label}</p>
-        {Icon && <div className="p-2 rounded-lg bg-white/50"><Icon size={18} /></div>}
+    <div className={`p-3 rounded-xl shadow-sm border transition-all duration-200 ${colorClass}`}>
+      <div className="flex justify-between items-start mb-1">
+        <p className="text-[9px] font-bold uppercase tracking-wider opacity-70 truncate">{label}</p>
+        {Icon && <div className="p-1 rounded-md bg-white/50"><Icon size={12} /></div>}
       </div>
-      <p className="text-3xl font-bold tracking-tight truncate">{value}</p>
-      {subValue && <p className="text-xs mt-1 opacity-70 font-medium">{subValue}</p>}
+      <p className="text-xl font-bold tracking-tight truncate">{value}</p>
+      {subValue && <p className="text-[9px] mt-0.5 opacity-70 font-medium">{subValue}</p>}
     </div>
   );
 
@@ -546,9 +547,10 @@ const Summaries: React.FC = () => {
 
           {(activeTab === 'group' || activeTab === 'land') && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 <SummaryCard label="Trips" value={travelAggregates.count} colorClass="bg-blue-50 border-blue-100 text-blue-700" />
                 <SummaryCard label="Tons" value={travelAggregates.tons.toFixed(2)} colorClass="bg-yellow-50 border-yellow-100 text-yellow-700" />
+                <SummaryCard label="Molasses" value={travelAggregates.molasses.toFixed(2)} colorClass="bg-orange-50 border-orange-100 text-orange-700" />
                 <SummaryCard label="Income" value={formatCurrency(travelAggregates.income)} colorClass="bg-indigo-50 border-indigo-100 text-indigo-700" />
                 <SummaryCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} colorClass="bg-red-50 border-red-100 text-red-700" />
                 <SummaryCard label="Net" value={formatCurrency(travelAggregates.net)} colorClass={travelAggregates.net >= 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'} />
@@ -567,7 +569,8 @@ const Summaries: React.FC = () => {
                               <th className="px-6 py-4">Travel</th>
                               <th className="px-6 py-4">Route</th>
                               <th className="px-6 py-4">Driver</th>
-                              <th className="px-6 py-4 text-right">Tons - Bags</th>
+                              <th className="px-6 py-4 text-right">Ton-Bag</th>
+                              <th className="px-6 py-4 text-right">Mol</th>
                               <th className="px-6 py-4 text-right text-indigo-600">Income</th>
                               <th className="px-6 py-4 text-right text-red-500">Exp</th>
                               <th className="px-6 py-4 text-right">Net</th>
@@ -586,6 +589,9 @@ const Summaries: React.FC = () => {
                                 <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
                                 <td className="px-6 py-4 text-right text-xs text-sage-700">
                                   {travel.tons.toFixed(2)} ➝ <span className={`font-bold ${getBagsColor(travel.tons, travel.bags)}`}>{travel.bags.toFixed(2)}</span>
+                                </td>
+                                <td className="px-6 py-4 text-right text-xs text-sage-700">
+                                  {travel.molasses ? travel.molasses.toFixed(2) : '-'}
                                 </td>
                                 <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
                                 <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">-{formatCurrency(travel.totalExpenses)}</td>
@@ -658,11 +664,11 @@ const Summaries: React.FC = () => {
           {(activeTab === 'group' || activeTab === 'land') && (
             <>
               <div className="grid grid-cols-5 gap-2 items-stretch">
-                <PrintStatCard label="Total Trips" value={travelAggregates.count} accentColor="border-blue-200" />
-                <PrintStatCard label="Total Tons" value={travelAggregates.tons.toFixed(2)} subText="Metric Tons" accentColor="border-yellow-200" />
-                <PrintStatCard label="Gross Income" value={formatCurrency(travelAggregates.income)} accentColor="border-emerald-200" />
+                <PrintStatCard label="Trips" value={travelAggregates.count} accentColor="border-blue-200" />
+                <PrintStatCard label="Tons - Molasses" value={`${travelAggregates.tons.toFixed(2)}-${travelAggregates.molasses.toFixed(2)}`} accentColor="border-yellow-200" />
+                <PrintStatCard label="Income" value={formatCurrency(travelAggregates.income)} accentColor="border-emerald-200" />
                 <PrintStatCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} accentColor="border-red-200" />
-                <PrintStatCard label="Net Profit" value={formatCurrency(travelAggregates.net)} accentColor={travelAggregates.net >= 0 ? 'border-sage-400 bg-sage-50' : 'border-red-400 bg-red-50'} />
+                <PrintStatCard label="Net" value={formatCurrency(travelAggregates.net)} accentColor={travelAggregates.net >= 0 ? 'border-sage-400 bg-sage-50' : 'border-red-400 bg-red-50'} />
               </div>
 
               {/* --- Charts Section --- */}
@@ -721,7 +727,8 @@ const Summaries: React.FC = () => {
                     <>
                       {activeTab === 'land' && <th className="px-3 py-2">Land</th>}
                       <th className="px-3 py-2">Travel / Route</th>
-                      <th className="px-3 py-2 text-right">Tons - Bags</th>
+                      <th className="px-3 py-2 text-right">Ton-Bag</th>
+                      <th className="px-3 py-2 text-right">Mol</th>
                       <th className="px-3 py-2 text-right">Income</th>
                       <th className="px-3 py-2 text-right">Expense</th>
                       <th className="px-3 py-2 text-right">Net</th>
@@ -758,6 +765,9 @@ const Summaries: React.FC = () => {
                     </td>
                     <td className="px-3 py-1.5 text-right text-slate-700">
                       {t.tons.toFixed(2)} ➝ <span className={`font-bold ${getBagsColor(t.tons, t.bags)}`}>{t.bags.toFixed(2)}</span>
+                    </td>
+                    <td className="px-3 py-1.5 text-right text-slate-700">
+                      {t.molasses ? t.molasses.toFixed(2) : '-'}
                     </td>
                     <td className="px-3 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome)}</td>
                     <td className="px-3 py-1.5 text-right text-red-500 font-mono">{formatCurrency(t.totalExpenses)}</td>
