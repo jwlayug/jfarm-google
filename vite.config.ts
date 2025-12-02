@@ -15,24 +15,23 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom', 'lucide-react','remark-gfm','react-markdown'],
+            react: ['react', 'react-dom', 'react-router-dom', 'lucide-react', 'remark-gfm', 'react-markdown'],
             firebase: ['firebase/app', "firebase/auth", 'firebase/firestore'],
             recharts: ['recharts'],
-            google:['@google/genai'],
-            html: ['html2canvas','date-fns']
+            html: ['html2canvas', 'date-fns']
           },
         },
       },
       emptyOutDir: true,
     },
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
-      resolve: {
-        alias: {
-          '@': path.resolve(__dirname, '.'),
-        }
+    define: {
+      'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
+    },
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, '.'),
       }
-    };
-  });
+    }
+  };
+});
