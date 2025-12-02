@@ -31,6 +31,7 @@ const DebtModal: React.FC<DebtModalProps> = ({
    const [paymentAmount, setPaymentAmount] = useState<number | ''>('');
    const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
    const [isPaymentSubmitting, setIsPaymentSubmitting] = useState(false);
+   const [activeTab, setActiveTab] = useState<'debts' | 'payments'>('debts');
 
    // Sort debts: Newest date first
    const sortedDebts = useMemo(() => {
@@ -213,47 +214,76 @@ const DebtModal: React.FC<DebtModalProps> = ({
                   </form>
                </div>
 
+
+               {/* Tabs */}
+               <div className="flex border-b border-sage-200 mb-4">
+                  <button
+                     className={`flex-1 py-2 text-sm font-medium transition-colors relative ${activeTab === 'debts' ? 'text-sage-700' : 'text-sage-400 hover:text-sage-600'
+                        }`}
+                     onClick={() => setActiveTab('debts')}
+                  >
+                     Debts
+                     {activeTab === 'debts' && (
+                        <div className="absolute bottom-0 left-0 w-full h-0.5 bg-sage-600 rounded-t-full" />
+                     )}
+                  </button>
+                  <button
+                     className={`flex-1 py-2 text-sm font-medium transition-colors relative ${activeTab === 'payments' ? 'text-green-700' : 'text-sage-400 hover:text-green-600'
+                        }`}
+                     onClick={() => setActiveTab('payments')}
+                  >
+                     Payments
+                     {activeTab === 'payments' && (
+                        <div className="absolute bottom-0 left-0 w-full h-0.5 bg-green-600 rounded-t-full" />
+                     )}
+                  </button>
+               </div>
+
                {/* Debt List */}
                <div className="space-y-3">
-                  {sortedDebts.length > 0 ? sortedDebts.map(debt => {
-                     const isPayment = debt.type === 'payment';
-                     return (
-                        <div
-                           key={debt.id}
-                           className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all
+                  {sortedDebts
+                     .filter(debt => activeTab === 'debts' ? debt.type !== 'payment' : debt.type === 'payment')
+                     .length > 0 ? sortedDebts
+                        .filter(debt => activeTab === 'debts' ? debt.type !== 'payment' : debt.type === 'payment')
+                        .map(debt => {
+                           const isPayment = debt.type === 'payment';
+                           return (
+                              <div
+                                 key={debt.id}
+                                 className={`p-4 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all
                         ${isPayment ? 'bg-green-50 border-green-100' : 'bg-white border-sage-200 shadow-sm'}
                         ${debt.paid && !isPayment ? 'bg-sage-50 border-sage-100 opacity-75' : ''}
                      `}
-                        >
-                           <div className="flex items-start gap-3">
-                              <div className={`mt-1 p-2 rounded-full ${isPayment ? 'bg-green-200 text-green-700' : 'bg-red-100 text-red-500'}`}>
-                                 {isPayment ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
-                              </div>
-                              <div>
-                                 <div className={`font-bold text-lg ${isPayment ? 'text-green-700' : 'text-sage-800'}`}>
-                                    {isPayment ? '-' : ''}₱{debt.amount.toLocaleString()}
-                                 </div>
-                                 <div className="text-sm font-medium text-sage-600">{debt.description}</div>
-                                 <div className="text-xs text-sage-400 flex items-center gap-1 mt-1">
-                                    <Calendar size={12} /> {debt.date}
-                                 </div>
-                              </div>
-                           </div>
-
-                           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                              <button
-                                 onClick={() => onDelete(debt.id)}
-                                 className="text-red-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"
-                                 title="Delete Record"
                               >
-                                 <Trash2 size={16} />
-                              </button>
-                           </div>
-                        </div>
-                     );
-                  }) : (
+                                 <div className="flex items-start gap-3">
+                                    <div className={`mt-1 p-2 rounded-full ${isPayment ? 'bg-green-200 text-green-700' : 'bg-red-100 text-red-500'}`}>
+                                       {isPayment ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+                                    </div>
+                                    <div>
+                                       <div className={`font-bold text-lg ${isPayment ? 'text-green-700' : 'text-sage-800'}`}>
+                                          {isPayment ? '-' : ''}₱{debt.amount.toLocaleString()}
+                                       </div>
+                                       <div className="text-sm font-medium text-sage-600">{debt.description}</div>
+                                       <div className="text-xs text-sage-400 flex items-center gap-1 mt-1">
+                                          <Calendar size={12} /> {debt.date}
+                                       </div>
+                                    </div>
+                                 </div>
+
+                                 <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                                    <button
+                                       onClick={() => onDelete(debt.id)}
+                                       className="text-red-300 hover:text-red-500 hover:bg-red-50 p-2 rounded-lg transition-colors"
+                                       title="Delete Record"
+                                    >
+                                       <Trash2 size={16} />
+                                    </button>
+                                 </div>
+                              </div>
+                           );
+                        }) : (
                      <div className="text-center py-8 text-sage-400">
-                        <p>No debt or payment records found.</p>
+                        <p>No {activeTab === 'debts' ? 'debt' : 'payment'} records found.</p>
                      </div>
                   )}
                </div>
