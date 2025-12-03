@@ -18,7 +18,8 @@ export default defineConfig(({ mode }) => {
             react: ['react', 'react-dom', 'react-router-dom', 'lucide-react', 'remark-gfm', 'react-markdown'],
             firebase: ['firebase/app', "firebase/auth", 'firebase/firestore'],
             recharts: ['recharts'],
-            html: ['html2canvas', 'date-fns']
+            html: ['html2canvas', 'date-fns'],
+            jspdf: ['jspdf']
           },
         },
       },

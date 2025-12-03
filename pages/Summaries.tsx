@@ -967,9 +967,10 @@ const Summaries: React.FC = () => {
               const landTotals = landTravels.reduce((acc, curr) => ({
                 tons: acc.tons + (curr.tons || 0),
                 bags: acc.bags + (curr.bags || 0),
+                molasses: acc.molasses + (curr.molasses || 0),
                 income: acc.income + (curr.totalIncome || 0),
                 net: acc.net + (curr.netIncome || 0)
-              }), { tons: 0, bags: 0, income: 0, net: 0 });
+              }), { tons: 0, bags: 0, molasses: 0, income: 0, net: 0 });
 
               return (
                 <div key={land.id} className="break-inside-avoid mb-8">
@@ -1024,7 +1025,7 @@ const Summaries: React.FC = () => {
                         <td colSpan={3} className="px-2 py-2 text-right uppercase text-[10px] tracking-wider">Total</td>
                         <td className="px-2 py-2 text-right">{landTotals.tons.toFixed(2)}</td>
                         <td className="px-2 py-2 text-right">{landTotals.bags.toFixed(2)}</td>
-                        <td className="px-2 py-2 text-right">-</td>
+                        <td className="px-2 py-2 text-right">{landTotals.molasses.toFixed(2)}</td>
                         <td className="px-2 py-2 text-right text-emerald-700">{formatCurrency(landTotals.income)}</td>
                         <td className={`px-2 py-2 text-right ${landTotals.net >= 0 ? 'text-sage-800' : 'text-red-600'}`}>
                           {formatCurrency(Math.abs(landTotals.net))}
