@@ -1,109 +1,24 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Download, Users, Layers, Map,
-  Calendar, Filter, Loader2, CreditCard, DollarSign, ChevronUp, ChevronDown, Sprout, Check, X
+  Calendar, Filter, Loader2, CreditCard, DollarSign
 } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import TravelDetailsModal from '../components/modals/TravelDetailsModal';
 import EmployeeSalaryModal from '../components/modals/EmployeeSalaryModal';
-import { Travel, Employee, Land } from '../types';
+import { Travel, Employee } from '../types';
+
+// New Components
+import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
+import { SummaryCard, PaginationControls } from '../components/summaries/SummaryComponents';
+import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTemplate';
+import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
 
 // --- TYPES ---
 type TabType = 'employee' | 'group' | 'land';
-
-// --- COMPONENTS ---
-
-interface MultiSelectProps {
-  options: { id: string; label: string }[];
-  selectedIds: string[];
-  onChange: (ids: string[]) => void;
-  label: string;
-}
-
-const MultiSelectDropdown: React.FC<MultiSelectProps> = ({ options, selectedIds, onChange, label }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Close when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const toggleOption = (id: string) => {
-    if (selectedIds.includes(id)) {
-      onChange(selectedIds.filter(item => item !== id));
-    } else {
-      onChange([...selectedIds, id]);
-    }
-  };
-
-  const getDisplayLabel = () => {
-    if (selectedIds.length === 0) return `All ${label}s`;
-    if (selectedIds.length === options.length) return `All ${label}s`;
-    if (selectedIds.length === 1) {
-      return options.find(o => o.id === selectedIds[0])?.label || '1 Selected';
-    }
-    return `${selectedIds.length} ${label}s Selected`;
-  };
-
-  return (
-    <div className="relative" ref={dropdownRef}>
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center justify-between gap-2 px-3 py-2 bg-sage-50 border border-sage-200 rounded-lg text-sm font-medium focus:outline-none min-w-[160px] w-full sm:w-auto
-            ${selectedIds.length > 0 ? 'text-sage-800 border-sage-400 bg-sage-100' : 'text-gray-600'}
-        `}
-      >
-        <span className="truncate max-w-[140px]">{getDisplayLabel()}</span>
-        <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
-
-      {isOpen && (
-        <div className="absolute top-full left-0 mt-1 w-64 bg-white border border-sage-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
-          <div className="p-2 border-b border-sage-100 flex justify-between items-center bg-sage-50">
-            <span className="text-xs font-bold text-sage-600 uppercase">Select {label}s</span>
-            {selectedIds.length > 0 && (
-              <button
-                onClick={() => onChange([])}
-                className="text-[10px] text-red-500 hover:underline"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="max-h-60 overflow-y-auto p-1">
-            {options.map(option => (
-              <div
-                key={option.id}
-                onClick={() => toggleOption(option.id)}
-                className="flex items-center gap-3 px-3 py-2 hover:bg-sage-50 rounded-lg cursor-pointer transition-colors"
-              >
-                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors
-                        ${selectedIds.includes(option.id) ? 'bg-sage-600 border-sage-600 text-white' : 'border-sage-300 bg-white'}
-                    `}>
-                  {selectedIds.includes(option.id) && <Check size={10} strokeWidth={4} />}
-                </div>
-                <span className={`text-sm ${selectedIds.includes(option.id) ? 'font-medium text-sage-800' : 'text-gray-600'}`}>
-                  {option.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 const Summaries: React.FC = () => {
   const {
@@ -423,81 +338,6 @@ const Summaries: React.FC = () => {
     }
   };
 
-  // --- RENDER ---
-  const SummaryCard = ({ label, value, colorClass, icon: Icon, subValue }: any) => (
-    <div className={`p-3 rounded-xl shadow-sm border transition-all duration-200 ${colorClass}`}>
-      <div className="flex justify-between items-start mb-1">
-        <p className="text-[9px] font-bold uppercase tracking-wider opacity-70 truncate">{label}</p>
-        {Icon && <div className="p-1 rounded-md bg-white/50"><Icon size={12} /></div>}
-      </div>
-      <p className="text-xl font-bold tracking-tight truncate">{value}</p>
-      {subValue && <p className="text-[9px] mt-0.5 opacity-70 font-medium">{subValue}</p>}
-    </div>
-  );
-
-  const PaginationControls = ({ totalItems, totalPages, indexOfFirstItem, indexOfLastItem }: any) => (
-    <div className="p-4 border-t border-sage-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-sage-500">
-      <div>Showing {totalItems > 0 ? indexOfFirstItem + 1 : 0} to {Math.min(indexOfLastItem, totalItems)} of {totalItems} entries</div>
-      <div className="flex gap-1">
-        <button
-          onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-          disabled={currentPage === 1}
-          className="px-3 py-1 border border-sage-200 rounded hover:bg-sage-50 text-xs disabled:opacity-50"
-        >
-          Previous
-        </button>
-        <button
-          onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-          disabled={currentPage === totalPages || totalPages === 0}
-          className="px-3 py-1 border border-sage-200 rounded hover:bg-sage-50 text-xs disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
-
-  // --- PRINT COMPONENTS ---
-  // Updated PrintStatCard for Group/Land
-  const PrintStatCard = ({ label, value, subText, accentColor = 'border-sage-200' }: any) => (
-    <div className={`bg-white px-2 py-2 rounded-lg border ${accentColor} shadow-sm flex flex-col justify-center h-full`}>
-      <div>
-        <p className="text-[7px] uppercase font-bold text-gray-500 mb-0.5 tracking-wider">{label}</p>
-        <p className="text-[10px] font-bold text-gray-800 leading-normal">{value}</p>
-      </div>
-      {subText && <p className="text-[7px] text-gray-400 mt-0.5 leading-none">{subText}</p>}
-    </div>
-  );
-
-  // Specific Card for Employee Summary Download (Solid Background)
-  const EmployeePrintCard = ({ label, value, colorBg, colorText, icon: Icon }: any) => (
-    <div className={`${colorBg} p-5 rounded-xl flex flex-col justify-between h-28`}>
-      <div className="flex justify-between items-start">
-        <span className={`text-[10px] font-bold uppercase tracking-wider ${colorText} opacity-70`}>{label}</span>
-        {Icon && <Icon size={18} className={`${colorText} opacity-80`} />}
-      </div>
-      <div className={`text-3xl font-bold ${colorText} mt-auto`}>{value}</div>
-    </div>
-  );
-
-  const PrintHeader = ({ title }: { title: string }) => (
-    <div className="bg-sage-600 p-6 flex justify-between items-center text-white mb-4">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-sage-600 shadow-lg">
-          <Sprout size={20} />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">JFarm</h1>
-          <p className="text-sage-200 text-[10px] tracking-widest uppercase">SUGARCANE MANAGEMENT SYSTEM</p>
-        </div>
-      </div>
-      <div className="text-right">
-        <h2 className="text-xl font-bold">{title}</h2>
-        <p className="text-sage-200 mt-0.5 text-xs">Generated: {new Date().toLocaleDateString()}</p>
-      </div>
-    </div>
-  );
-
   // Group Options for MultiSelect
   const groupOptions = useMemo(() => groups.map(g => ({ id: g.id, label: g.name })), [groups]);
 
@@ -653,7 +493,14 @@ const Summaries: React.FC = () => {
                           </tbody>
                         </table>
                       </div >
-                      <PaginationControls totalItems={employeeSummaryData.length} totalPages={totalPages} indexOfFirstItem={indexOfFirstItem} indexOfLastItem={indexOfLastItem} />
+                      <PaginationControls
+                        totalItems={employeeSummaryData.length}
+                        totalPages={totalPages}
+                        indexOfFirstItem={indexOfFirstItem}
+                        indexOfLastItem={indexOfLastItem}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                      />
                     </>
                   );
                 })()}
@@ -717,7 +564,14 @@ const Summaries: React.FC = () => {
                           </tbody>
                         </table>
                       </div>
-                      <PaginationControls totalItems={travelSummaryData.length} totalPages={totalPages} indexOfFirstItem={indexOfFirstItem} indexOfLastItem={indexOfLastItem} />
+                      <PaginationControls
+                        totalItems={travelSummaryData.length}
+                        totalPages={totalPages}
+                        indexOfFirstItem={indexOfFirstItem}
+                        indexOfLastItem={indexOfLastItem}
+                        currentPage={currentPage}
+                        setCurrentPage={setCurrentPage}
+                      />
                     </>
                   );
                 })()}
@@ -729,172 +583,24 @@ const Summaries: React.FC = () => {
       }
 
       {/* HIDDEN PRINT TEMPLATE (MODIFIED FOR BETTER PRESENTATION AND A4 FIT) */}
-      <div
+      <GeneralPrintTemplate
         ref={printRef}
-        style={{ position: 'fixed', top: 0, left: -9999, width: '794px', minHeight: '1123px', backgroundColor: 'white' }}
-        className="text-slate-800 font-sans"
-      >
-        <PrintHeader title={`${activeTab === 'employee' ? 'Employee' : activeTab === 'group' ? 'Group' : 'Land'} Summary Report`} />
-
-        <div className="px-6 pb-8 space-y-6">
-          {/* Filters Active */}
-          {/* <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 flex flex-wrap gap-4 text-[10px]">
-            <div className="font-bold text-slate-700 uppercase tracking-wide">Filters Applied:</div>
-            <div>Group: <span className="font-mono">{selectedGroupIds.length === 0 ? 'All' : `${selectedGroupIds.length} selected`}</span></div>
-            {activeTab === 'land' && (
-              <>
-                <div>Land: <span className="font-mono">{selectedLandId === 'all' ? 'All' : getLandName(selectedLandId)}</span></div>
-                <div>Driver: <span className="font-mono">{selectedDriverId === 'all' ? 'All' : getEmployeeName(selectedDriverId)}</span></div>
-              </>
-            )}
-          </div> */}
-
-          {/* --- Employee Summary Specific Layout --- */}
-          {activeTab === 'employee' && (
-            <div className="grid grid-cols-3 gap-4 mb-6">
-              <EmployeePrintCard
-                label="Total Trips"
-                value={filteredTravels.length}
-                colorBg="bg-blue-50"
-                colorText="text-blue-600"
-                icon={Calendar}
-              />
-              <EmployeePrintCard
-                label="Total Wages Paid"
-                value={formatCurrency(printEmpAggregates.totalWages)}
-                colorBg="bg-emerald-50"
-                colorText="text-emerald-700"
-                icon={DollarSign}
-              />
-              <EmployeePrintCard
-                label="Unpaid Debt"
-                value={formatCurrency(printEmpAggregates.totalDebts)}
-                colorBg="bg-amber-50"
-                colorText="text-amber-700"
-                icon={CreditCard}
-              />
-            </div>
-          )}
-
-          {/* --- Financial Summary Cards (For Group/Land) --- */}
-          {(activeTab === 'group' || activeTab === 'land') && (
-            <>
-              <div className="grid grid-cols-5 gap-2 items-stretch">
-                <PrintStatCard label="Trips" value={travelAggregates.count} accentColor="border-blue-200" />
-                <PrintStatCard label="Tons - Bags | Mol" value={`${travelAggregates.tons.toFixed(2)}➝${travelAggregates.bags.toFixed(2)} | ${travelAggregates.molasses.toFixed(2)}`} accentColor="border-yellow-200" />
-                <PrintStatCard label="Income" value={formatCurrency(travelAggregates.income)} accentColor="border-emerald-200" />
-                <PrintStatCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} accentColor="border-red-200" />
-                <PrintStatCard label="Net" value={formatCurrency(travelAggregates.net)} accentColor={travelAggregates.net >= 0 ? 'border-sage-400 bg-sage-50' : 'border-red-400 bg-red-50'} />
-              </div>
-
-              {/* --- Charts Section --- */}
-              <div className="grid grid-cols-3 gap-4 h-56">
-                <div className="col-span-2 bg-white border border-slate-200 rounded-xl p-3">
-                  <h4 className="text-[10px] font-bold text-slate-500 uppercase mb-2 text-center">Financial Overview</h4>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={printChartData} layout="horizontal" margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#64748b' }} />
-                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#64748b' }} />
-                      <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={40} isAnimationActive={false}>
-                        {printChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="col-span-1 bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col justify-center items-center text-center">
-                  <div className="mb-3">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Profit Margin</p>
-                    <p className="text-2xl font-bold text-sage-700">
-                      {travelAggregates.income > 0
-                        ? `${((travelAggregates.net / travelAggregates.income) * 100).toFixed(1)}%`
-                        : '0%'}
-                    </p>
-                  </div>
-                  <div className="w-full h-px bg-slate-200 my-2"></div>
-                  <div>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Avg Net / Trip</p>
-                    <p className="text-lg font-bold text-slate-600">
-                      {travelAggregates.count > 0
-                        ? formatCurrency(travelAggregates.net / travelAggregates.count)
-                        : '₱0'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* Table Data */}
-          <div className="border border-slate-200 rounded-lg overflow-hidden">
-            <table className="w-full text-left text-xs">
-              <thead className={activeTab === 'employee' ? 'bg-[#F1F3E0] text-sage-700 uppercase font-bold tracking-wider' : 'bg-slate-100 text-slate-600 uppercase font-bold'}>
-                <tr>
-                  {activeTab === 'employee' ? (
-                    <>
-                      <th className="px-4 py-3 text-center">Days Worked</th>
-                      <th className="px-4 py-3 text-right">Employee</th>
-                      <th className="px-4 py-3 text-left">Total Earnings</th>
-                      <th className="px-4 py-3 text-right">Unpaid Debt</th>
-                    </>
-                  ) : (
-                    <>
-                      {activeTab === 'land' && <th className="px-3 py-2">Land</th>}
-                      <th className="px-3 py-2">Travel / Route</th>
-                      <th className="px-3 py-2 text-right">Ton-Bag</th>
-                      <th className="px-3 py-2 text-right">Mol</th>
-                      <th className="px-3 py-2 text-right">Income</th>
-                      <th className="px-3 py-2 text-right">Expense</th>
-                      <th className="px-3 py-2 text-right">Net</th>
-                    </>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {activeTab === 'employee' ? printEmployeeData.map((emp, i) => (
-                  <tr key={emp.id} className="bg-white">
-                    <td className="px-6 py-4 text-center">
-                      <span className=" text-blue-700 px-2.5 py-1 rounded-lg  text-xs whitespace-nowrap">
-                        {emp.daysWorked}
-                      </span>
-                      <span>-</span>
-                      <span className="text-red-700 px-2.5 py-1 rounded-lg  text-xs whitespace-nowrap">
-                        {emp.daysAbsent}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sage-800  text-right">{emp.name}</td>
-                    <td className="px-4 py-3 text-emerald-600  font-mono text-left">{formatCurrency(emp.totalWage)}</td>
-                    <td className="px-4 py-3 text-right text-red-500  font-mono">{emp.unpaidDebt > 0 ? formatCurrency(emp.unpaidDebt) : '-'}</td>
-                  </tr>
-                )) : travelSummaryData.map((t, i) => (
-                  <tr key={t.id} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
-                    {activeTab === 'land' && (
-                      <td className="px-3 py-1.5 text-slate-700 font-medium">
-                        {getLandName(t.land)}
-                      </td>
-                    )}
-                    <td className="px-3 py-1.5">
-                      <div className="text-slate-800 ">{t.name}</div>
-                      <div className="text-[9px] text-slate-500">{t.ticket} ➝ {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
-                    </td>
-                    <td className="px-3 py-1.5 text-right text-slate-700">
-                      {t.tons.toFixed(2)} ➝ <span className={`font-bold ${getBagsColor(t.tons, t.bags)}`}>{t.bags.toFixed(2)}</span>
-                    </td>
-                    <td className="px-3 py-1.5 text-right text-slate-700">
-                      {t.molasses ? t.molasses.toFixed(2) : '-'}
-                    </td>
-                    <td className="px-3 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome)}</td>
-                    <td className="px-3 py-1.5 text-right text-red-500 font-mono">{formatCurrency(t.totalExpenses)}</td>
-                    <td className="px-3 py-1.5 text-right text-slate-700 font-mono ">{formatCurrency(Math.abs(t.netIncome))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        activeTab={activeTab}
+        filteredTravels={filteredTravels}
+        printEmpAggregates={printEmpAggregates}
+        printEmployeeData={printEmployeeData}
+        travelAggregates={travelAggregates}
+        travelSummaryData={travelSummaryData}
+        printChartData={printChartData}
+        helpers={{
+          formatCurrency,
+          getBagsColor,
+          getLandName,
+          getPlateName,
+          getDestName,
+          getEmployeeName
+        }}
+      />
 
       {/* Travel Details Modal */}
       <TravelDetailsModal
@@ -921,124 +627,17 @@ const Summaries: React.FC = () => {
       />
 
       {/* LAND SUMMARY PRINT TEMPLATE */}
-      <div
+      <LandPrintTemplate
         ref={landPrintRef}
-        style={{ position: 'fixed', top: 0, left: -9999, width: '794px', minHeight: '1123px', backgroundColor: 'white' }}
-        className="text-slate-800 font-sans"
-      >
-        <div className="print-header">
-          <PrintHeader title="Land Travel Summary Report" />
-        </div>
-        <div className="px-8 pb-10 space-y-8">
-          {(() => {
-            if (!lands || !filteredTravels) return null;
-
-            // 1. Get Relevant Lands
-            // Always create a copy to avoid mutating state
-            let landsToPrint: Land[] = [];
-
-            if (selectedLandId !== 'all') {
-              landsToPrint = lands.filter(l => l.id === selectedLandId);
-            } else {
-              // Optional: Only show lands that actually have travels in the current filtered view
-              const activeLandIds = new Set(filteredTravels.map(t => t.land));
-              landsToPrint = lands.filter(l => activeLandIds.has(l.id));
-            }
-
-            // Sort Lands A-Z (Safe sort)
-            landsToPrint.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-
-            return landsToPrint.map(land => {
-              if (!land) return null;
-
-              // 2. Get Travels for this Land
-              const landTravels = filteredTravels
-                .filter(t => t.land === land.id)
-                .sort((a, b) => {
-                  // Sort Oldest First
-                  const dateA = new Date(a.date || a.name || '').getTime();
-                  const dateB = new Date(b.date || b.name || '').getTime();
-                  return (isNaN(dateA) ? 0 : dateA) - (isNaN(dateB) ? 0 : dateB);
-                });
-
-              if (landTravels.length === 0) return null;
-
-              // Calculate Land Totals
-              const landTotals = landTravels.reduce((acc, curr) => ({
-                tons: acc.tons + (curr.tons || 0),
-                bags: acc.bags + (curr.bags || 0),
-                molasses: acc.molasses + (curr.molasses || 0),
-                income: acc.income + (curr.totalIncome || 0),
-                net: acc.net + (curr.netIncome || 0)
-              }), { tons: 0, bags: 0, molasses: 0, income: 0, net: 0 });
-
-              return (
-                <div key={land.id} className="break-inside-avoid mb-8">
-                  {/* Land Header */}
-                  <div className="border-b-2 border-sage-600 pb-2 mb-4 flex justify-between items-end">
-                    <h1 className="text-2xl font-bold text-sage-800 uppercase tracking-tight">{land.name || 'Unnamed Land'}</h1>
-                    <div className="text-right">
-                      <div className="text-[10px] uppercase font-bold text-sage-500">Total Net Income</div>
-                      <div className={`text-xl font-bold font-mono ${landTotals.net >= 0 ? 'text-sage-700' : 'text-red-600'}`}>
-                        {formatCurrency(Math.abs(landTotals.net))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Travels Table */}
-                  <table className="w-full text-left text-xs mb-2">
-                    <thead className="bg-sage-50 text-sage-600 uppercase font-bold border-b border-sage-200">
-                      <tr>
-                        <th className="px-2 py-2">Date</th>
-                        <th className="px-2 py-2">Ticket</th>
-                        <th className="px-2 py-2">Route</th>
-                        <th className="px-2 py-2 text-right">Tons</th>
-                        <th className="px-2 py-2 text-right">Bags</th>
-                        <th className="px-2 py-2 text-right">Molasses</th>
-                        <th className="px-2 py-2 text-right">Income</th>
-                        <th className="px-2 py-2 text-right">Net</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {landTravels.map((t, idx) => (
-                        <tr key={t.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
-                          <td className="px-2 py-1.5 font-medium text-slate-700 whitespace-nowrap">
-                            {new Date(t.date || t.name || '').toLocaleDateString() !== 'Invalid Date' ? new Date(t.date || t.name || '').toLocaleDateString() : '-'}
-                          </td>
-                          <td className="px-2 py-1.5 text-slate-600">{t.ticket}</td>
-                          <td className="px-2 py-1.5 text-slate-500 text-[10px]">
-                            {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}
-                          </td>
-                          <td className="px-2 py-1.5 text-right text-slate-700">{t.tons?.toFixed(2) || '0.00'}</td>
-                          <td className="px-2 py-1.5 text-right font-bold text-slate-700">{t.bags?.toFixed(2) || '0.00'}</td>
-                          <td className="px-2 py-1.5 text-right text-slate-600">{t.molasses?.toFixed(2) || '-'}</td>
-                          <td className="px-2 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome || 0)}</td>
-                          <td className={`px-2 py-1.5 text-right font-mono font-bold ${t.netIncome >= 0 ? 'text-sage-700' : 'text-red-600'}`}>
-                            {formatCurrency(Math.abs(t.netIncome || 0))}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    {/* Land Footer/Summary Row */}
-                    <tfoot className="bg-sage-100/50 font-bold text-sage-800 border-t border-sage-300">
-                      <tr>
-                        <td colSpan={3} className="px-2 py-2 text-right uppercase text-[10px] tracking-wider">Total</td>
-                        <td className="px-2 py-2 text-right">{landTotals.tons.toFixed(2)}</td>
-                        <td className="px-2 py-2 text-right">{landTotals.bags.toFixed(2)}</td>
-                        <td className="px-2 py-2 text-right">{landTotals.molasses.toFixed(2)}</td>
-                        <td className="px-2 py-2 text-right text-emerald-700">{formatCurrency(landTotals.income)}</td>
-                        <td className={`px-2 py-2 text-right ${landTotals.net >= 0 ? 'text-sage-800' : 'text-red-600'}`}>
-                          {formatCurrency(Math.abs(landTotals.net))}
-                        </td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              );
-            });
-          })()}
-        </div>
-      </div>
+        lands={lands}
+        filteredTravels={filteredTravels}
+        selectedLandId={selectedLandId}
+        helpers={{
+          formatCurrency,
+          getPlateName,
+          getDestName
+        }}
+      />
     </div >
   );
 };
