@@ -6,10 +6,11 @@ import {
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
 import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import TravelDetailsModal from '../components/modals/TravelDetailsModal';
 import EmployeeSalaryModal from '../components/modals/EmployeeSalaryModal';
-import { Travel, Employee } from '../types';
+import { Travel, Employee, Land } from '../types';
 
 // --- TYPES ---
 type TabType = 'employee' | 'group' | 'land';
@@ -112,7 +113,9 @@ const Summaries: React.FC = () => {
   // --- STATE ---
   const [activeTab, setActiveTab] = useState<TabType>('employee');
   const [isGeneratingReport, setIsGeneratingReport] = useState(false);
+  const [isGeneratingLandReport, setIsGeneratingLandReport] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+  const landPrintRef = useRef<HTMLDivElement>(null);
 
   // Filters
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]); // Multi-select state
@@ -321,6 +324,105 @@ const Summaries: React.FC = () => {
     }
   };
 
+  const handleLandDownload = async () => {
+    if (!landPrintRef.current) return;
+    setIsGeneratingLandReport(true);
+    try {
+      // 1. Reset any previous spacers/margins
+      const elements = Array.from(landPrintRef.current.querySelectorAll('.break-inside-avoid')) as HTMLElement[];
+      elements.forEach(el => el.style.marginTop = '0px');
+
+      // 2. Calculate Spacers for A4 Pagination
+      // A4 Size at 96 DPI (approximate web standard)
+      // Width: 794px, Height: 1123px
+      const PAGE_HEIGHT = 1080; // Slightly less than 1123 to be safe
+      let currentHeight = 0;
+
+      // Add header height
+      const header = landPrintRef.current.querySelector('.print-header') as HTMLElement;
+      if (header) currentHeight += header.offsetHeight;
+
+      // Add container padding if any (px-8 pb-10 = 32px top + 40px bottom roughly, but we care about vertical flow)
+      // The container has `space-y-8` (2rem = 32px) between elements.
+      // We need to account for this gap in our calculation.
+      const GAP = 32;
+
+      elements.forEach((el, index) => {
+        const elHeight = el.offsetHeight;
+        const siblingGap = index > 0 ? GAP : 0;
+
+        // Calculate potential position including the sibling gap
+        const potentialStart = currentHeight + siblingGap;
+        const potentialEnd = potentialStart + elHeight;
+
+        const startPage = Math.floor(potentialStart / PAGE_HEIGHT);
+        const endPage = Math.floor(potentialEnd / PAGE_HEIGHT);
+
+        if (endPage > startPage) {
+          // Only push if the element is smaller than a page.
+          if (elHeight < PAGE_HEIGHT) {
+            const spaceNeeded = (startPage + 1) * PAGE_HEIGHT - currentHeight;
+            el.style.marginTop = `${spaceNeeded}px`;
+            currentHeight += spaceNeeded + elHeight;
+          } else {
+            // Let it break naturally, restore gap
+            if (index > 0) el.style.marginTop = `${GAP}px`;
+            currentHeight += siblingGap + elHeight;
+          }
+        } else {
+          // Fits on page, restore gap
+          if (index > 0) el.style.marginTop = `${GAP}px`;
+          currentHeight += siblingGap + elHeight;
+        }
+      });
+
+      await new Promise(resolve => setTimeout(resolve, 500)); // Wait for layout updates
+
+      // 3. Capture Canvas
+      const canvas = await html2canvas(landPrintRef.current, {
+        scale: 2, // High res for print
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        height: landPrintRef.current.scrollHeight,
+        windowHeight: landPrintRef.current.scrollHeight
+      });
+
+      // 4. Generate PDF
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = 210; // A4 width in mm
+      const pdfHeight = 297; // A4 height in mm
+
+      // Calculate dimensions in PDF
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      // Add first page
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      // Add subsequent pages
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight; // Negative position to show lower parts of image
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      pdf.save(`JFarm_Land_Summary_${new Date().toISOString().split('T')[0]}.pdf`);
+
+    } catch (error) {
+      console.error("Failed to generate land report", error);
+      alert("Failed to generate land report.");
+    } finally {
+      setIsGeneratingLandReport(false);
+    }
+  };
+
   // --- RENDER ---
   const SummaryCard = ({ label, value, colorClass, icon: Icon, subValue }: any) => (
     <div className={`p-3 rounded-xl shadow-sm border transition-all duration-200 ${colorClass}`}>
@@ -482,10 +584,23 @@ const Summaries: React.FC = () => {
               )}
             </div>
 
-            <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors lg:ml-auto disabled:opacity-50">
-              {isGeneratingReport ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-              <span className="sm:hidden lg:inline">Download</span> Report
-            </button>
+            <div className="flex gap-2 lg:ml-auto w-full sm:w-auto">
+              {activeTab === 'land' && (
+                <button
+                  onClick={handleLandDownload}
+                  disabled={isGeneratingLandReport}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                >
+                  {isGeneratingLandReport ? <Loader2 size={16} className="animate-spin" /> : <Map size={16} />}
+                  <span className="sm:hidden lg:inline">Land Report</span>
+                </button>
+              )}
+
+              <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50">
+                {isGeneratingReport ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                <span className="sm:hidden lg:inline">Summary</span>
+              </button>
+            </div>
           </div>
 
           {/* CONTENT */}
@@ -595,8 +710,8 @@ const Summaries: React.FC = () => {
                                   {travel.molasses ? travel.molasses.toFixed(2) : '-'}
                                 </td>
                                 <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
-                                <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">-{formatCurrency(travel.totalExpenses)}</td>
-                                <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(travel.netIncome)}</td>
+                                <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">{formatCurrency(travel.totalExpenses)}</td>
+                                <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(Math.abs(travel.netIncome))}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -772,7 +887,7 @@ const Summaries: React.FC = () => {
                     </td>
                     <td className="px-3 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome)}</td>
                     <td className="px-3 py-1.5 text-right text-red-500 font-mono">{formatCurrency(t.totalExpenses)}</td>
-                    <td className="px-3 py-1.5 text-right text-slate-700 font-mono ">{formatCurrency(t.netIncome)}</td>
+                    <td className="px-3 py-1.5 text-right text-slate-700 font-mono ">{formatCurrency(Math.abs(t.netIncome))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -804,6 +919,125 @@ const Summaries: React.FC = () => {
         employees={employees}
         debts={debts}
       />
+
+      {/* LAND SUMMARY PRINT TEMPLATE */}
+      <div
+        ref={landPrintRef}
+        style={{ position: 'fixed', top: 0, left: -9999, width: '794px', minHeight: '1123px', backgroundColor: 'white' }}
+        className="text-slate-800 font-sans"
+      >
+        <div className="print-header">
+          <PrintHeader title="Land Travel Summary Report" />
+        </div>
+        <div className="px-8 pb-10 space-y-8">
+          {(() => {
+            if (!lands || !filteredTravels) return null;
+
+            // 1. Get Relevant Lands
+            // Always create a copy to avoid mutating state
+            let landsToPrint: Land[] = [];
+
+            if (selectedLandId !== 'all') {
+              landsToPrint = lands.filter(l => l.id === selectedLandId);
+            } else {
+              // Optional: Only show lands that actually have travels in the current filtered view
+              const activeLandIds = new Set(filteredTravels.map(t => t.land));
+              landsToPrint = lands.filter(l => activeLandIds.has(l.id));
+            }
+
+            // Sort Lands A-Z (Safe sort)
+            landsToPrint.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+            return landsToPrint.map(land => {
+              if (!land) return null;
+
+              // 2. Get Travels for this Land
+              const landTravels = filteredTravels
+                .filter(t => t.land === land.id)
+                .sort((a, b) => {
+                  // Sort Oldest First
+                  const dateA = new Date(a.date || a.name || '').getTime();
+                  const dateB = new Date(b.date || b.name || '').getTime();
+                  return (isNaN(dateA) ? 0 : dateA) - (isNaN(dateB) ? 0 : dateB);
+                });
+
+              if (landTravels.length === 0) return null;
+
+              // Calculate Land Totals
+              const landTotals = landTravels.reduce((acc, curr) => ({
+                tons: acc.tons + (curr.tons || 0),
+                bags: acc.bags + (curr.bags || 0),
+                income: acc.income + (curr.totalIncome || 0),
+                net: acc.net + (curr.netIncome || 0)
+              }), { tons: 0, bags: 0, income: 0, net: 0 });
+
+              return (
+                <div key={land.id} className="break-inside-avoid mb-8">
+                  {/* Land Header */}
+                  <div className="border-b-2 border-sage-600 pb-2 mb-4 flex justify-between items-end">
+                    <h1 className="text-2xl font-bold text-sage-800 uppercase tracking-tight">{land.name || 'Unnamed Land'}</h1>
+                    <div className="text-right">
+                      <div className="text-[10px] uppercase font-bold text-sage-500">Total Net Income</div>
+                      <div className={`text-xl font-bold font-mono ${landTotals.net >= 0 ? 'text-sage-700' : 'text-red-600'}`}>
+                        {formatCurrency(Math.abs(landTotals.net))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Travels Table */}
+                  <table className="w-full text-left text-xs mb-2">
+                    <thead className="bg-sage-50 text-sage-600 uppercase font-bold border-b border-sage-200">
+                      <tr>
+                        <th className="px-2 py-2">Date</th>
+                        <th className="px-2 py-2">Ticket</th>
+                        <th className="px-2 py-2">Route</th>
+                        <th className="px-2 py-2 text-right">Tons</th>
+                        <th className="px-2 py-2 text-right">Bags</th>
+                        <th className="px-2 py-2 text-right">Molasses</th>
+                        <th className="px-2 py-2 text-right">Income</th>
+                        <th className="px-2 py-2 text-right">Net</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {landTravels.map((t, idx) => (
+                        <tr key={t.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}>
+                          <td className="px-2 py-1.5 font-medium text-slate-700 whitespace-nowrap">
+                            {new Date(t.date || t.name || '').toLocaleDateString() !== 'Invalid Date' ? new Date(t.date || t.name || '').toLocaleDateString() : '-'}
+                          </td>
+                          <td className="px-2 py-1.5 text-slate-600">{t.ticket}</td>
+                          <td className="px-2 py-1.5 text-slate-500 text-[10px]">
+                            {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}
+                          </td>
+                          <td className="px-2 py-1.5 text-right text-slate-700">{t.tons?.toFixed(2) || '0.00'}</td>
+                          <td className="px-2 py-1.5 text-right font-bold text-slate-700">{t.bags?.toFixed(2) || '0.00'}</td>
+                          <td className="px-2 py-1.5 text-right text-slate-600">{t.molasses?.toFixed(2) || '-'}</td>
+                          <td className="px-2 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome || 0)}</td>
+                          <td className={`px-2 py-1.5 text-right font-mono font-bold ${t.netIncome >= 0 ? 'text-sage-700' : 'text-red-600'}`}>
+                            {formatCurrency(Math.abs(t.netIncome || 0))}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    {/* Land Footer/Summary Row */}
+                    <tfoot className="bg-sage-100/50 font-bold text-sage-800 border-t border-sage-300">
+                      <tr>
+                        <td colSpan={3} className="px-2 py-2 text-right uppercase text-[10px] tracking-wider">Total</td>
+                        <td className="px-2 py-2 text-right">{landTotals.tons.toFixed(2)}</td>
+                        <td className="px-2 py-2 text-right">{landTotals.bags.toFixed(2)}</td>
+                        <td className="px-2 py-2 text-right">-</td>
+                        <td className="px-2 py-2 text-right text-emerald-700">{formatCurrency(landTotals.income)}</td>
+                        <td className={`px-2 py-2 text-right ${landTotals.net >= 0 ? 'text-sage-800' : 'text-red-600'}`}>
+                          {formatCurrency(Math.abs(landTotals.net))}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              );
+            });
+          })()}
+        </div>
+      </div>
     </div >
   );
 };
