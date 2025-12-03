@@ -10,12 +10,12 @@ interface GroupModalProps {
   availableEmployees: Employee[];
 }
 
-const GroupModal: React.FC<GroupModalProps> = ({ 
-  isOpen, 
-  onClose, 
-  onSave, 
-  initialData, 
-  availableEmployees 
+const GroupModal: React.FC<GroupModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+  initialData,
+  availableEmployees
 }) => {
   const [name, setName] = useState('');
   const [wage, setWage] = useState<number>(0);
@@ -42,7 +42,7 @@ const GroupModal: React.FC<GroupModalProps> = ({
   if (!isOpen) return null;
 
   const toggleEmployee = (id: string) => {
-    setSelectedEmployeeIds(prev => 
+    setSelectedEmployeeIds(prev =>
       prev.includes(id) ? prev.filter(eId => eId !== id) : [...prev, id]
     );
   };
@@ -57,38 +57,38 @@ const GroupModal: React.FC<GroupModalProps> = ({
 
       // Automatically append date range for new groups (Monday - Sunday, GMT+8)
       if (!initialData) {
-          const now = new Date();
-          // Calculate GMT+8 time
-          const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
-          const gmt8 = new Date(utc + (3600000 * 8));
-          
-          // Find Monday
-          const day = gmt8.getDay(); // 0 (Sun) - 6 (Sat)
-          // If Sunday (0), subtract 6 days. Else subtract (day - 1).
-          const diff = gmt8.getDate() - day + (day === 0 ? -6 : 1);
-          
-          const monday = new Date(gmt8);
-          monday.setDate(diff);
-          
-          const sunday = new Date(monday);
-          sunday.setDate(monday.getDate() + 6);
-          
-          const months = ["November", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-          // Handle edge case where months might differ or wrapping years
-          // Using toLocaleString with specific options is safer for month names but custom array works if English fixed
-          const getMonthName = (d: Date) => d.toLocaleString('en-US', { month: 'long' });
+        const now = new Date();
+        // Calculate GMT+8 time
+        const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+        const gmt8 = new Date(utc + (3600000 * 8));
 
-          const monMonth = getMonthName(monday);
-          const sunMonth = getMonthName(sunday);
-          
-          let dateSuffix = "";
-          if (monMonth === sunMonth) {
-             dateSuffix = `${monMonth} ${monday.getDate()} - ${sunday.getDate()}`;
-          } else {
-             dateSuffix = `${monMonth} ${monday.getDate()} - ${sunMonth} ${sunday.getDate()}`;
-          }
-          
-          finalName = `${name} - ${dateSuffix}`;
+        // Find Monday
+        const day = gmt8.getDay(); // 0 (Sun) - 6 (Sat)
+        // If Sunday (0), subtract 6 days. Else subtract (day - 1).
+        const diff = gmt8.getDate() - day + (day === 0 ? -6 : 1);
+
+        const monday = new Date(gmt8);
+        monday.setDate(diff);
+
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        const months = ["November", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        // Handle edge case where months might differ or wrapping years
+        // Using toLocaleString with specific options is safer for month names but custom array works if English fixed
+        const getMonthName = (d: Date) => d.toLocaleString('en-US', { month: 'long' });
+
+        const monMonth = getMonthName(monday);
+        const sunMonth = getMonthName(sunday);
+
+        let dateSuffix = "";
+        if (monMonth === sunMonth) {
+          dateSuffix = `${monMonth} ${monday.getDate()} - ${sunday.getDate()}`;
+        } else {
+          dateSuffix = `${monMonth} ${monday.getDate()} - ${sunMonth} ${sunday.getDate()}`;
+        }
+
+        finalName = `${name} - ${dateSuffix}`;
       }
 
       const groupData: Omit<Group, 'id'> = {
@@ -106,9 +106,9 @@ const GroupModal: React.FC<GroupModalProps> = ({
     }
   };
 
-  const filteredEmployees = availableEmployees.filter(emp => 
-    emp.name.toLowerCase().includes(memberSearch.toLowerCase())
-  );
+  const filteredEmployees = availableEmployees
+    .filter(emp => emp.type !== 'Driver')
+    .filter(emp => emp.name.toLowerCase().includes(memberSearch.toLowerCase()));
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
@@ -157,10 +157,38 @@ const GroupModal: React.FC<GroupModalProps> = ({
             {/* Member Selection */}
             <div className="border-t border-sage-100 pt-4">
               <div className="flex justify-between items-center mb-3">
-                <label className="block text-sm font-medium text-sage-700">Assign Members ({selectedEmployeeIds.length})</label>
+                <div className="flex items-center gap-3">
+                  <label className="block text-sm font-medium text-sage-700">Assign Members ({selectedEmployeeIds.length})</label>
+                  {filteredEmployees.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allFilteredSelected = filteredEmployees.every(emp => selectedEmployeeIds.includes(emp.id));
+                        if (allFilteredSelected) {
+                          // Deselect all filtered
+                          setSelectedEmployeeIds(prev => prev.filter(id => !filteredEmployees.find(e => e.id === id)));
+                        } else {
+                          // Select all filtered
+                          const newIds = filteredEmployees.map(e => e.id);
+                          setSelectedEmployeeIds(prev => [...Array.from(new Set([...prev, ...newIds]))]);
+                        }
+                      }}
+                      className="text-xs text-sage-600 hover:text-sage-800 flex items-center gap-1.5 px-2 py-1 rounded hover:bg-sage-100 transition-colors"
+                    >
+                      <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors
+                        ${filteredEmployees.every(emp => selectedEmployeeIds.includes(emp.id))
+                          ? 'bg-sage-500 border-sage-500 text-white'
+                          : 'border-sage-300 bg-white'}
+                      `}>
+                        {filteredEmployees.every(emp => selectedEmployeeIds.includes(emp.id)) && <Check size={10} />}
+                      </div>
+                      Select All
+                    </button>
+                  )}
+                </div>
                 <div className="relative w-48">
                   <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-sage-400" size={14} />
-                  <input 
+                  <input
                     type="text"
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
@@ -169,15 +197,15 @@ const GroupModal: React.FC<GroupModalProps> = ({
                   />
                 </div>
               </div>
-              
+
               <div className="border border-sage-200 rounded-lg overflow-hidden h-64 bg-sage-50 overflow-y-auto">
                 {filteredEmployees.length > 0 ? (
                   <div className="divide-y divide-sage-100">
                     {filteredEmployees.map(emp => {
                       const isSelected = selectedEmployeeIds.includes(emp.id);
                       return (
-                        <div 
-                          key={emp.id} 
+                        <div
+                          key={emp.id}
                           onClick={() => toggleEmployee(emp.id)}
                           className={`px-4 py-3 flex items-center justify-between cursor-pointer transition-colors hover:bg-sage-100
                             ${isSelected ? 'bg-sage-100' : 'bg-white'}
