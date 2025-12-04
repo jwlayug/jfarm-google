@@ -218,9 +218,17 @@ export class AnalyticsEngine {
         }
       });
 
-      const unpaidDebt = debts
-        .filter(d => d.employeeId === emp.id && !d.paid)
+      const empDebts = debts.filter(d => d.employeeId === emp.id);
+
+      const totalDebts = empDebts
+        .filter(d => (!d.type || d.type === 'debt') && !d.paid)
         .reduce((sum, d) => sum + d.amount, 0);
+
+      const totalPayments = empDebts
+        .filter(d => d.type === 'payment')
+        .reduce((sum, d) => sum + d.amount, 0);
+
+      const unpaidDebt = totalDebts - totalPayments;
 
       return {
         ...emp,
