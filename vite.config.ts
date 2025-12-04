@@ -19,7 +19,8 @@ export default defineConfig(({ mode }) => {
             firebase: ['firebase/app', "firebase/auth", 'firebase/firestore'],
             recharts: ['recharts'],
             html: ['html2canvas', 'date-fns'],
-            jspdf: ['jspdf']
+            jspdf: ['jspdf'],
+            genai: ['@google/genai', '@google/generative-ai']
           },
         },
       },
