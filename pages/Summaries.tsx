@@ -16,6 +16,7 @@ import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown
 import { SummaryCard, PaginationControls } from '../components/summaries/SummaryComponents';
 import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTemplate';
 import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
+import { generateDriverReportPDF } from '../utils/pdfGenerator';
 
 // --- TYPES ---
 type TabType = 'employee' | 'group' | 'land';
@@ -31,6 +32,7 @@ const Summaries: React.FC = () => {
   const [isGeneratingLandReport, setIsGeneratingLandReport] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const landPrintRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
 
   // Filters
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]); // Multi-select state
@@ -344,6 +346,23 @@ const Summaries: React.FC = () => {
     }
   };
 
+  const handleDriverDownload = () => {
+    setIsGeneratingDriverReport(true);
+    try {
+      generateDriverReportPDF({
+        filteredTravels: travelsWithFinancials,
+        groups,
+        employees,
+        drivers
+      });
+    } catch (error) {
+      console.error("Failed to generate driver report", error);
+      alert("Failed to generate driver report.");
+    } finally {
+      setIsGeneratingDriverReport(false);
+    }
+  };
+
   // Group Options for MultiSelect
   const groupOptions = useMemo(() => groups.map(g => ({ id: g.id, label: g.name })), [groups]);
 
@@ -439,6 +458,17 @@ const Summaries: React.FC = () => {
                 >
                   {isGeneratingLandReport ? <Loader2 size={16} className="animate-spin" /> : <Map size={16} />}
                   <span className="sm:hidden lg:inline">Land Report</span>
+                </button>
+              )}
+
+              {activeTab === 'land' && (
+                <button
+                  onClick={handleDriverDownload}
+                  disabled={isGeneratingDriverReport}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                >
+                  {isGeneratingDriverReport ? <Loader2 size={16} className="animate-spin" /> : <DollarSign size={16} />}
+                  <span className="sm:hidden lg:inline">Report</span>
                 </button>
               )}
 
@@ -658,6 +688,8 @@ const Summaries: React.FC = () => {
           getDestName
         }}
       />
+
+
     </div >
   );
 };
