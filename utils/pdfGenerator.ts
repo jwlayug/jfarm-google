@@ -259,7 +259,7 @@ export const generateDriverReportPDF = (data: ReportData) => {
             yPos += 5;
             doc.setFont('courier', 'bold');
             doc.setTextColor(0, 0, 0);
-            doc.text(`Tips Total = ${Math.round(totalTips).toLocaleString()}`, margin + 5, yPos);
+            doc.text(`Advance Total = ${Math.round(totalTips).toLocaleString()}`, margin + 5, yPos);
             yPos += 10;
         }
 
