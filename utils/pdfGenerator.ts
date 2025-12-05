@@ -1,15 +1,16 @@
 import jsPDF from 'jspdf';
-import { Travel, Group, Employee, Driver } from '../types';
+import { Travel, Group, Employee, Driver, Land } from '../types';
 
 interface ReportData {
     filteredTravels: Travel[];
     groups: Group[];
     employees: Employee[];
     drivers: Driver[];
+    lands: Land[];
 }
 
 export const generateDriverReportPDF = (data: ReportData) => {
-    const { filteredTravels, groups, employees } = data;
+    const { filteredTravels, groups, employees, lands } = data;
     const doc = new jsPDF();
 
     // Settings
@@ -168,17 +169,28 @@ export const generateDriverReportPDF = (data: ReportData) => {
         doc.text('TRAVELS', margin, yPos);
         yPos += 6;
 
-        doc.setFont('helvetica', 'normal');
+        doc.setFont('courier', 'normal');
         doc.setTextColor(70, 70, 70);
         driverTravels.forEach(t => {
             const dateStr = new Date(t.date || t.name || '').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             // Date left, details center-ish, tons/bags right
             doc.text(dateStr !== 'Invalid Date' ? dateStr : (t.name || '-'), margin + 5, yPos);
-            doc.text(`${t.tons.toFixed(2)}t`, margin + 60, yPos);
-            doc.text(`${filteredTravels.find(x => x.id === t.id)?.bags?.toFixed(2) || '0.00'}b`, margin + 100, yPos);
+            const landName = lands.find(l => l.id === t.land)?.name || t.land;
+            doc.text(`${landName}`, margin + 35, yPos);
+            doc.text(`${t.tons.toFixed(2)}`, margin + 80, yPos);
+            doc.text(`${filteredTravels.find(x => x.id === t.id)?.bags?.toFixed(2) || '0.00'}`, margin + 100, yPos);
             yPos += 5;
         });
-        yPos += 4;
+
+        // Totals
+        doc.setDrawColor(200, 200, 200);
+        doc.line(margin + 80, yPos, margin + 120, yPos);
+        yPos += 5;
+        doc.setFont('helvetica', 'bold');
+        doc.text(`${totalTons.toFixed(2)}tons`, margin + 80, yPos);
+        doc.text(`${totalBags.toFixed(2)}bags`, margin + 100, yPos);
+
+        yPos += 10;
 
         // SECTION 2: WAGE COMPUTATION
         checkPageBreak(driverTravels.length * 6 + 20);

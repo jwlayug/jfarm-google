@@ -353,7 +353,8 @@ const Summaries: React.FC = () => {
         filteredTravels: travelsWithFinancials,
         groups,
         employees,
-        drivers
+        drivers,
+        lands
       });
     } catch (error) {
       console.error("Failed to generate driver report", error);
