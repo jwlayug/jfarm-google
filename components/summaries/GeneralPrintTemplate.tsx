@@ -1,6 +1,6 @@
 import React, { forwardRef } from 'react';
 import { Calendar, DollarSign, CreditCard } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Cell, LabelList } from 'recharts';
 import { PrintHeader, EmployeePrintCard, PrintStatCard } from './SummaryComponents';
 
 interface GeneralPrintTemplateProps {
@@ -95,6 +95,7 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                                             {printChartData.map((entry: any, index: number) => (
                                                 <Cell key={`cell-${index}`} fill={entry.fill} />
                                             ))}
+                                            <LabelList dataKey="value" position="inside" formatter={(val: number) => formatCurrency(val)} style={{ fill: 'white', fontWeight: 'normal', fontSize: '7px' }} />
                                         </Bar>
                                     </BarChart>
                                 </ResponsiveContainer>

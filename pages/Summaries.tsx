@@ -205,6 +205,7 @@ const Summaries: React.FC = () => {
     return [
       { name: 'Income', value: travelAggregates.income, fill: '#778873' }, // Sage
       { name: 'Expense', value: travelAggregates.expenses, fill: '#F87171' }, // Red
+      { name: 'Gain/Loss', value: travelAggregates.totalGainLoss, fill: travelAggregates.totalGainLoss >= 0 ? '#34D399' : '#EF4444' }, // Green/Red
       { name: 'Net', value: travelAggregates.net, fill: travelAggregates.net >= 0 ? '#34D399' : '#EF4444' } // Green/Red
     ];
   }, [travelAggregates]);
