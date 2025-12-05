@@ -158,16 +158,20 @@ const Summaries: React.FC = () => {
   }, [printEmployeeData]);
 
   // 2. Group/Land Summary
+  // Pre-calculate financials for all filtered travels (needed for Print Views regardless of Search Query)
+  const travelsWithFinancials = useMemo(() => {
+    return filteredTravels.map(travel => {
+      const financials = AnalyticsEngine.calculateTravelFinancials(travel, groups, drivers);
+      return {
+        ...travel,
+        ...financials
+      };
+    });
+  }, [filteredTravels, groups, drivers]);
+
   const travelSummaryData = useMemo(() => {
-    return filteredTravels
+    return travelsWithFinancials
       .filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()))
-      .map(travel => {
-        const financials = AnalyticsEngine.calculateTravelFinancials(travel, groups, drivers);
-        return {
-          ...travel,
-          ...financials
-        };
-      })
       .sort((a, b) => {
         const getDate = (name: string, date?: string) => {
           // 1. Try parsing the Name as user names travels by date (e.g. "November 17, 2025")
@@ -181,7 +185,7 @@ const Summaries: React.FC = () => {
         // Sort Descending (Latest First)
         return getDate(b.name, b.date) - getDate(a.name, a.date);
       });
-  }, [filteredTravels, groups, drivers, searchQuery]);
+  }, [travelsWithFinancials, searchQuery]);
 
   const travelAggregates = useMemo(() => {
     return travelSummaryData.reduce((acc, curr) => ({
@@ -645,7 +649,7 @@ const Summaries: React.FC = () => {
       <LandPrintTemplate
         ref={landPrintRef}
         lands={lands}
-        filteredTravels={filteredTravels}
+        filteredTravels={travelsWithFinancials}
         selectedLandId={selectedLandId}
         helpers={{
           formatCurrency,
