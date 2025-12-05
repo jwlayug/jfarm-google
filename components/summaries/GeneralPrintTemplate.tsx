@@ -72,13 +72,12 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                 {/* --- Financial Summary Cards (For Group/Land) --- */}
                 {(activeTab === 'group' || activeTab === 'land') && (
                     <>
-                        <div className="grid grid-cols-5 gap-2 items-stretch">
+                        <div className="grid grid-cols-4 gap-2 items-stretch">
                             <PrintStatCard label="Trips" value={travelAggregates.count} accentColor="border-blue-200" />
                             <PrintStatCard label="Tons - Bags | Mol" value={`${travelAggregates.tons.toFixed(2)}➝${travelAggregates.bags.toFixed(2)} | ${travelAggregates.molasses.toFixed(2)}`} accentColor="border-yellow-200" />
                             <PrintStatCard label="Income" value={formatCurrency(travelAggregates.income)} accentColor="border-emerald-200" />
                             <PrintStatCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} accentColor="border-red-200" />
-                            <PrintStatCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} accentColor="border-red-200" />
-                            <PrintStatCard label="Gain/Loss" value={formatCurrency(travelAggregates.totalGainLoss)} accentColor={travelAggregates.totalGainLoss >= 0 ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'} />
+                            <PrintStatCard label="Gain/Loss (tons-bags)*sugarprice" value={formatCurrency(travelAggregates.totalGainLoss)} accentColor={travelAggregates.totalGainLoss >= 0 ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'} />
                             <PrintStatCard label="Net" value={formatCurrency(travelAggregates.net)} accentColor={travelAggregates.net >= 0 ? 'border-sage-400 bg-sage-50' : 'border-red-400 bg-red-50'} />
                         </div>
 
