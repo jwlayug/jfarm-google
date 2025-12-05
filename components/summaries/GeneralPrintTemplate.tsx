@@ -77,6 +77,8 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                             <PrintStatCard label="Tons - Bags | Mol" value={`${travelAggregates.tons.toFixed(2)}➝${travelAggregates.bags.toFixed(2)} | ${travelAggregates.molasses.toFixed(2)}`} accentColor="border-yellow-200" />
                             <PrintStatCard label="Income" value={formatCurrency(travelAggregates.income)} accentColor="border-emerald-200" />
                             <PrintStatCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} accentColor="border-red-200" />
+                            <PrintStatCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} accentColor="border-red-200" />
+                            <PrintStatCard label="Gain/Loss" value={formatCurrency(travelAggregates.totalGainLoss)} accentColor={travelAggregates.totalGainLoss >= 0 ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'} />
                             <PrintStatCard label="Net" value={formatCurrency(travelAggregates.net)} accentColor={travelAggregates.net >= 0 ? 'border-sage-400 bg-sage-50' : 'border-red-400 bg-red-50'} />
                         </div>
 
@@ -141,6 +143,7 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                                         <th className="px-3 py-2 text-right">Income</th>
                                         <th className="px-3 py-2 text-right">Expense</th>
                                         <th className="px-3 py-2 text-right">Net</th>
+                                        <th className="px-3 py-2 text-right">Gain/Loss</th>
                                     </>
                                 )}
                             </tr>
@@ -181,6 +184,18 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                                     <td className="px-3 py-1.5 text-right text-emerald-600 font-mono">{formatCurrency(t.totalIncome)}</td>
                                     <td className="px-3 py-1.5 text-right text-red-500 font-mono">{formatCurrency(t.totalExpenses)}</td>
                                     <td className="px-3 py-1.5 text-right text-slate-700 font-mono ">{formatCurrency(Math.abs(t.netIncome))}</td>
+                                    <td className="px-3 py-1.5 text-right font-mono text-xs">
+                                        {(() => {
+                                            const diff = (t.bags || 0) - (t.tons || 0);
+                                            const value = diff * (t.sugarcane_price || 0);
+                                            if (value === 0) return <span className="text-slate-400">-</span>;
+                                            return (
+                                                <span className={value > 0 ? 'text-emerald-600' : 'text-red-600'}>
+                                                    {formatCurrency(Math.abs(value))}
+                                                </span>
+                                            );
+                                        })()}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>

@@ -70,8 +70,9 @@ export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplatePro
                             bags: acc.bags + (curr.bags || 0),
                             molasses: acc.molasses + (curr.molasses || 0),
                             income: acc.income + (curr.totalIncome || 0),
-                            net: acc.net + (curr.netIncome || 0)
-                        }), { tons: 0, bags: 0, molasses: 0, income: 0, net: 0 });
+                            net: acc.net + (curr.netIncome || 0),
+                            gainLoss: acc.gainLoss + ((curr.bags || 0) - (curr.tons || 0)) * (curr.sugarcane_price || 0)
+                        }), { tons: 0, bags: 0, molasses: 0, income: 0, net: 0, gainLoss: 0 });
 
                         return (
                             <div key={land.id} className="break-inside-avoid mb-8">
@@ -98,6 +99,7 @@ export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplatePro
                                             <th className="px-2 py-2 text-right">Molasses</th>
                                             <th className="px-2 py-2 text-right">Income</th>
                                             <th className="px-2 py-2 text-right">Net</th>
+                                            <th className="px-2 py-2 text-right">Gain/Loss</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100">
@@ -117,6 +119,18 @@ export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplatePro
                                                 <td className={`px-2 py-1.5 text-right font-mono font-bold ${t.netIncome >= 0 ? 'text-sage-700' : 'text-red-600'}`}>
                                                     {formatCurrency(Math.abs(t.netIncome || 0))}
                                                 </td>
+                                                <td className="px-2 py-1.5 text-right font-mono text-xs">
+                                                    {(() => {
+                                                        const diff = (t.bags || 0) - (t.tons || 0);
+                                                        const value = diff * (t.sugarcane_price || 0);
+                                                        if (value === 0) return <span className="text-slate-400">-</span>;
+                                                        return (
+                                                            <span className={value > 0 ? 'text-emerald-600' : 'text-red-600'}>
+                                                                {formatCurrency(Math.abs(value))}
+                                                            </span>
+                                                        );
+                                                    })()}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -130,6 +144,9 @@ export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplatePro
                                             <td className="px-2 py-2 text-right text-emerald-700">{formatCurrency(landTotals.income)}</td>
                                             <td className={`px-2 py-2 text-right ${landTotals.net >= 0 ? 'text-sage-800' : 'text-red-600'}`}>
                                                 {formatCurrency(Math.abs(landTotals.net))}
+                                            </td>
+                                            <td className={`px-2 py-2 text-right ${landTotals.gainLoss >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                                                {formatCurrency(Math.abs(landTotals.gainLoss))}
                                             </td>
                                         </tr>
                                     </tfoot>
