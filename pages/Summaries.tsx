@@ -191,8 +191,9 @@ const Summaries: React.FC = () => {
       bags: acc.bags + (curr.bags || 0),
       income: acc.income + curr.totalIncome,
       expenses: acc.expenses + curr.totalExpenses,
-      net: acc.net + curr.netIncome
-    }), { count: 0, tons: 0, molasses: 0, bags: 0, income: 0, expenses: 0, net: 0 });
+      net: acc.net + curr.netIncome,
+      totalGainLoss: acc.totalGainLoss + ((curr.bags || 0) - (curr.tons || 0)) * (curr.sugarcane_price || 0)
+    }), { count: 0, tons: 0, molasses: 0, bags: 0, income: 0, expenses: 0, net: 0, totalGainLoss: 0 });
   }, [travelSummaryData]);
 
   // Chart Data for Print View
@@ -510,12 +511,13 @@ const Summaries: React.FC = () => {
 
           {(activeTab === 'group' || activeTab === 'land') && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 <SummaryCard label="Trips" value={travelAggregates.count} colorClass="bg-blue-50 border-blue-100 text-blue-700" />
                 <SummaryCard label="Tons - Bags" value={`${travelAggregates.tons.toFixed(2)}➝${travelAggregates.bags.toFixed(2)}`} colorClass="bg-yellow-50 border-yellow-100 text-yellow-700" />
                 <SummaryCard label="Molasses" value={travelAggregates.molasses.toFixed(2)} colorClass="bg-orange-50 border-orange-100 text-orange-700" />
                 <SummaryCard label="Income" value={formatCurrency(travelAggregates.income)} colorClass="bg-indigo-50 border-indigo-100 text-indigo-700" />
                 <SummaryCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} colorClass="bg-red-50 border-red-100 text-red-700" />
+                <SummaryCard label="Gain/Loss (tons - bags) * sugar price" value={formatCurrency(travelAggregates.totalGainLoss)} colorClass={travelAggregates.totalGainLoss >= 0 ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'} />
                 <SummaryCard label="Net" value={formatCurrency(travelAggregates.net)} colorClass={travelAggregates.net >= 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'} />
               </div>
 
@@ -537,6 +539,7 @@ const Summaries: React.FC = () => {
                               <th className="px-6 py-4 text-right text-indigo-600">Income</th>
                               <th className="px-6 py-4 text-right text-red-500">Exp</th>
                               <th className="px-6 py-4 text-right">Net</th>
+                              <th className="px-6 py-4 text-right">Gain/Loss</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-sage-100">
@@ -559,6 +562,18 @@ const Summaries: React.FC = () => {
                                 <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
                                 <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">{formatCurrency(travel.totalExpenses)}</td>
                                 <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(Math.abs(travel.netIncome))}</td>
+                                <td className="px-6 py-4 text-right font-mono text-xs">
+                                  {(() => {
+                                    const diff = (travel.bags || 0) - (travel.tons || 0);
+                                    const value = diff * (travel.sugarcane_price || 0);
+                                    if (value === 0) return <span className="text-sage-400">-</span>;
+                                    return (
+                                      <span className={value > 0 ? 'text-green-600' : 'text-red-600'}>
+                                        {formatCurrency(Math.abs(value))}
+                                      </span>
+                                    );
+                                  })()}
+                                </td>
                               </tr>
                             ))}
                           </tbody>
