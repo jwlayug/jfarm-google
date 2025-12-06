@@ -9,7 +9,7 @@ interface ReportData {
     lands: Land[];
 }
 
-export const generateDriverReportPDF = (data: ReportData) => {
+export const generateDriverReportPDF = (data: ReportData, options?: { customTruckingRate?: number; customWageRate?: number }) => {
     const { filteredTravels, groups, employees, lands } = data;
     const doc = new jsPDF();
 
@@ -111,7 +111,8 @@ export const generateDriverReportPDF = (data: ReportData) => {
             totalBags += (t.bags || 0);
 
             const group = groups.find(g => g.id === t.groupId);
-            const wageRate = group?.wage || 0;
+            // Use custom wage rate if provided, otherwise fallback to group wage
+            const wageRate = options?.customWageRate !== undefined ? options.customWageRate : (group?.wage || 0);
             totalWage += (t.tons || 0) * wageRate;
 
             if (t.expenses) {
@@ -122,7 +123,9 @@ export const generateDriverReportPDF = (data: ReportData) => {
             }
 
             if (isMac) {
-                const truckingCost = (t.tons || 0) * 150;
+                // Use custom trucking rate if provided, otherwise fallback to 150
+                const truckingRate = options?.customTruckingRate !== undefined ? options.customTruckingRate : 150;
+                const truckingCost = (t.tons || 0) * truckingRate;
                 totalTrucking += truckingCost;
                 truckingData.push({ tons: t.tons || 0, amount: truckingCost });
 
@@ -203,7 +206,7 @@ export const generateDriverReportPDF = (data: ReportData) => {
         doc.setTextColor(70, 70, 70);
         driverTravels.forEach(t => {
             const group = groups.find(g => g.id === t.groupId);
-            const rate = group?.wage || 0;
+            const rate = options?.customWageRate !== undefined ? options.customWageRate : (group?.wage || 0); // Display used rate
             const val = (t.tons || 0) * rate;
             doc.text(`${t.tons.toFixed(2)} x ${rate}`, margin + 5, yPos);
             doc.text(`= ${Math.round(val).toLocaleString()}`, margin + 80, yPos); // Align visually
@@ -225,10 +228,12 @@ export const generateDriverReportPDF = (data: ReportData) => {
             doc.text('TRUCKING', margin, yPos);
             yPos += 6;
 
+            const currentTruckingRate = options?.customTruckingRate !== undefined ? options.customTruckingRate : 150;
+
             doc.setFont('courier', 'normal');
             doc.setTextColor(70, 70, 70);
             truckingData.forEach(td => {
-                doc.text(`${td.tons.toFixed(2)} x 150`, margin + 5, yPos);
+                doc.text(`${td.tons.toFixed(2)} x ${currentTruckingRate}`, margin + 5, yPos);
                 doc.text(`= ${Math.round(td.amount).toLocaleString()}`, margin + 80, yPos);
                 yPos += 5;
             });

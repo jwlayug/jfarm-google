@@ -9,6 +9,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import TravelDetailsModal from '../components/modals/TravelDetailsModal';
 import EmployeeSalaryModal from '../components/modals/EmployeeSalaryModal';
+import ReportGenerationModal from '../components/modals/ReportGenerationModal';
 import { Travel, Employee } from '../types';
 
 // New Components
@@ -33,6 +34,7 @@ const Summaries: React.FC = () => {
   const printRef = useRef<HTMLDivElement>(null);
   const landPrintRef = useRef<HTMLDivElement>(null);
   const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Filters
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]); // Multi-select state
@@ -347,7 +349,12 @@ const Summaries: React.FC = () => {
   };
 
   const handleDriverDownload = () => {
+    setIsReportModalOpen(true);
+  };
+
+  const confirmDriverDownload = (truckingAmount: number, wageAmount: number) => {
     setIsGeneratingDriverReport(true);
+    setIsReportModalOpen(false); // Close modal immediately
     try {
       generateDriverReportPDF({
         filteredTravels: travelsWithFinancials,
@@ -355,6 +362,9 @@ const Summaries: React.FC = () => {
         employees,
         drivers,
         lands
+      }, {
+        customTruckingRate: truckingAmount,
+        customWageRate: wageAmount
       });
     } catch (error) {
       console.error("Failed to generate driver report", error);
@@ -675,6 +685,14 @@ const Summaries: React.FC = () => {
         groups={groups}
         employees={employees}
         debts={debts}
+      />
+
+      {/* Report Generation Modal */}
+      <ReportGenerationModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        onProceed={confirmDriverDownload}
+        isLoading={isGeneratingDriverReport}
       />
 
       {/* LAND SUMMARY PRINT TEMPLATE */}
