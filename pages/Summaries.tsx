@@ -271,9 +271,9 @@ const Summaries: React.FC = () => {
       });
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4'); // Portrait for "Horizontal" (Tall list of dates)
-      const pdfWidth = 210;
-      const pdfHeight = 297;
+      const pdf = new jsPDF('l', 'mm', 'a4'); // Landscape for "Horizontal" as requested
+      const pdfWidth = 297;
+      const pdfHeight = 210;
 
       // Calculate dimensions
       const imgWidth = pdfWidth;
