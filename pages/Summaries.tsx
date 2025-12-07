@@ -17,7 +17,8 @@ import { GroupTravelFilter } from '../components/summaries/GroupTravelFilter';
 import { SummaryCard, PaginationControls } from '../components/summaries/SummaryComponents';
 import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTemplate';
 import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
-import { AttendancePrintTemplate } from '../components/summaries/AttendancePrintTemplate';
+import { AttendancePrintTemplateHorizontal } from '../components/summaries/AttendancePrintTemplateHorizontal';
+import { AttendancePrintTemplateVertical } from '../components/summaries/AttendancePrintTemplateVertical';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
 
 // --- TYPES ---
@@ -34,8 +35,10 @@ const Summaries: React.FC = () => {
   const [isGeneratingLandReport, setIsGeneratingLandReport] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const landPrintRef = useRef<HTMLDivElement>(null);
-  const attendancePrintRef = useRef<HTMLDivElement>(null);
-  const [isGeneratingAttendanceReport, setIsGeneratingAttendanceReport] = useState(false);
+  const attendancePrintHorizontalRef = useRef<HTMLDivElement>(null);
+  const attendancePrintVerticalRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingAttendanceReportH, setIsGeneratingAttendanceReportH] = useState(false);
+  const [isGeneratingAttendanceReportV, setIsGeneratingAttendanceReportV] = useState(false);
   const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
@@ -252,25 +255,69 @@ const Summaries: React.FC = () => {
     }
   };
 
-  const handleAttendanceDownload = async () => {
-    if (!attendancePrintRef.current) return;
-    setIsGeneratingAttendanceReport(true);
+  const handleAttendanceDownloadHorizontal = async () => {
+    if (!attendancePrintHorizontalRef.current) return;
+    setIsGeneratingAttendanceReportH(true);
     try {
       await new Promise(resolve => setTimeout(resolve, 500)); // Wait for render
 
-      const canvas = await html2canvas(attendancePrintRef.current, {
+      const canvas = await html2canvas(attendancePrintHorizontalRef.current, {
         scale: 2,
         backgroundColor: '#ffffff',
         useCORS: true,
         logging: false,
-        height: attendancePrintRef.current.scrollHeight,
-        windowHeight: attendancePrintRef.current.scrollHeight
+        height: attendancePrintHorizontalRef.current.scrollHeight,
+        windowHeight: attendancePrintHorizontalRef.current.scrollHeight
       });
 
       const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('l', 'mm', 'a4'); // Landscape for wide tables logic
-      // But user provided image is portrait-ish list? 
-      // The implementation uses a flexible width, let's try landscape to fit many columns.
+      const pdf = new jsPDF('p', 'mm', 'a4'); // Portrait for "Horizontal" (Tall list of dates)
+      const pdfWidth = 210;
+      const pdfHeight = 297;
+
+      // Calculate dimensions
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      pdf.save(`JFarm_Attendance_Horizontal_${new Date().toISOString().split('T')[0]}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate attendance report", error);
+      alert("Failed to generate attendance report.");
+    } finally {
+      setIsGeneratingAttendanceReportH(false);
+    }
+  };
+
+  const handleAttendanceDownloadVertical = async () => {
+    if (!attendancePrintVerticalRef.current) return;
+    setIsGeneratingAttendanceReportV(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500)); // Wait for render
+
+      const canvas = await html2canvas(attendancePrintVerticalRef.current, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        height: attendancePrintVerticalRef.current.scrollHeight,
+        windowHeight: attendancePrintVerticalRef.current.scrollHeight
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('l', 'mm', 'a4'); // Landscape for "Vertical" (Wide list of dates)
       const pdfWidth = 297;
       const pdfHeight = 210;
 
@@ -291,12 +338,12 @@ const Summaries: React.FC = () => {
         heightLeft -= pdfHeight;
       }
 
-      pdf.save(`JFarm_Attendance_${new Date().toISOString().split('T')[0]}.pdf`);
+      pdf.save(`JFarm_Attendance_Vertical_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (error) {
       console.error("Failed to generate attendance report", error);
       alert("Failed to generate attendance report.");
     } finally {
-      setIsGeneratingAttendanceReport(false);
+      setIsGeneratingAttendanceReportV(false);
     }
   };
 
@@ -535,14 +582,24 @@ const Summaries: React.FC = () => {
               )}
 
               {activeTab === 'employee' && (
-                <button
-                  onClick={handleAttendanceDownload}
-                  disabled={isGeneratingAttendanceReport}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isGeneratingAttendanceReport ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
-                  <span className="sm:hidden lg:inline">Attendance</span>
-                </button>
+                <>
+                  <button
+                    onClick={handleAttendanceDownloadHorizontal}
+                    disabled={isGeneratingAttendanceReportH}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {isGeneratingAttendanceReportH ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
+                    <span className="sm:hidden lg:inline">Attendance (H)</span>
+                  </button>
+                  <button
+                    onClick={handleAttendanceDownloadVertical}
+                    disabled={isGeneratingAttendanceReportV}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {isGeneratingAttendanceReportV ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
+                    <span className="sm:hidden lg:inline">Attendance (V)</span>
+                  </button>
+                </>
               )}
 
               <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50">
@@ -770,10 +827,16 @@ const Summaries: React.FC = () => {
         }}
       />
 
-      {/* ATTENDANCE PRINT TEMPLATE */}
+      {/* ATTENDANCE PRINT TEMPLATES */}
       <div className="absolute top-0 left-0 -z-50 opacity-0 overflow-hidden w-0 h-0">
-        <AttendancePrintTemplate
-          ref={attendancePrintRef}
+        <AttendancePrintTemplateHorizontal
+          ref={attendancePrintHorizontalRef}
+          filteredTravels={filteredTravels}
+          employees={employees}
+          groups={groups}
+        />
+        <AttendancePrintTemplateVertical
+          ref={attendancePrintVerticalRef}
           filteredTravels={filteredTravels}
           employees={employees}
           groups={groups}
