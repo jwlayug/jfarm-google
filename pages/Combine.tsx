@@ -68,7 +68,7 @@ const Combine: React.FC = () => {
             (file2Data.groups || []).forEach(g2 => {
                 const g2Norm = normalize(g2.name);
                 // Try to find matching Group in Base by NAME
-                const existingGroup = mergedGroups.find(g1 => normalize(g1.name) === g2Norm);
+                const existingGroup = mergedGroups.find(g1 => normalize(g1.name) === g2Norm && g1.wage === g2.wage);
 
                 if (existingGroup) {
                     groupMap.set(g2.id, existingGroup.id);
