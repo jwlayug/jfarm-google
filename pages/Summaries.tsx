@@ -13,7 +13,7 @@ import ReportGenerationModal from '../components/modals/ReportGenerationModal';
 import { Travel, Employee } from '../types';
 
 // New Components
-import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
+import { GroupTravelFilter } from '../components/summaries/GroupTravelFilter';
 import { SummaryCard, PaginationControls } from '../components/summaries/SummaryComponents';
 import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTemplate';
 import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
@@ -37,7 +37,7 @@ const Summaries: React.FC = () => {
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Filters
-  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]); // Multi-select state
+  const [selectedTravelIds, setSelectedTravelIds] = useState<string[]>([]); // Empty = All Selected
   const [selectedLandId, setSelectedLandId] = useState<string>('all');
 
   // Additional Filters for Land Tab
@@ -88,8 +88,8 @@ const Summaries: React.FC = () => {
   // Filtered Travels
   const filteredTravels = useMemo(() => {
     return travels.filter(t => {
-      // Group Filter (Multi-select: If array has items, travel must be in one of them)
-      if (selectedGroupIds.length > 0 && !selectedGroupIds.includes(t.groupId)) return false;
+      // Travel Filter (If array has items, travel must be in it. If empty, ALL included)
+      if (selectedTravelIds.length > 0 && !selectedTravelIds.includes(t.id)) return false;
 
       if (activeTab === 'land') {
         if (selectedLandId !== 'all' && t.land !== selectedLandId) return false;
@@ -100,7 +100,7 @@ const Summaries: React.FC = () => {
       }
       return true;
     });
-  }, [travels, selectedGroupIds, selectedLandId, selectedDestId, selectedDriverId, activeTab]);
+  }, [travels, selectedTravelIds, selectedLandId, selectedDestId, selectedDriverId, activeTab]);
 
   // 1. Employee Summary
   const employeeSummaryData = useMemo(() => {
@@ -374,8 +374,7 @@ const Summaries: React.FC = () => {
     }
   };
 
-  // Group Options for MultiSelect
-  const groupOptions = useMemo(() => groups.map(g => ({ id: g.id, label: g.name })), [groups]);
+
 
   return (
     <div className="space-y-6 min-h-screen pb-20 relative">
@@ -416,12 +415,13 @@ const Summaries: React.FC = () => {
                 <Filter size={16} /> Filters:
               </div>
 
-              {/* 1. Group Multi-Select (Available for All Tabs) */}
-              <MultiSelectDropdown
-                label="Group"
-                options={groupOptions}
-                selectedIds={selectedGroupIds}
-                onChange={setSelectedGroupIds}
+              {/* 1. Group/Travel Filter (Available for All Tabs) */}
+              <GroupTravelFilter
+                label="Travel"
+                groups={groups}
+                travels={travels}
+                selectedTravelIds={selectedTravelIds}
+                onChange={setSelectedTravelIds}
               />
 
               {/* 2. Land-Specific Filters */}
