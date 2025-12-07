@@ -19,7 +19,8 @@ const Combine: React.FC = () => {
     const [file1Data, setFile1Data] = useState<SnapshotData | null>(null);
     const [file2Data, setFile2Data] = useState<SnapshotData | null>(null);
     const [mergedData, setMergedData] = useState<{ travels: Travel[], employees: Employee[], groups: Group[] } | null>(null);
-    const [isProcessing, setIsProcessing] = useState(false);
+    const [isMerging, setIsMerging] = useState(false);
+    const [isDownloading, setIsDownloading] = useState(false);
 
     // Ref for the hidden print container
     const printRef = useRef<HTMLDivElement>(null);
@@ -48,7 +49,7 @@ const Combine: React.FC = () => {
 
     const handleCombine = () => {
         if (!file1Data || !file2Data) return;
-        setIsProcessing(true);
+        setIsMerging(true);
 
         setTimeout(() => {
             // --- SMART MERGE LOGIC ---
@@ -138,13 +139,13 @@ const Combine: React.FC = () => {
                 employees: mergedEmployees,
                 groups: mergedGroups
             });
-            setIsProcessing(false);
+            setIsMerging(false);
         }, 500); // Simulate processing
     };
 
     const handleDownloadPdf = async () => {
         if (!printRef.current) return;
-        setIsProcessing(true);
+        setIsDownloading(true);
         try {
             await new Promise(resolve => setTimeout(resolve, 500)); // Wait for render
 
@@ -191,7 +192,7 @@ const Combine: React.FC = () => {
             console.error("Failed to generate combined report", error);
             alert("Failed to generate combined report.");
         } finally {
-            setIsProcessing(false);
+            setIsDownloading(false);
         }
     };
 
@@ -252,10 +253,10 @@ const Combine: React.FC = () => {
             <div className="flex justify-center">
                 <button
                     onClick={handleCombine}
-                    disabled={!file1Data || !file2Data || isProcessing}
+                    disabled={!file1Data || !file2Data || isMerging}
                     className="flex items-center gap-2 px-8 py-3 bg-sage-700 text-white rounded-xl font-bold shadow-lg hover:bg-sage-800 disabled:opacity-50 disabled:cursor-not-allowed transition-all transform hover:scale-105 active:scale-95"
                 >
-                    {isProcessing ? <Loader2 className="animate-spin" /> : <Merge />}
+                    {isMerging ? <Loader2 className="animate-spin" /> : <Merge />}
                     Merge & Generate Preview
                 </button>
             </div>
@@ -266,10 +267,10 @@ const Combine: React.FC = () => {
                         <h2 className="text-xl font-bold text-sage-800">Preview</h2>
                         <button
                             onClick={handleDownloadPdf}
-                            disabled={isProcessing}
+                            disabled={isDownloading}
                             className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-bold transition-colors shadow-sm"
                         >
-                            {isProcessing ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                            {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                             Download PDF
                         </button>
                     </div>
