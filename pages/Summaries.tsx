@@ -17,6 +17,7 @@ import { GroupTravelFilter } from '../components/summaries/GroupTravelFilter';
 import { SummaryCard, PaginationControls } from '../components/summaries/SummaryComponents';
 import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTemplate';
 import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
+import { AttendancePrintTemplate } from '../components/summaries/AttendancePrintTemplate';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
 
 // --- TYPES ---
@@ -33,6 +34,8 @@ const Summaries: React.FC = () => {
   const [isGeneratingLandReport, setIsGeneratingLandReport] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
   const landPrintRef = useRef<HTMLDivElement>(null);
+  const attendancePrintRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingAttendanceReport, setIsGeneratingAttendanceReport] = useState(false);
   const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
@@ -246,6 +249,54 @@ const Summaries: React.FC = () => {
       alert("Failed to generate report.");
     } finally {
       setIsGeneratingReport(false);
+    }
+  };
+
+  const handleAttendanceDownload = async () => {
+    if (!attendancePrintRef.current) return;
+    setIsGeneratingAttendanceReport(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 500)); // Wait for render
+
+      const canvas = await html2canvas(attendancePrintRef.current, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+        height: attendancePrintRef.current.scrollHeight,
+        windowHeight: attendancePrintRef.current.scrollHeight
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('l', 'mm', 'a4'); // Landscape for wide tables logic
+      // But user provided image is portrait-ish list? 
+      // The implementation uses a flexible width, let's try landscape to fit many columns.
+      const pdfWidth = 297;
+      const pdfHeight = 210;
+
+      // Calculate dimensions
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      pdf.save(`JFarm_Attendance_${new Date().toISOString().split('T')[0]}.pdf`);
+    } catch (error) {
+      console.error("Failed to generate attendance report", error);
+      alert("Failed to generate attendance report.");
+    } finally {
+      setIsGeneratingAttendanceReport(false);
     }
   };
 
@@ -483,6 +534,17 @@ const Summaries: React.FC = () => {
                 </button>
               )}
 
+              {activeTab === 'employee' && (
+                <button
+                  onClick={handleAttendanceDownload}
+                  disabled={isGeneratingAttendanceReport}
+                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                >
+                  {isGeneratingAttendanceReport ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
+                  <span className="sm:hidden lg:inline">Attendance</span>
+                </button>
+              )}
+
               <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50">
                 {isGeneratingReport ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
                 <span className="sm:hidden lg:inline">Summary</span>
@@ -707,6 +769,16 @@ const Summaries: React.FC = () => {
           getDestName
         }}
       />
+
+      {/* ATTENDANCE PRINT TEMPLATE */}
+      <div className="absolute top-0 left-0 -z-50 opacity-0 overflow-hidden w-0 h-0">
+        <AttendancePrintTemplate
+          ref={attendancePrintRef}
+          filteredTravels={filteredTravels}
+          employees={employees}
+          groups={groups}
+        />
+      </div>
 
 
     </div >
