@@ -64,21 +64,7 @@ const Combine: React.FC = () => {
             const groupMap = new Map<string, string>(); // OldId -> NewId
             const empMap = new Map<string, string>();   // OldId -> NewId
 
-            // 2. Process Groups from File 2
-            (file2Data.groups || []).forEach(g2 => {
-                const g2Norm = normalize(g2.name);
-                // Try to find matching Group in Base by NAME
-                const existingGroup = mergedGroups.find(g1 => normalize(g1.name) === g2Norm && g1.wage === g2.wage);
-
-                if (existingGroup) {
-                    groupMap.set(g2.id, existingGroup.id);
-                } else {
-                    mergedGroups.push(g2);
-                    groupMap.set(g2.id, g2.id);
-                }
-            });
-
-            // 3. Process Employees from File 2
+            // 2. Process Employees from File 2 (MOVED UP - Must be done before Groups)
             (file2Data.employees || []).forEach(e2 => {
                 const e2Norm = normalize(e2.name);
                 // Try to find matching Employee in Base by NAME
@@ -89,6 +75,28 @@ const Combine: React.FC = () => {
                 } else {
                     mergedEmployees.push(e2);
                     empMap.set(e2.id, e2.id);
+                }
+            });
+
+            // 3. Process Groups from File 2
+            (file2Data.groups || []).forEach(g2 => {
+                const g2Norm = normalize(g2.name);
+                // Try to find matching Group in Base by NAME
+                const existingGroup = mergedGroups.find(g1 => normalize(g1.name) === g2Norm && g1.wage === g2.wage);
+
+                if (existingGroup) {
+                    groupMap.set(g2.id, existingGroup.id);
+                    // Note: We might want to merge employee lists here if they differ, but usually groups are static.
+                } else {
+                    // Create NEW group, but we MUST remap its members!
+                    const newGroup = { ...g2 };
+                    if (newGroup.employees) {
+                        newGroup.employees = newGroup.employees.map(oldEmpId =>
+                            empMap.has(oldEmpId) ? empMap.get(oldEmpId)! : oldEmpId
+                        );
+                    }
+                    mergedGroups.push(newGroup);
+                    groupMap.set(g2.id, g2.id);
                 }
             });
 
