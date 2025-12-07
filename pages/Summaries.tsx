@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import {
   Download, Users, Layers, Map,
-  Calendar, Filter, Loader2, CreditCard, DollarSign
+  Calendar, Filter, Loader2, CreditCard, DollarSign, FileJson
 } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
@@ -40,6 +40,7 @@ const Summaries: React.FC = () => {
   const [isGeneratingAttendanceReportH, setIsGeneratingAttendanceReportH] = useState(false);
   const [isGeneratingAttendanceReportV, setIsGeneratingAttendanceReportV] = useState(false);
   const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
+  const [isGeneratingJson, setIsGeneratingJson] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Filters
@@ -347,6 +348,37 @@ const Summaries: React.FC = () => {
     }
   };
 
+  const handleEmployeeJsonDownload = () => {
+    setIsGeneratingJson(true);
+    try {
+      // Export Raw Data Snapshot instead of Summary
+      const exportData = {
+        version: 1,
+        type: 'JFarm_Data_Snapshot',
+        exportedAt: new Date().toISOString(),
+        travels: filteredTravels,
+        employees: employees, // We might want all employees to ensure lookups work, or just relevant ones. Let's send all for safety.
+        groups: groups
+      };
+
+      const dataStr = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `JFarm_Data_Snapshot_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Failed to download JSON", error);
+      alert("Failed to download JSON.");
+    } finally {
+      setIsGeneratingJson(false);
+    }
+  };
+
   const handleLandDownload = async () => {
     if (!landPrintRef.current) return;
     setIsGeneratingLandReport(true);
@@ -598,6 +630,14 @@ const Summaries: React.FC = () => {
                   >
                     {isGeneratingAttendanceReportV ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
                     <span className="sm:hidden lg:inline">Attendance (V)</span>
+                  </button>
+                  <button
+                    onClick={handleEmployeeJsonDownload}
+                    disabled={isGeneratingJson}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {isGeneratingJson ? <Loader2 size={16} className="animate-spin" /> : <FileJson size={16} />}
+                    <span className="sm:hidden lg:inline">JSON</span>
                   </button>
                 </>
               )}

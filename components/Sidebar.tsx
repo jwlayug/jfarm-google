@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   LayoutDashboard, Users, Layers, Car, CreditCard, Map,
   Hash, Navigation, Receipt, Landmark, FileText, Settings,
-  Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2
+  Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge
 } from 'lucide-react';
 
 import { auth } from '../lib/firebase';
@@ -219,6 +219,19 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 active={isActive('/calculator')}
                 onClick={() => {
                   navigate('/calculator');
+                  if (window.innerWidth < 1024) {
+                    setIsOpen(false);
+                  }
+                }}
+              />
+            )}
+            {permissions.canEdit && (
+              <SidebarItem
+                icon={GitMerge}
+                label="Combine"
+                active={isActive('/combine')}
+                onClick={() => {
+                  navigate('/combine');
                   if (window.innerWidth < 1024) {
                     setIsOpen(false);
                   }

@@ -16,13 +16,6 @@ export const AttendancePrintTemplateHorizontal = forwardRef<HTMLDivElement, Atte
 }, ref) => {
 
     // --- FILTERS ---
-    // Only show employees who are part of the groups involved in the filtered travels
-    // OR show all employees? Usually Attendance is per group.
-    // Let's filter employees to those who have at least one interaction or belong to the relevant groups.
-    // Actually, standard practice: listed employees should be consistent.
-    // Let's stick to the "filteredEmployees" logic from Summaries if passed, but here we just have all employees.
-    // We'll filter rows to employees who are active or have attendance records.
-
     // 1. Identify relevant groups from travels
     const relevantGroupIds = Array.from(new Set(filteredTravels.map(t => t.groupId)));
 

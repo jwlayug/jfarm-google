@@ -7,8 +7,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import Login from './components/Login';
-import Assistant from './components/Assistant'; 
-import { FarmProvider, useFarmData } from './context/FarmContext'; 
+import Assistant from './components/Assistant';
+import { FarmProvider, useFarmData } from './context/FarmContext';
 
 import Dashboard from './pages/Dashboard';
 import Employees from './pages/Employees';
@@ -23,6 +23,7 @@ import Loans from './pages/Loans';
 import Summaries from './pages/Summaries';
 import Settings from './pages/Settings';
 import Calculator from './pages/Calculator';
+import Combine from './pages/Combine';
 
 // Inner App Component to use Context
 const MainApp = () => {
@@ -47,9 +48,9 @@ const MainApp = () => {
 
   return (
     <div className="flex h-screen bg-sage-50 overflow-hidden">
-      <Sidebar 
-        isOpen={sidebarOpen} 
-        setIsOpen={setSidebarOpen} 
+      <Sidebar
+        isOpen={sidebarOpen}
+        setIsOpen={setSidebarOpen}
       />
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         <Header setSidebarOpen={setSidebarOpen} />
@@ -59,22 +60,25 @@ const MainApp = () => {
             <Route path="/employees" element={<Employees />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/drivers" element={<Drivers />} />
-            
+
             {/* Protected Routes */}
             <Route path="/debts" element={<AdminRoute><Debts /></AdminRoute>} />
-            
+
             <Route path="/lands" element={<Lands />} />
             <Route path="/plates" element={<Plates />} />
             <Route path="/destinations" element={<Destinations />} />
-            
+
             {/* Protected Routes */}
             <Route path="/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
             <Route path="/loans" element={<AdminRoute><Loans /></AdminRoute>} />
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
-            
+
             <Route path="/summaries" element={<Summaries />} />
             <Route path="/settings" element={<Settings />} />
-            
+
+            {/* Admin Only Combine Route? Or General? Let's make it admin for now as it uses raw data dumps */}
+            <Route path="/combine" element={<AdminRoute><Combine /></AdminRoute>} />
+
             {/* Fallback Route */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
