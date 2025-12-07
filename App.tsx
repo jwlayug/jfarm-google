@@ -28,12 +28,36 @@ import Combine from './pages/Combine';
 // Inner App Component to use Context
 const MainApp = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { permissions, isLoading } = useFarmData();
+  const { permissions, isLoading, error } = useFarmData();
 
   if (isLoading) {
     return (
       <div className="h-screen w-screen bg-sage-50 flex items-center justify-center text-sage-600">
         <Loader2 size={48} className="animate-spin" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="h-screen w-screen bg-sage-50 flex flex-col items-center justify-center text-sage-800 p-4">
+        <div className="text-center max-w-md">
+          <h2 className="text-2xl font-bold mb-2">Something went wrong</h2>
+          <p className="text-sage-600 mb-6">
+            We couldn't load your farm data. Please check your connection.
+          </p>
+
+          <div className="bg-white p-4 rounded-lg border border-sage-200 shadow-sm mb-6 text-left overflow-auto max-h-48">
+            <p className="text-xs text-red-500 font-mono">Error: {error.message}</p>
+          </div>
+
+          <button
+            onClick={() => window.location.reload()}
+            className="px-6 py-2 bg-sage-600 text-white rounded-lg hover:bg-sage-700 transition-colors font-medium"
+          >
+            Reload Application
+          </button>
+        </div>
       </div>
     );
   }

@@ -5,8 +5,8 @@ import { getFarms, addFarm, deleteFarm } from '../services/farmService';
 import { getUserAccess } from '../services/permissionService';
 import { auth } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { 
-  Employee, Group, Travel, Land, Plate, 
+import {
+  Employee, Group, Travel, Land, Plate,
   Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
   PermissionContext, UserFarmAccess
 } from '../types';
@@ -29,10 +29,10 @@ interface FarmContextType {
   expenses: OtherExpense[];
   loans: Loan[];
   computations: CalculatorComputation[];
-  
+
   // Permissions
   permissions: PermissionContext;
-  
+
   // Status
   isLoading: boolean;
   error: Error | null;
@@ -84,7 +84,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [expenses, setExpenses] = useState<OtherExpense[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
   const [computations, setComputations] = useState<CalculatorComputation[]>([]);
-  
+
   const [loadingState, setLoadingState] = useState({
     farms: true,
     employees: true, groups: true, travels: true, lands: true,
@@ -108,6 +108,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUserAccess(accessRecords);
         } catch (e) {
           console.error("Failed to fetch permissions", e);
+          setError(e as Error);
         }
       } else {
         setCurrentUserId(null);
@@ -136,7 +137,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const accessibleFarmIds = userAccess.map(a => a.farmId);
-    
+
     // Check specific farm access
     if (activeFarmId) {
       const farmAccess = userAccess.find(a => a.farmId === activeFarmId);
@@ -165,43 +166,43 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const initFarms = async () => {
       try {
         const fetchedFarms = await getFarms();
-        
+
         // Filter farms based on permissions
         let visibleFarms = fetchedFarms;
         if (!permissions.isAdmin && !permissions.accessibleFarmIds.includes('ALL')) {
-            visibleFarms = fetchedFarms.filter(f => permissions.accessibleFarmIds.includes(f.id));
+          visibleFarms = fetchedFarms.filter(f => permissions.accessibleFarmIds.includes(f.id));
         }
 
         setFarms(visibleFarms);
-        
+
         // If we have an active ID in local storage but it's not in the visible list, reset
         // Unless we are waiting for permissions to load? No, visibleFarms is derived from permissions.
         if (activeFarmId && !visibleFarms.find(f => f.id === activeFarmId)) {
-           if (visibleFarms.length > 0) {
-             setActiveFarmId(visibleFarms[0].id);
-             localStorage.setItem('activeFarmId', visibleFarms[0].id);
-           } else {
-             setActiveFarmId(null);
-             localStorage.removeItem('activeFarmId');
-           }
+          if (visibleFarms.length > 0) {
+            setActiveFarmId(visibleFarms[0].id);
+            localStorage.setItem('activeFarmId', visibleFarms[0].id);
+          } else {
+            setActiveFarmId(null);
+            localStorage.removeItem('activeFarmId');
+          }
         } else if (!activeFarmId && visibleFarms.length > 0) {
-           // Default to first visible farm if none selected
-           setActiveFarmId(visibleFarms[0].id);
-           localStorage.setItem('activeFarmId', visibleFarms[0].id);
+          // Default to first visible farm if none selected
+          setActiveFarmId(visibleFarms[0].id);
+          localStorage.setItem('activeFarmId', visibleFarms[0].id);
         }
-        
+
         loaded('farms');
       } catch (e) {
         console.error("Failed to fetch farms", e);
         setError(e as Error);
       }
     };
-    
+
     // Only fetch if we have processed user access (or determined no user)
     if (currentUserId !== undefined) {
-        initFarms();
+      initFarms();
     }
-  }, [permissions.isAdmin, permissions.accessibleFarmIds.join(',')]); 
+  }, [permissions.isAdmin, permissions.accessibleFarmIds.join(',')]);
   // Re-run when permission structure changes
 
   // Handler to switch farms
@@ -221,12 +222,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setActiveFarmId(id);
     if (id) localStorage.setItem('activeFarmId', id);
     else localStorage.removeItem('activeFarmId');
-    
+
     setLoadingState(prev => ({
-        ...prev,
-        employees: true, groups: true, travels: true, lands: true,
-        plates: true, destinations: true, drivers: true, debts: true,
-        expenses: true, loans: true, computations: true
+      ...prev,
+      employees: true, groups: true, travels: true, lands: true,
+      plates: true, destinations: true, drivers: true, debts: true,
+      expenses: true, loans: true, computations: true
     }));
   };
 
@@ -242,12 +243,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const handleRemoveFarm = async (id: string) => {
     if (!permissions.isAdmin) {
-       throw new Error("Permission denied");
+      throw new Error("Permission denied");
     }
     await deleteFarm(id);
     const updatedFarms = farms.filter(f => f.id !== id);
     setFarms(updatedFarms);
-    
+
     if (activeFarmId === id) {
       if (updatedFarms.length > 0) {
         handleSetActiveFarm(updatedFarms[0].id);
@@ -262,17 +263,17 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const getPath = (col: string) => activeFarmId ? `farms/${activeFarmId}/${col}` : col;
 
     return {
-        employees: new FirestoreService<Employee>(getPath('employees')),
-        groups: new FirestoreService<Group>(getPath('groups')),
-        travels: new FirestoreService<Travel>(getPath('travels')),
-        lands: new FirestoreService<Land>(getPath('lands')),
-        plates: new FirestoreService<Plate>(getPath('plates')),
-        destinations: new FirestoreService<Destination>(getPath('destinations')),
-        drivers: new FirestoreService<Driver>(getPath('drivers')),
-        debts: new FirestoreService<Debt>(getPath('debts')),
-        expenses: new FirestoreService<OtherExpense>(getPath('expenses')),
-        loans: new FirestoreService<Loan>(getPath('loans')),
-        computations: new FirestoreService<CalculatorComputation>(getPath('computations')),
+      employees: new FirestoreService<Employee>(getPath('employees')),
+      groups: new FirestoreService<Group>(getPath('groups')),
+      travels: new FirestoreService<Travel>(getPath('travels')),
+      lands: new FirestoreService<Land>(getPath('lands')),
+      plates: new FirestoreService<Plate>(getPath('plates')),
+      destinations: new FirestoreService<Destination>(getPath('destinations')),
+      drivers: new FirestoreService<Driver>(getPath('drivers')),
+      debts: new FirestoreService<Debt>(getPath('debts')),
+      expenses: new FirestoreService<OtherExpense>(getPath('expenses')),
+      loans: new FirestoreService<Loan>(getPath('loans')),
+      computations: new FirestoreService<CalculatorComputation>(getPath('computations')),
     };
   }, [activeFarmId]);
 
@@ -280,32 +281,79 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     // Only subscribe if we have access
     if (!permissions.canView) {
-        // Clear data if permission revoked while viewing
-        setEmployees([]); setGroups([]); setTravels([]); setLands([]); setPlates([]);
-        setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
-        return;
+      // Clear data if permission revoked while viewing
+      setEmployees([]); setGroups([]); setTravels([]); setLands([]); setPlates([]);
+      setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
+
+      setLoadingState(prev => ({
+        ...prev,
+        employees: false, groups: false, travels: false, lands: false,
+        plates: false, destinations: false, drivers: false, debts: false,
+        expenses: false, loans: false, computations: false
+      }));
+      return;
     }
 
-    const unsubEmp = services.employees.subscribe(data => { setEmployees(data); loaded('employees'); }, setError, [orderBy('name')]);
-    const unsubGrp = services.groups.subscribe(data => { setGroups(data); loaded('groups'); }, setError, [orderBy('created_at', 'desc')]);
-    const unsubTrv = services.travels.subscribe(data => { setTravels(data); loaded('travels'); }, setError); 
-    const unsubLnd = services.lands.subscribe(data => { setLands(data); loaded('lands'); }, setError, [orderBy('name')]);
-    const unsubPlt = services.plates.subscribe(data => { setPlates(data); loaded('plates'); }, setError, [orderBy('name')]);
-    const unsubDst = services.destinations.subscribe(data => { setDestinations(data); loaded('destinations'); }, setError, [orderBy('name')]);
-    const unsubDrv = services.drivers.subscribe(data => { setDrivers(data); loaded('drivers'); }, setError);
-    const unsubDbt = services.debts.subscribe(data => { setDebts(data); loaded('debts'); }, setError);
-    const unsubExp = services.expenses.subscribe(data => { setExpenses(data); loaded('expenses'); }, setError, [orderBy('date', 'desc')]);
-    const unsubComp = services.computations.subscribe(data => { setComputations(data); loaded('computations'); }, setError, [orderBy('createdAt', 'desc')]);
-    
-    const unsubLn = services.loans.subscribe(data => { 
-      const sortedLoans = data.sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-        return dateB - dateA;
-      });
-      setLoans(sortedLoans); 
-      loaded('loans'); 
-    }, setError);
+    const unsubEmp = services.employees.subscribe(
+      data => { setEmployees(data); loaded('employees'); },
+      (err) => { setError(err); loaded('employees'); },
+      [orderBy('name')]
+    );
+    const unsubGrp = services.groups.subscribe(
+      data => { setGroups(data); loaded('groups'); },
+      (err) => { setError(err); loaded('groups'); },
+      [orderBy('created_at', 'desc')]
+    );
+    const unsubTrv = services.travels.subscribe(
+      data => { setTravels(data); loaded('travels'); },
+      (err) => { setError(err); loaded('travels'); }
+    );
+    const unsubLnd = services.lands.subscribe(
+      data => { setLands(data); loaded('lands'); },
+      (err) => { setError(err); loaded('lands'); },
+      [orderBy('name')]
+    );
+    const unsubPlt = services.plates.subscribe(
+      data => { setPlates(data); loaded('plates'); },
+      (err) => { setError(err); loaded('plates'); },
+      [orderBy('name')]
+    );
+    const unsubDst = services.destinations.subscribe(
+      data => { setDestinations(data); loaded('destinations'); },
+      (err) => { setError(err); loaded('destinations'); },
+      [orderBy('name')]
+    );
+    const unsubDrv = services.drivers.subscribe(
+      data => { setDrivers(data); loaded('drivers'); },
+      (err) => { setError(err); loaded('drivers'); }
+    );
+    const unsubDbt = services.debts.subscribe(
+      data => { setDebts(data); loaded('debts'); },
+      (err) => { setError(err); loaded('debts'); }
+    );
+    const unsubExp = services.expenses.subscribe(
+      data => { setExpenses(data); loaded('expenses'); },
+      (err) => { setError(err); loaded('expenses'); },
+      [orderBy('date', 'desc')]
+    );
+    const unsubComp = services.computations.subscribe(
+      data => { setComputations(data); loaded('computations'); },
+      (err) => { setError(err); loaded('computations'); },
+      [orderBy('createdAt', 'desc')]
+    );
+
+    const unsubLn = services.loans.subscribe(
+      data => {
+        const sortedLoans = data.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA;
+        });
+        setLoans(sortedLoans);
+        loaded('loans');
+      },
+      (err) => { setError(err); loaded('loans'); }
+    );
 
     return () => {
       unsubEmp(); unsubGrp(); unsubTrv(); unsubLnd();
