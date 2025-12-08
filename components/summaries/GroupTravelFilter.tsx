@@ -236,14 +236,32 @@ export const GroupTravelFilter: React.FC<GroupTravelFilterProps> = ({
                     <div className="p-2 border-b border-sage-100 flex flex-col gap-2 bg-sage-50 flex-shrink-0">
                         <div className="flex justify-between items-center">
                             <span className="text-xs font-bold text-sage-600 uppercase">Select Travels</span>
-                            {!isAllSelected && (
+                            <div className="flex gap-2">
                                 <button
-                                    onClick={handleClear}
+                                    onClick={() => {
+                                        // Find newest group (first in filteredData/groupedData because it's already sorted by newest)
+                                        // But careful, filteredData respects search. We probably want the ABSOLUTE newest regardless of search?
+                                        // The requirement implies selecting the newest group.
+                                        // Let's use groupedData which contains ALL groups sorted.
+                                        if (groupedData.length > 0) {
+                                            const newestGroup = groupedData[0];
+                                            const newIds = newestGroup.travels.map(t => t.id);
+                                            onChange(newIds);
+                                        }
+                                    }}
                                     className="text-[10px] text-sage-600 hover:text-sage-800 font-medium px-2 py-1 bg-sage-200 rounded hover:bg-sage-300 transition-colors"
                                 >
-                                    Reset to All
+                                    Select Newest
                                 </button>
-                            )}
+                                {!isAllSelected && (
+                                    <button
+                                        onClick={handleClear}
+                                        className="text-[10px] text-sage-600 hover:text-sage-800 font-medium px-2 py-1 bg-sage-200 rounded hover:bg-sage-300 transition-colors"
+                                    >
+                                        Reset to All
+                                    </button>
+                                )}
+                            </div>
                         </div>
                         <input
                             type="text"
