@@ -46,12 +46,22 @@ export const GroupTravelFilter: React.FC<GroupTravelFilterProps> = ({
             map[gid].push(t);
         });
 
-        // Sort groups: Active groups first (by name), then others
+        // Sort groups: Newest Created At first, then Ungrouped last
         const groupIds = Object.keys(map);
         const sortedGroupIds = groupIds.sort((a, b) => {
-            const nameA = groups.find(g => g.id === a)?.name || (a === 'ungrouped' ? 'Ungrouped' : 'Unknown Group');
-            const nameB = groups.find(g => g.id === b)?.name || (b === 'ungrouped' ? 'Ungrouped' : 'Unknown Group');
-            return nameA.localeCompare(nameB);
+            if (a === 'ungrouped') return 1;
+            if (b === 'ungrouped') return -1;
+
+            const groupA = groups.find(g => g.id === a);
+            const groupB = groups.find(g => g.id === b);
+
+            if (!groupA) return 1;
+            if (!groupB) return -1;
+
+            const dateA = new Date(groupA.created_at).getTime();
+            const dateB = new Date(groupB.created_at).getTime();
+
+            return (isNaN(dateB) ? 0 : dateB) - (isNaN(dateA) ? 0 : dateA);
         });
 
         return sortedGroupIds.map(gid => ({
