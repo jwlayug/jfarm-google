@@ -175,18 +175,20 @@ const CalendarPage: React.FC = () => {
             .rbc-event {
                 background-color: #ffffff;
                 border: 1px solid #e5e7eb; /* Softer border */
-                border-left: none; /* Removed heavy left border */
-                border-radius: 8px; /* Rounder */
+                border-left: 2px solid #588157; /* Accent left border for visibility */
+                border-radius: 4px; /* Tighter radius */
                 color: #344e41;
-                padding: 6px 10px; /* More breathing room */
-                font-size: 0.75rem;
-                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-                margin: 4px 6px !important; /* Force spacing */
+                padding: 1px 4px; /* Significantly reduced padding */
+                font-size: 0.7rem; /* Smaller font */
+                line-height: 1.2;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+                margin: 1px 2px !important; /* Minimal margin */
                 transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                overflow: hidden;
             }
             .rbc-event:hover {
-                transform: translateY(-2px);
-                box-shadow: 0 10px 15px -3px rgba(88, 129, 87, 0.15);
+                transform: translateY(-1px);
+                box-shadow: 0 4px 6px -1px rgba(88, 129, 87, 0.15);
                 border-color: #a3b18a;
                 z-index: 50;
             }
@@ -223,11 +225,13 @@ const CalendarPage: React.FC = () => {
                         event: ({ event }) => {
                             const calendarEvent = event as CalendarEvent;
                             return (
-                                <div className="flex items-center gap-1.5 overflow-hidden">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-sage-500 shrink-0" />
-                                    <span className="font-bold text-sage-800 truncate">{calendarEvent.landName}</span>
-                                    <span className="text-sage-400 text-[10px] shrink-0">→</span>
-                                    <span className="text-sage-600 truncate">{calendarEvent.destName}</span>
+                                <div className="flex items-center gap-1 overflow-hidden w-full">
+                                    <div className="w-1 h-1 rounded-full bg-sage-500 shrink-0" />
+                                    <div className="flex items-center truncate text-[10px] leading-tight">
+                                        <span className="font-bold text-sage-800 mr-0.5">{calendarEvent.landName}</span>
+                                        <span className="text-sage-400 mx-0.5">→</span>
+                                        <span className="text-sage-600">{calendarEvent.destName}</span>
+                                    </div>
                                 </div>
                             );
                         }
