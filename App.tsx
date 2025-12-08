@@ -24,6 +24,7 @@ import Summaries from './pages/Summaries';
 import Settings from './pages/Settings';
 import Calculator from './pages/Calculator';
 import Combine from './pages/Combine';
+import CalendarPage from './pages/Calendar';
 
 // Inner App Component to use Context
 const MainApp = () => {
@@ -98,6 +99,7 @@ const MainApp = () => {
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
 
             <Route path="/summaries" element={<Summaries />} />
+            <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/settings" element={<Settings />} />
 
             {/* Admin Only Combine Route? Or General? Let's make it admin for now as it uses raw data dumps */}

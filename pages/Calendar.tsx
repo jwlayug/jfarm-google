@@ -1,0 +1,240 @@
+import React, { useMemo, useState, useCallback } from 'react';
+import { Calendar as BigCalendar, dateFnsLocalizer, Event, View } from 'react-big-calendar';
+import { format, parse, startOfWeek, getDay } from 'date-fns';
+import { enUS } from 'date-fns/locale';
+import 'react-big-calendar/lib/css/react-big-calendar.css';
+import { useFarmData } from '../context/FarmContext';
+import { Travel } from '../types';
+import CalendarEventModal from '../components/modals/CalendarEventModal';
+import CustomToolbar from '../components/CustomToolbar';
+
+const locales = {
+    'en-US': enUS,
+};
+
+const localizer = dateFnsLocalizer({
+    format,
+    parse,
+    startOfWeek,
+    getDay,
+    locales,
+});
+
+interface CalendarEvent extends Event {
+    resource: Travel;
+    landName: string;
+    driverName: string;
+    plateName: string;
+    destName: string;
+}
+
+const CalendarPage: React.FC = () => {
+    const { travels, lands, employees, destinations, plates } = useFarmData();
+    const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
+    // Controlled State for Navigation
+    const [date, setDate] = useState(new Date());
+    const [view, setView] = useState<View>('month');
+
+    const onNavigate = useCallback((newDate: Date) => setDate(newDate), [setDate]);
+    const onView = useCallback((newView: View) => setView(newView), [setView]);
+
+    const events = useMemo(() => {
+        return travels.map((travel) => {
+            let start = new Date();
+            let end = new Date();
+
+            if (travel.date) {
+                start = new Date(`${travel.date}T00:00:00`);
+                end = new Date(`${travel.date}T23:59:59`);
+            }
+
+            const landName = lands.find(l => l.id === travel.land)?.name || 'Unknown Land';
+
+            // Resolve Driver Name (Driver is Employee ID)
+            const driverName = employees.find(e => e.id === travel.driver)?.name || 'Unknown Driver';
+
+            // Resolve Plate Name (travel.plateNumber might be ID or Name)
+            const matchedPlate = plates.find(p => p.id === travel.plateNumber);
+            const plateName = matchedPlate ? matchedPlate.name : (travel.plateNumber || 'N/A');
+
+            const destName = destinations.find(d => d.id === travel.destination)?.name || 'Unknown Dest';
+
+            return {
+                title: `${landName} -> ${destName}`,
+                start,
+                end,
+                allDay: true,
+                resource: travel,
+                landName,
+                driverName,
+                plateName,
+                destName
+            };
+        });
+    }, [travels, lands, employees, destinations, plates]);
+
+    const handleSelectEvent = (event: CalendarEvent) => {
+        setSelectedEvent(event);
+        setIsModalOpen(true);
+    };
+
+    return (
+        <div className="h-full flex flex-col space-y-4 p-2">
+            <div className="flex-1 bg-white p-6 rounded-3xl shadow-xl shadow-sage-50/50 border border-white ring-1 ring-sage-100 overflow-hidden relative">
+                <style>{`
+            /* Modern Font Reset */
+            .rbc-calendar {
+                font-family: inherit;
+            }
+            
+            /* Remove default toolbar margin as we handle it */
+            .rbc-toolbar {
+                margin-bottom: 0; 
+            }
+
+            /* Month View Container */
+            .rbc-month-view {
+                border: none; /* Remove outer border for cleaner look */
+                border-top: 1px solid #dad7cd;
+            }
+
+            /* Headers (Mon, Tue...) */
+            .rbc-header {
+                padding: 20px 0 12px;
+                font-weight: 800;
+                color: #588157; /* Darker Sage for text */
+                border-bottom: 2px solid #dad7cd !important;
+                text-transform: uppercase;
+                font-size: 0.7rem;
+                letter-spacing: 0.1em;
+                text-align: center;
+            }
+            .rbc-header + .rbc-header {
+                border-left: none !important;
+            }
+
+            /* Grid Cells */
+            .rbc-day-bg {
+                border-left: 1px dashed #dad7cd !important; /* Sage grid */
+            }
+            .rbc-month-row {
+                 border-top: 1px dashed #dad7cd; /* Sage grid */
+            }
+            .rbc-month-row + .rbc-month-row {
+                 border-top: 1px dashed #dad7cd !important;
+            }
+
+            /* Today Cell */
+            .rbc-today {
+                background-color: transparent !important;
+                position: relative;
+            }
+
+            /* Date Number */
+            .rbc-date-cell {
+                padding: 8px;
+                font-weight: 600;
+                color: #9ca3af;
+                font-size: 0.8rem;
+            }
+            .rbc-now .rbc-date-cell {
+                 color: #588157; /* Highlight today's number */
+                 font-weight: 900;
+                 background: #f0fdf4;
+                 border-radius: 50%;
+                 width: 24px;
+                 height: 24px;
+                 display: flex;
+                 align-items: center;
+                 justify-content: center;
+                 margin: 4px;
+            }
+
+            /* Off Range (Next/Prev Month dates) */
+            .rbc-off-range-bg {
+                background: #fdfdfd; 
+            }
+            .rbc-off-range .rbc-date-cell {
+                color: #e5e7eb;
+            }
+
+            /* Events */
+            .rbc-event {
+                background-color: #ffffff;
+                border: 1px solid #e5e7eb; /* Softer border */
+                border-left: none; /* Removed heavy left border */
+                border-radius: 8px; /* Rounder */
+                color: #344e41;
+                padding: 6px 10px; /* More breathing room */
+                font-size: 0.75rem;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+                margin: 4px 6px !important; /* Force spacing */
+                transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .rbc-event:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 15px -3px rgba(88, 129, 87, 0.15);
+                border-color: #a3b18a;
+                z-index: 50;
+            }
+            .rbc-event.rbc-selected {
+                background-color: #f0fdf4;
+                border-color: #588157;
+            }
+            
+            /* Remove blue focus outlines */
+            .rbc-event:focus {
+                outline: none;
+            }
+         `}</style>
+
+                <BigCalendar
+                    localizer={localizer}
+                    events={events}
+                    startAccessor="start"
+                    endAccessor="end"
+                    style={{ height: '100%', minHeight: '650px' }}
+                    views={['month']}
+                    defaultView='month'
+
+                    // Controlled props
+                    view={view}
+                    onView={onView}
+                    date={date}
+                    onNavigate={onNavigate}
+
+                    onSelectEvent={handleSelectEvent}
+                    popup
+                    components={{
+                        toolbar: CustomToolbar,
+                        event: ({ event }) => {
+                            const calendarEvent = event as CalendarEvent;
+                            return (
+                                <div className="flex items-center gap-1.5 overflow-hidden">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-sage-500 shrink-0" />
+                                    <span className="font-bold text-sage-800 truncate">{calendarEvent.landName}</span>
+                                    <span className="text-sage-400 text-[10px] shrink-0">→</span>
+                                    <span className="text-sage-600 truncate">{calendarEvent.destName}</span>
+                                </div>
+                            );
+                        }
+                    }}
+                />
+            </div>
+
+            <CalendarEventModal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                travel={selectedEvent?.resource || null}
+                landName={selectedEvent?.landName}
+                driverName={selectedEvent?.driverName}
+                plateName={selectedEvent?.plateName}
+                destinationName={selectedEvent?.destName}
+            />
+        </div>
+    );
+};
+
+export default CalendarPage;
