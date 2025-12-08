@@ -128,8 +128,19 @@ const CalendarPage: React.FC = () => {
 
             /* Today Cell */
             .rbc-today {
-                background-color: transparent !important;
+                background-color: #f7fee7 !important; /* Sage-50 */
                 position: relative;
+            }
+            /* Add a marker strip to the left or top */
+            .rbc-today::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background-color: #588157; /* Sage-600 */
+                border-radius: 2px 2px 0 0;
             }
 
             /* Date Number */
