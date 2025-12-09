@@ -80,7 +80,7 @@ export const TargetCard: React.FC<{ totalTons: number }> = ({ totalTons }) => (
       <div className="relative z-10">
          <h3 className="font-semibold text-lg mb-2">Total Tonnage</h3>
          <p className="text-sage-100 text-sm mb-6 leading-relaxed">Total weight transported across all registered travels so far.</p>
-         <div className="text-4xl font-bold">{totalTons.toLocaleString()} tons</div>
+         <div className="text-4xl font-bold">{totalTons.toFixed(2).toLocaleString()} tons</div>
       </div>
    </div>
 );
