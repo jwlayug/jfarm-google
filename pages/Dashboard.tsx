@@ -42,8 +42,8 @@ const Dashboard: React.FC = () => {
   );
 
   const revenueChartData = useMemo(() =>
-    AnalyticsEngine.getDailyRevenueData(travels, groups, drivers),
-    [travels, groups, drivers]
+    AnalyticsEngine.getDailyRevenueData(travels, groups, drivers, employees),
+    [travels, groups, drivers, employees]
   );
 
   const tonnageChartData = useMemo(() =>
@@ -145,8 +145,8 @@ const Dashboard: React.FC = () => {
         <button
           onClick={() => setActiveTab('overview')}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'overview'
-              ? 'bg-sage-100 text-sage-800 shadow-sm'
-              : 'text-sage-500 hover:text-sage-700 hover:bg-sage-50'
+            ? 'bg-sage-100 text-sage-800 shadow-sm'
+            : 'text-sage-500 hover:text-sage-700 hover:bg-sage-50'
             }`}
         >
           <LayoutDashboard size={18} />
@@ -155,8 +155,8 @@ const Dashboard: React.FC = () => {
         <button
           onClick={() => setActiveTab('calendar')}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'calendar'
-              ? 'bg-sage-100 text-sage-800 shadow-sm'
-              : 'text-sage-500 hover:text-sage-700 hover:bg-sage-50'
+            ? 'bg-sage-100 text-sage-800 shadow-sm'
+            : 'text-sage-500 hover:text-sage-700 hover:bg-sage-50'
             }`}
         >
           <CalendarIcon size={18} />

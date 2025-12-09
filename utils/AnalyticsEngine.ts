@@ -73,8 +73,8 @@ export class AnalyticsEngine {
     };
   }
 
-  static getDailyRevenueData(travels: Travel[], groups: Group[], drivers: Driver[]) {
-    const dailyMap: Record<string, { income: number, expense: number, dateVal: number }> = {};
+  static getDailyRevenueData(travels: Travel[], groups: Group[], drivers: Driver[], employees: Employee[]) {
+    const dailyMap: Record<string, { income: number, expense: number, dateVal: number, drivers: Set<string> }> = {};
 
     travels.forEach(t => {
       let dateVal = 0;
@@ -94,13 +94,19 @@ export class AnalyticsEngine {
       const dateKey = new Date(dateVal).toISOString().split('T')[0];
 
       if (!dailyMap[dateKey]) {
-        dailyMap[dateKey] = { income: 0, expense: 0, dateVal };
+        dailyMap[dateKey] = { income: 0, expense: 0, dateVal, drivers: new Set() };
       }
 
       const { totalIncome, totalExpenses } = this.calculateTravelFinancials(t, groups, drivers);
 
       dailyMap[dateKey].income += totalIncome;
       dailyMap[dateKey].expense += totalExpenses;
+
+      // Resolve Driver Name
+      const driverName = employees.find(e => e.id === t.driver)?.name;
+      if (driverName) {
+        dailyMap[dateKey].drivers.add(driverName);
+      }
     });
 
     // Convert map to array and sort by date ascending
@@ -111,7 +117,8 @@ export class AnalyticsEngine {
         name: new Date(item.dateVal).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         income: item.income,
         expense: item.expense,
-        profit: item.income - item.expense
+        profit: item.income - item.expense,
+        driverNames: Array.from(item.drivers).join(', ')
       }));
   }
 
