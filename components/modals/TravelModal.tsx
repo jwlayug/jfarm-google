@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Save, Loader2, Map, Disc, Navigation, Plus, Trash2, User, Calendar } from 'lucide-react';
 import { Travel, Employee, Land, Plate, Destination, Group } from '../../types';
+import { getLocalDateISOString } from '../../utils/dateUtils';
 
 interface TravelModalProps {
   isOpen: boolean;
@@ -31,7 +32,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
 
   // Form Fields
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getLocalDateISOString());
   const [ticket, setTicket] = useState('');
   const [landId, setLandId] = useState('');
   const [plateId, setPlateId] = useState('');
@@ -53,7 +54,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   useEffect(() => {
     if (isOpen && group) {
       if (initialData) {
-        setDate(initialData.date || new Date().toISOString().split('T')[0]);
+        setDate(initialData.date || getLocalDateISOString());
         setTicket(initialData.ticket || '');
         setLandId(initialData.land);
         setPlateId(initialData.plateNumber);
@@ -80,7 +81,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setExpenses(initialData.expenses?.map(e => ({ name: e.name, amount: e.amount })) || []);
       } else {
         // New Travel
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(getLocalDateISOString());
         setTicket('');
         setLandId('');
         setPlateId('');
