@@ -14,6 +14,9 @@ interface TravelModalProps {
   destinations: Destination[];
 }
 
+
+const EXPENSE_OPTIONS = ['Edi', 'Jeep', 'Meryenda', 'Gas', 'Others'];
+
 const TravelModal: React.FC<TravelModalProps> = ({
   isOpen,
   onClose,
@@ -26,7 +29,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   destinations
 }) => {
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // Form Fields
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [ticket, setTicket] = useState('');
@@ -45,7 +48,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
 
   // Expenses
-  const [expenses, setExpenses] = useState<{name: string, amount: number}[]>([]);
+  const [expenses, setExpenses] = useState<{ name: string, amount: number }[]>([]);
 
   useEffect(() => {
     if (isOpen && group) {
@@ -62,7 +65,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setSugarcanePrice(initialData.sugarcane_price || 0);
         setMolasses(initialData.molasses || 0);
         setMolassesPrice(initialData.molasses_price || 0);
-        
+
         // Map array to object
         const attMap: Record<string, boolean> = {};
         initialData.attendance.forEach(a => {
@@ -70,7 +73,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         });
         // Ensure all current group members are in the map (default false if new member)
         group.employees.forEach(empId => {
-            if (attMap[empId] === undefined) attMap[empId] = false;
+          if (attMap[empId] === undefined) attMap[empId] = false;
         });
         setAttendance(attMap);
 
@@ -89,14 +92,14 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setSugarcanePrice(0);
         setMolasses(0);
         setMolassesPrice(0);
-        
+
         // Default all group members to Present (true)
         const attMap: Record<string, boolean> = {};
         group.employees.forEach(empId => {
           attMap[empId] = true;
         });
         setAttendance(attMap);
-        
+
         setExpenses([]);
       }
     }
@@ -122,7 +125,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
     setExpenses(expenses.filter((_, i) => i !== index));
   };
 
-   const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString("en-US", {
       year: "numeric",
       month: "long",
@@ -199,25 +202,25 @@ const TravelModal: React.FC<TravelModalProps> = ({
         {/* Form Content */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-hidden flex flex-col">
           <div className="flex-1 overflow-y-auto p-6 space-y-8">
-            
+
             {/* 1. Logistics Section */}
             <section>
               <h3 className="text-sage-800 font-bold border-b border-sage-200 pb-2 mb-4 flex items-center gap-2">
                 <Map size={18} /> Logistics
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                 <div>
+                <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Travel Date *</label>
                   <div className="relative">
-                     <input 
-                        type="date" value={date} onChange={e => setDate(e.target.value)} required
-                        className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
-                     />
+                    <input
+                      type="date" value={date} onChange={e => setDate(e.target.value)} required
+                      className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
+                    />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Land Source *</label>
-                  <select 
+                  <select
                     value={landId} onChange={e => setLandId(e.target.value)} required
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   >
@@ -227,7 +230,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Truck Plate *</label>
-                  <select 
+                  <select
                     value={plateId} onChange={e => setPlateId(e.target.value)} required
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   >
@@ -237,7 +240,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Destination *</label>
-                  <select 
+                  <select
                     value={destinationId} onChange={e => setDestinationId(e.target.value)} required
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   >
@@ -254,9 +257,9 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 <Disc size={18} /> Details & Metrics
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                 <div>
+                <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Ticket #</label>
-                  <input 
+                  <input
                     type="text" value={ticket} onChange={e => setTicket(e.target.value)}
                     placeholder="e.g. T-105"
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
@@ -264,7 +267,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Driver *</label>
-                  <select 
+                  <select
                     value={driverId} onChange={e => setDriverId(e.target.value)} required
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   >
@@ -274,14 +277,14 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Driver Tip (₱)</label>
-                  <input 
+                  <input
                     type="number" value={driverTip} onChange={e => setDriverTip(parseFloat(e.target.value) || 0)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Tons (Weight)</label>
-                  <input 
+                  <input
                     type="number" step="0.01" value={tons} onChange={e => setTons(parseFloat(e.target.value) || 0)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
@@ -290,28 +293,28 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 {/* Additional Fields */}
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Bags</label>
-                  <input 
+                  <input
                     type="number" step="1" value={bags} onChange={e => setBags(parseFloat(e.target.value) || 0)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Sugarcane Price (₱)</label>
-                  <input 
+                  <input
                     type="number" step="0.01" value={sugarcanePrice} onChange={e => setSugarcanePrice(parseFloat(e.target.value) || 0)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Molasses (kg/tons)</label>
-                  <input 
+                  <input
                     type="number" step="0.01" value={molasses} onChange={e => setMolasses(parseFloat(e.target.value) || 0)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Molasses Price (₱)</label>
-                  <input 
+                  <input
                     type="number" step="0.01" value={molassesPrice} onChange={e => setMolassesPrice(parseFloat(e.target.value) || 0)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
@@ -329,9 +332,9 @@ const TravelModal: React.FC<TravelModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                     {groupMemberObjects.map(emp => (
                       <label key={emp.id} className="flex items-center gap-3 p-3 bg-white rounded border border-sage-200 cursor-pointer hover:border-sage-400 transition-colors">
-                        <input 
-                          type="checkbox" 
-                          checked={!!attendance[emp.id]} 
+                        <input
+                          type="checkbox"
+                          checked={!!attendance[emp.id]}
                           onChange={() => handleAttendanceChange(emp.id)}
                           className="w-4 h-4 text-sage-600 rounded focus:ring-sage-500"
                         />
@@ -352,18 +355,22 @@ const TravelModal: React.FC<TravelModalProps> = ({
               <h3 className="text-sage-800 font-bold border-b border-sage-200 pb-2 mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2"><Navigation size={18} /> Trip Expenses</div>
                 <button type="button" onClick={addExpense} className="text-xs bg-sage-100 text-sage-700 px-2 py-1 rounded hover:bg-sage-200 flex items-center gap-1">
-                   <Plus size={12} /> Add Expense
+                  <Plus size={12} /> Add Expense
                 </button>
               </h3>
               <div className="space-y-2">
                 {expenses.map((exp, idx) => (
                   <div key={idx} className="flex gap-2 items-center">
-                    <input 
-                      type="text" placeholder="Expense Name (e.g. Food, Toll)"
+                    <select
                       value={exp.name} onChange={e => updateExpense(idx, 'name', e.target.value)}
-                      className="flex-1 px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800"
-                    />
-                    <input 
+                      className="flex-1 px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
+                    >
+                      <option value="" disabled>Select Expense</option>
+                      {EXPENSE_OPTIONS.map(opt => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                    <input
                       type="number" placeholder="Amount"
                       value={exp.amount} onChange={e => updateExpense(idx, 'amount', parseFloat(e.target.value) || 0)}
                       className="w-24 px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800"
