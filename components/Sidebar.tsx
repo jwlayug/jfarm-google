@@ -62,7 +62,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     { label: 'Lands', icon: Map, path: '/lands' },
     { label: 'Plates', icon: Hash, path: '/plates' },
     { label: 'Destinations', icon: Navigation, path: '/destinations' },
-    { label: 'Calendar', icon: Calendar, path: '/calendar' },
+
     { label: 'Summaries', icon: FileText, path: '/summaries' },
     // Admin Only
     ...(permissions.canEdit ? [
