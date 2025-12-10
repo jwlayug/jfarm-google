@@ -45,7 +45,8 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
         sugarcane_price: 0,
         molasses: 0,
         molasses_price: 0,
-        ticket: ''
+        ticket: '',
+        tons: 0
     });
 
     // Use live data from context if available, fallback to prop
@@ -61,7 +62,8 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                 sugarcane_price: latestTravel.sugarcane_price || 0,
                 molasses: latestTravel.molasses || 0,
                 molasses_price: latestTravel.molasses_price || 0,
-                ticket: latestTravel.ticket || ''
+                ticket: latestTravel.ticket || '',
+                tons: latestTravel.tons || 0
             });
         }
     }, [latestTravel, isOpen, isEditing]);
@@ -81,7 +83,8 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                 sugarcane_price: Number(formData.sugarcane_price),
                 molasses: Number(formData.molasses),
                 molasses_price: Number(formData.molasses_price),
-                ticket: formData.ticket
+                ticket: formData.ticket,
+                tons: Number(formData.tons)
             });
             setIsEditing(false);
         } catch (error) {
@@ -241,12 +244,22 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                     colorClass="bg-amber-50 text-amber-600"
                                 />
                             )}
-                            <StatCard
-                                icon={Weight}
-                                label="Net Weight"
-                                value={latestTravel.tons ? `${latestTravel.tons} tons` : '0'}
-                                colorClass="bg-emerald-50 text-emerald-600"
-                            />
+                            {isEditing ? (
+                                <EditInput
+                                    icon={Weight}
+                                    label="Net Weight"
+                                    value={formData.tons}
+                                    onChange={(v) => setFormData(p => ({ ...p, tons: v }))}
+                                    colorClass="bg-emerald-50 text-emerald-600"
+                                />
+                            ) : (
+                                <StatCard
+                                    icon={Weight}
+                                    label="Net Weight"
+                                    value={latestTravel.tons ? `${latestTravel.tons} tons` : '0'}
+                                    colorClass="bg-emerald-50 text-emerald-600"
+                                />
+                            )}
                         </div>
                     </div>
 
