@@ -34,16 +34,66 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
     destinationName = 'Unknown Destination',
     plateName = 'Unknown Plate'
 }) => {
-    const { employees } = useFarmData();
+    const { employees, permissions, services, travels } = useFarmData();
     const [activeTab, setActiveTab] = useState<'present' | 'absent'>('present');
 
-    if (!isOpen || !travel) return null;
+    // --- Edit Mode State ---
+    const [isEditing, setIsEditing] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const [formData, setFormData] = useState({
+        bags: 0,
+        sugarcane_price: 0,
+        molasses: 0,
+        molasses_price: 0,
+        ticket: ''
+    });
 
-    const presentEmployees = travel.attendance?.filter(a => a.present) || [];
-    const absentEmployees = travel.attendance?.filter(a => !a.present) || [];
+    // Use live data from context if available, fallback to prop
+    const latestTravel = React.useMemo(() => {
+        return travels.find(t => t.id === travel?.id) || travel;
+    }, [travels, travel]);
+
+    // Reset state when modal opens/changes travel
+    React.useEffect(() => {
+        if (latestTravel && !isEditing) {
+            setFormData({
+                bags: latestTravel.bags || 0,
+                sugarcane_price: latestTravel.sugarcane_price || 0,
+                molasses: latestTravel.molasses || 0,
+                molasses_price: latestTravel.molasses_price || 0,
+                ticket: latestTravel.ticket || ''
+            });
+        }
+    }, [latestTravel, isOpen, isEditing]);
+
+    if (!isOpen || !latestTravel) return null;
+
+    const presentEmployees = latestTravel.attendance?.filter(a => a.present) || [];
+    const absentEmployees = latestTravel.attendance?.filter(a => !a.present) || [];
+
+    const handleSave = async () => {
+        if (!latestTravel.id) return;
+
+        try {
+            setIsSaving(true);
+            await services.travels.update(latestTravel.id, {
+                bags: Number(formData.bags),
+                sugarcane_price: Number(formData.sugarcane_price),
+                molasses: Number(formData.molasses),
+                molasses_price: Number(formData.molasses_price),
+                ticket: formData.ticket
+            });
+            setIsEditing(false);
+        } catch (error) {
+            console.error("Failed to update travel:", error);
+            alert("Failed to save changes. Please try again.");
+        } finally {
+            setIsSaving(false);
+        }
+    };
 
     const StatCard = ({ icon: Icon, label, value, subValue, colorClass = "text-sage-600 bg-sage-50" }: { icon: any, label: string, value: string | number | undefined, subValue?: string, colorClass?: string }) => (
-        <div className="flex flex-col p-3 rounded-2xl bg-gray-50/80 border border-gray-100 hover:border-sage-200 transition-colors group">
+        <div className="flex flex-col p-3 rounded-2xl bg-gray-50/80 border border-gray-100 hover:border-sage-200 transition-colors group h-full">
             <div className="flex items-center gap-2 mb-2">
                 <div className={`w-6 h-6 rounded-lg ${colorClass} flex items-center justify-center`}>
                     <Icon size={14} strokeWidth={2.5} />
@@ -74,7 +124,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                             </span>
                             <div className="flex items-center gap-1.5 text-gray-400 text-xs font-medium">
                                 <CalendarIcon size={12} />
-                                <span>{travel.date || 'No Date'}</span>
+                                <span>{latestTravel.date || 'No Date'}</span>
                             </div>
                         </div>
                         <h2 className="text-xl font-bold text-gray-900 tracking-tight">
@@ -82,12 +132,40 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                         </h2>
                     </div>
 
-                    <button
-                        onClick={onClose}
-                        className="p-2 rounded-full bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all active:scale-95"
-                    >
-                        <X size={20} />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        {permissions.isAdmin && !isEditing && (
+                            <button
+                                onClick={() => setIsEditing(true)}
+                                className="px-3 py-1.5 rounded-lg bg-sage-50 text-sage-600 text-xs font-bold hover:bg-sage-100 transition-colors"
+                            >
+                                Edit Data
+                            </button>
+                        )}
+                        {isEditing && (
+                            <div className="flex items-center gap-1">
+                                <button
+                                    onClick={() => setIsEditing(false)}
+                                    className="px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold hover:bg-gray-200 transition-colors"
+                                    disabled={isSaving}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleSave}
+                                    disabled={isSaving}
+                                    className="px-3 py-1.5 rounded-lg bg-sage-600 text-white text-xs font-bold hover:bg-sage-700 transition-colors flex items-center gap-1"
+                                >
+                                    {isSaving ? 'Saving...' : 'Save'}
+                                </button>
+                            </div>
+                        )}
+                        <button
+                            onClick={onClose}
+                            className="p-2 rounded-full bg-gray-50 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-all active:scale-95"
+                        >
+                            <X size={20} />
+                        </button>
+                    </div>
                 </div>
 
                 {/* Scrollable Content */}
@@ -147,16 +225,26 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                 value={plateName}
                                 colorClass="bg-indigo-50 text-indigo-600"
                             />
-                            <StatCard
-                                icon={Ticket}
-                                label="Ticket"
-                                value={travel.ticket}
-                                colorClass="bg-amber-50 text-amber-600"
-                            />
+                            {isEditing ? (
+                                <EditTextInput
+                                    icon={Ticket}
+                                    label="Ticket"
+                                    value={formData.ticket}
+                                    onChange={(v) => setFormData(p => ({ ...p, ticket: v }))}
+                                    colorClass="bg-amber-50 text-amber-600"
+                                />
+                            ) : (
+                                <StatCard
+                                    icon={Ticket}
+                                    label="Ticket"
+                                    value={latestTravel.ticket}
+                                    colorClass="bg-amber-50 text-amber-600"
+                                />
+                            )}
                             <StatCard
                                 icon={Weight}
                                 label="Net Weight"
-                                value={travel.tons ? `${travel.tons} tons` : '0'}
+                                value={latestTravel.tons ? `${latestTravel.tons} tons` : '0'}
                                 colorClass="bg-emerald-50 text-emerald-600"
                             />
                         </div>
@@ -165,52 +253,86 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                     {/* Production Data */}
                     <div className="space-y-4">
                         <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2 after:h-px after:flex-1 after:bg-gray-100">
-                            Production Stats
+                            Production Stats {isEditing && <span className="text-sage-600 bg-sage-50 px-2 py-0.5 rounded-full text-[10px] ml-2">Editing</span>}
                         </h3>
-                        {(!travel.bags && !travel.sugarcane_price && !travel.molasses && !travel.molasses_price) ? (
-                            <div className="p-4 rounded-xl border border-dashed border-gray-200 text-center">
-                                <p className="text-xs text-gray-400 font-medium">No additional production data recorded.</p>
+
+                        {isEditing ? (
+                            <div className="grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-bottom-2">
+                                <EditInput
+                                    icon={Package}
+                                    label="Bags"
+                                    value={formData.bags}
+                                    onChange={(v) => setFormData(p => ({ ...p, bags: v }))}
+                                    colorClass="bg-orange-50 text-orange-600"
+                                />
+                                <EditInput
+                                    icon={Coins}
+                                    label="Sugarcane Price"
+                                    value={formData.sugarcane_price}
+                                    onChange={(v) => setFormData(p => ({ ...p, sugarcane_price: v }))}
+                                    colorClass="bg-yellow-50 text-yellow-600"
+                                />
+                                <EditInput
+                                    icon={Droplets}
+                                    label="Molasses (kg)"
+                                    value={formData.molasses}
+                                    onChange={(v) => setFormData(p => ({ ...p, molasses: v }))}
+                                    colorClass="bg-purple-50 text-purple-600"
+                                />
+                                <EditInput
+                                    icon={Coins}
+                                    label="Molasses Price"
+                                    value={formData.molasses_price}
+                                    onChange={(v) => setFormData(p => ({ ...p, molasses_price: v }))}
+                                    colorClass="bg-pink-50 text-pink-600"
+                                />
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 gap-3">
-                                {travel.bags && (
-                                    <StatCard
-                                        icon={Package}
-                                        label="Bags"
-                                        value={travel.bags}
-                                        colorClass="bg-orange-50 text-orange-600"
-                                    />
-                                )}
-                                {travel.sugarcane_price && (
-                                    <StatCard
-                                        icon={Coins}
-                                        label="Sugarcane Price"
-                                        value={travel.sugarcane_price}
-                                        colorClass="bg-yellow-50 text-yellow-600"
-                                    />
-                                )}
-                                {travel.molasses && (
-                                    <StatCard
-                                        icon={Droplets}
-                                        label="Molasses"
-                                        value={`${travel.molasses} kg`}
-                                        colorClass="bg-purple-50 text-purple-600"
-                                    />
-                                )}
-                                {travel.molasses_price && (
-                                    <StatCard
-                                        icon={Coins}
-                                        label="Molasses Price"
-                                        value={travel.molasses_price}
-                                        colorClass="bg-pink-50 text-pink-600"
-                                    />
-                                )}
-                            </div>
+                            (!latestTravel.bags && !latestTravel.sugarcane_price && !latestTravel.molasses && !latestTravel.molasses_price) ? (
+                                <div className="p-4 rounded-xl border border-dashed border-gray-200 text-center">
+                                    <p className="text-xs text-gray-400 font-medium">No additional production data recorded.</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-2 gap-3">
+                                    {latestTravel.bags && (
+                                        <StatCard
+                                            icon={Package}
+                                            label="Bags"
+                                            value={latestTravel.bags}
+                                            colorClass="bg-orange-50 text-orange-600"
+                                        />
+                                    )}
+                                    {latestTravel.sugarcane_price && (
+                                        <StatCard
+                                            icon={Coins}
+                                            label="Sugarcane Price"
+                                            value={latestTravel.sugarcane_price}
+                                            colorClass="bg-yellow-50 text-yellow-600"
+                                        />
+                                    )}
+                                    {latestTravel.molasses && (
+                                        <StatCard
+                                            icon={Droplets}
+                                            label="Molasses"
+                                            value={`${latestTravel.molasses} kg`}
+                                            colorClass="bg-purple-50 text-purple-600"
+                                        />
+                                    )}
+                                    {latestTravel.molasses_price && (
+                                        <StatCard
+                                            icon={Coins}
+                                            label="Molasses Price"
+                                            value={latestTravel.molasses_price}
+                                            colorClass="bg-pink-50 text-pink-600"
+                                        />
+                                    )}
+                                </div>
+                            )
                         )}
                     </div>
 
                     {/* Attendance */}
-                    {travel.attendance && travel.attendance.length > 0 && (
+                    {latestTravel.attendance && latestTravel.attendance.length > 0 && (
                         <div className="space-y-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
@@ -306,5 +428,71 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
         </div>
     );
 };
+
+const EditInput = ({
+    label,
+    value,
+    onChange,
+    icon: Icon,
+    colorClass = "text-sage-600 bg-sage-50"
+}: {
+    label: string,
+    value: number,
+    onChange: (val: number) => void,
+    icon: any,
+    colorClass?: string
+}) => (
+    <div className="flex flex-col p-3 rounded-2xl bg-white border border-sage-200 shadow-sm ring-2 ring-sage-50 transition-all">
+        <div className="flex items-center gap-2 mb-2">
+            <div className={`w-6 h-6 rounded-lg ${colorClass} flex items-center justify-center`}>
+                <Icon size={14} strokeWidth={2.5} />
+            </div>
+            <span className="text-[10px] uppercase tracking-wider font-bold text-sage-600">
+                {label}
+            </span>
+        </div>
+        <input
+            type="number"
+            value={value}
+            onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
+            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+            placeholder="0"
+            step="0.01"
+        />
+    </div>
+);
+
+const EditTextInput = ({
+    label,
+    value,
+    onChange,
+    icon: Icon,
+    colorClass = "text-sage-600 bg-sage-50"
+}: {
+    label: string,
+    value: string,
+    onChange: (val: string) => void,
+    icon: any,
+    colorClass?: string
+}) => (
+    <div className="flex flex-col p-3 rounded-2xl bg-white border border-sage-200 shadow-sm ring-2 ring-sage-50 transition-all">
+        <div className="flex items-center gap-2 mb-2">
+            <div className={`w-6 h-6 rounded-lg ${colorClass} flex items-center justify-center`}>
+                <Icon size={14} strokeWidth={2.5} />
+            </div>
+            <span className="text-[10px] uppercase tracking-wider font-bold text-sage-600">
+                {label}
+            </span>
+        </div>
+        <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+            placeholder="Enter ticket..."
+        />
+    </div>
+);
+
 
 export default CalendarEventModal;
