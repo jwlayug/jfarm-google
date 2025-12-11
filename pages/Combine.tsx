@@ -6,6 +6,7 @@ import html2canvas from 'html2canvas';
 
 // Use the requested template
 import { AttendancePrintTemplate } from '../components/summaries/AttendancePrintTemplate';
+import { AttendancePrintTemplatePortrait } from '../components/summaries/AttendancePrintTemplatePortrait';
 
 interface SnapshotData {
     version: number;
@@ -21,9 +22,11 @@ const Combine: React.FC = () => {
     const [mergedData, setMergedData] = useState<{ travels: Travel[], employees: Employee[], groups: Group[] } | null>(null);
     const [isMerging, setIsMerging] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
+    const [isDownloadingPortrait, setIsDownloadingPortrait] = useState(false);
 
     // Ref for the hidden print container
     const printRef = useRef<HTMLDivElement>(null);
+    const printPortraitRef = useRef<HTMLDivElement>(null);
 
     const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>, setFile: (data: SnapshotData | null) => void) => {
         const file = event.target.files?.[0];
@@ -165,7 +168,7 @@ const Combine: React.FC = () => {
                 height: printRef.current.scrollHeight,
                 windowHeight: printRef.current.scrollHeight,
                 onclone: (doc) => {
-                    const element = doc.querySelector('[data-print-container]') as HTMLElement;
+                    const element = doc.querySelector('[data-print-container="landscape"]') as HTMLElement;
                     if (element) {
                         element.style.visibility = 'visible';
                         element.style.position = 'static';
@@ -195,12 +198,65 @@ const Combine: React.FC = () => {
                 heightLeft -= pdfHeight;
             }
 
-            pdf.save(`JFarm_Combined_Attendance_${new Date().toISOString().split('T')[0]}.pdf`);
+            pdf.save(`JFarm_Combined_Attendance_Landscape_${new Date().toISOString().split('T')[0]}.pdf`);
         } catch (error) {
             console.error("Failed to generate combined report", error);
             alert("Failed to generate combined report.");
         } finally {
             setIsDownloading(false);
+        }
+    };
+
+    const handleDownloadPortraitPdf = async () => {
+        if (!printPortraitRef.current) return;
+        setIsDownloadingPortrait(true);
+        try {
+            await new Promise(resolve => setTimeout(resolve, 500)); // Wait for render
+
+            const canvas = await html2canvas(printPortraitRef.current, {
+                scale: 3,
+                backgroundColor: '#ffffff',
+                useCORS: true,
+                logging: false,
+                // height: printPortraitRef.current.scrollHeight, // Let it calculate naturally
+                // windowHeight: printPortraitRef.current.scrollHeight,
+                onclone: (doc) => {
+                    const element = doc.querySelector('[data-print-container="portrait"]') as HTMLElement;
+                    if (element) {
+                        element.style.visibility = 'visible';
+                        element.style.position = 'static';
+                        element.style.display = 'block';
+                    }
+                }
+            });
+
+            const imgData = canvas.toDataURL('image/jpeg', 1.0);
+            const pdf = new jsPDF('p', 'mm', 'a4'); // Portrait
+            const pdfWidth = 210;
+            const pdfHeight = 297;
+
+            const imgWidth = pdfWidth;
+            const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+            heightLeft -= pdfHeight;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+                heightLeft -= pdfHeight;
+            }
+
+            pdf.save(`JFarm_Combined_Attendance_Portrait_${new Date().toISOString().split('T')[0]}.pdf`);
+        } catch (error) {
+            console.error("Failed to generate portrait report", error);
+            alert("Failed to generate portrait report.");
+        } finally {
+            setIsDownloadingPortrait(false);
         }
     };
 
@@ -273,14 +329,24 @@ const Combine: React.FC = () => {
                 <div className="mt-12 border-t border-sage-200 pt-8 animate-in fade-in slide-in-from-bottom-8">
                     <div className="flex items-center justify-between mb-6">
                         <h2 className="text-xl font-bold text-sage-800">Preview</h2>
-                        <button
-                            onClick={handleDownloadPdf}
-                            disabled={isDownloading}
-                            className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-bold transition-colors shadow-sm"
-                        >
-                            {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                            Download PDF
-                        </button>
+                        <div className="flex gap-2">
+                            <button
+                                onClick={handleDownloadPdf}
+                                disabled={isDownloading}
+                                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-bold transition-colors shadow-sm"
+                            >
+                                {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                                Download Landscape
+                            </button>
+                            <button
+                                onClick={handleDownloadPortraitPdf}
+                                disabled={isDownloadingPortrait}
+                                className="flex items-center gap-2 px-4 py-2 bg-sage-700 text-white rounded-lg hover:bg-sage-800 font-bold transition-colors shadow-sm"
+                            >
+                                {isDownloadingPortrait ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                                Download Portrait
+                            </button>
+                        </div>
                     </div>
 
                     {/* Preview Container - Scaled Down using zoom to fix layout size */}
@@ -298,9 +364,19 @@ const Combine: React.FC = () => {
                     {/* Print Container - Hidden, Fixed, Unscaled. REF THIS! */}
                     {/* This div is effectively invisible but exist in DOM for html2canvas */}
                     <div className="fixed top-0 left-0 -z-50" style={{ opacity: 0, pointerEvents: 'none' }}>
-                        <div ref={printRef} data-print-container className="bg-white">
+                        <div ref={printRef} data-print-container="landscape" className="bg-white">
                             {/* Ensure bg-white is on the container so transparent backgrounds don't happen */}
                             <AttendancePrintTemplate
+                                filteredTravels={mergedData.travels}
+                                employees={mergedData.employees}
+                                groups={mergedData.groups}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="fixed top-0 left-0 -z-50" style={{ opacity: 0, pointerEvents: 'none' }}>
+                        <div ref={printPortraitRef} data-print-container="portrait" className="bg-white">
+                            <AttendancePrintTemplatePortrait
                                 filteredTravels={mergedData.travels}
                                 employees={mergedData.employees}
                                 groups={mergedData.groups}
