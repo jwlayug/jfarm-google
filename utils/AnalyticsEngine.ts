@@ -114,7 +114,7 @@ export class AnalyticsEngine {
       .sort((a, b) => a.dateVal - b.dateVal)
       .map(item => ({
         // Format: "Oct 12, 2023"
-        name: new Date(item.dateVal).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        name: new Date(item.dateVal).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
         income: item.income,
         expense: item.expense,
         profit: item.income - item.expense,
