@@ -19,7 +19,7 @@ interface StatCardProps {
 }
 
 interface RevenueChartProps {
-   data: { name: string; income: number; expense: number; profit: number; driverNames?: string }[];
+   data: { name: string; income: number; expense: number; profit: number; driverNames?: string; tons?: number; bags?: number }[];
 }
 
 interface EmployeePerformanceProps {
@@ -232,6 +232,10 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => (
                            <div className="bg-white p-3 border border-sage-100 shadow-xl rounded-xl text-xs">
                               <p className="font-bold text-gray-700 mb-2">{label}</p>
                               <div className="space-y-1 mb-3">
+                                 <p className="flex justify-between gap-4 text-sage-700 font-medium">
+                                    <span>Tons-Bags:</span>
+                                    <span>{data.tons.toFixed(2) || 0}-{data.bags.toFixed(2) || 0}</span>
+                                 </p>
                                  <p className="flex justify-between gap-4 text-sage-700 font-medium">
                                     <span>Income:</span>
                                     <span>₱{data.income.toLocaleString()}</span>

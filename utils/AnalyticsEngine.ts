@@ -74,7 +74,7 @@ export class AnalyticsEngine {
   }
 
   static getDailyRevenueData(travels: Travel[], groups: Group[], drivers: Driver[], employees: Employee[]) {
-    const dailyMap: Record<string, { income: number, expense: number, dateVal: number, drivers: Set<string> }> = {};
+    const dailyMap: Record<string, { income: number, expense: number, dateVal: number, drivers: Set<string>, tons: number, bags: number }> = {};
 
     travels.forEach(t => {
       let dateVal = 0;
@@ -94,13 +94,15 @@ export class AnalyticsEngine {
       const dateKey = new Date(dateVal).toISOString().split('T')[0];
 
       if (!dailyMap[dateKey]) {
-        dailyMap[dateKey] = { income: 0, expense: 0, dateVal, drivers: new Set() };
+        dailyMap[dateKey] = { income: 0, expense: 0, dateVal, drivers: new Set(), tons: 0, bags: 0 };
       }
 
       const { totalIncome, totalExpenses } = this.calculateTravelFinancials(t, groups, drivers);
 
       dailyMap[dateKey].income += totalIncome;
       dailyMap[dateKey].expense += totalExpenses;
+      dailyMap[dateKey].tons += (t.tons || 0);
+      dailyMap[dateKey].bags += (t.bags || 0);
 
       // Resolve Driver Name
       const driverName = employees.find(e => e.id === t.driver)?.name;
@@ -118,7 +120,9 @@ export class AnalyticsEngine {
         income: item.income,
         expense: item.expense,
         profit: item.income - item.expense,
-        driverNames: Array.from(item.drivers).join(', ')
+        driverNames: Array.from(item.drivers).join(', '),
+        tons: item.tons,
+        bags: item.bags
       }));
   }
 
