@@ -137,7 +137,24 @@ export const generateDriverReportPDF = (data: ReportData, options?: { customTruc
             }
         });
 
-        const totalOtherExpenses = expenseData.reduce((acc, curr) => acc + curr.amount, 0);
+        // Group Expenses with Same Name and Amount
+        const groupedExpensesMap = new Map<string, { name: string; amount: number; count: number }>();
+        expenseData.forEach(item => {
+            const key = `${item.name.trim().toLowerCase()}-${item.amount}`;
+            if (groupedExpensesMap.has(key)) {
+                const entry = groupedExpensesMap.get(key)!;
+                entry.count += 1;
+            } else {
+                groupedExpensesMap.set(key, { name: item.name, amount: item.amount, count: 1 });
+            }
+        });
+
+        const groupedExpenseData = Array.from(groupedExpensesMap.values()).map(item => ({
+            name: item.count > 1 ? `${item.name} * ${item.count}` : item.name,
+            amount: item.amount * item.count
+        }));
+
+        const totalOtherExpenses = groupedExpenseData.reduce((acc, curr) => acc + curr.amount, 0);
         const overall = totalWage + totalTrucking + totalOtherExpenses + totalTips;
 
         globalWageTotal += totalWage;
@@ -269,8 +286,8 @@ export const generateDriverReportPDF = (data: ReportData, options?: { customTruc
         }
 
         // SECTION 5: OTHER EXPENSES
-        if (expenseData.length > 0) {
-            checkPageBreak(expenseData.length * 6 + 20);
+        if (groupedExpenseData.length > 0) {
+            checkPageBreak(groupedExpenseData.length * 6 + 20);
             doc.setFont('helvetica', 'bold');
             doc.setTextColor(0, 0, 0);
             doc.text('OTHER EXPENSES', margin, yPos);
@@ -278,7 +295,7 @@ export const generateDriverReportPDF = (data: ReportData, options?: { customTruc
 
             doc.setFont('courier', 'normal');
             doc.setTextColor(70, 70, 70);
-            expenseData.forEach(e => {
+            groupedExpenseData.forEach(e => {
                 doc.text(`${e.name}`, margin + 5, yPos);
                 doc.text(`= ${e.amount.toLocaleString()}`, margin + 80, yPos);
                 yPos += 5;
