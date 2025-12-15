@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { X, DollarSign, User } from 'lucide-react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { X, DollarSign, User, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Employee, Travel, Group, Debt } from '../../types';
 
 interface EmployeeSalaryModalProps {
@@ -12,6 +12,8 @@ interface EmployeeSalaryModalProps {
     debts: Debt[];
 }
 
+const ITEMS_PER_PAGE = 10;
+
 const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
     isOpen,
     onClose,
@@ -21,7 +23,13 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
     employees,
     debts
 }) => {
-    const [activeTab, setActiveTab] = React.useState<'salary' | 'debts' | 'payments'>('salary');
+    const [activeTab, setActiveTab] = useState<'salary' | 'debts' | 'payments'>('salary');
+    const [currentPage, setCurrentPage] = useState(1);
+
+    // Reset pagination when tab changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [activeTab, employee]);
 
     // --- Helpers ---
     const formatCurrency = (val: number) => '₱' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -86,11 +94,53 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
     const totalDebt = employeeDebts.reduce((sum, d) => sum + d.amount, 0);
     const totalPayments = employeePayments.reduce((sum, d) => sum + d.amount, 0);
 
+    // --- Pagination Helper ---
+    const getPaginatedData = <T,>(data: T[]) => {
+        const totalPages = Math.ceil(data.length / ITEMS_PER_PAGE);
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        const endIndex = startIndex + ITEMS_PER_PAGE;
+        const currentData = data.slice(startIndex, endIndex);
+        return { currentData, totalPages };
+    };
+
+    const PaginationControls = ({ totalPages }: { totalPages: number }) => {
+        if (totalPages <= 1) return null;
+
+        return (
+            <div className="flex items-center justify-between px-2 py-3 border-t border-gray-100">
+                <div className="text-xs text-gray-500">
+                    Showing page {currentPage} of {totalPages}
+                </div>
+                <div className="flex gap-2">
+                    <button
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                        className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        <ChevronLeft size={16} className="text-gray-600" />
+                    </button>
+                    <button
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={currentPage === totalPages}
+                        className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        <ChevronRight size={16} className="text-gray-600" />
+                    </button>
+                </div>
+            </div>
+        );
+    };
+
     if (!isOpen || !employee) return null;
+
+    // Get paginated data for current view
+    const salaryPagination = getPaginatedData(salaryData.breakdown);
+    const debtsPagination = getPaginatedData(employeeDebts);
+    const paymentsPagination = getPaginatedData(employeePayments);
 
     return (
         <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+            <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col h-[85vh]">
 
                 {/* Header */}
                 <div className="bg-sage-600 px-6 py-4 flex justify-between items-center shrink-0">
@@ -146,7 +196,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                             </div>
 
                             {/* Breakdown Table */}
-                            <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
+                            <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden flex flex-col">
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-left border-collapse min-w-[600px]">
                                         <thead className="bg-sage-50 text-sage-700 text-xs uppercase font-bold tracking-wider border-b border-sage-200">
@@ -160,8 +210,8 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-sage-100">
-                                            {salaryData.breakdown.length > 0 ? (
-                                                salaryData.breakdown.map((item, index) => (
+                                            {salaryPagination.currentData.length > 0 ? (
+                                                salaryPagination.currentData.map((item, index) => (
                                                     <tr key={item.travel.id} className="hover:bg-sage-50 transition-colors">
                                                         <td className="px-6 py-4 text-xs text-sage-600 font-medium whitespace-nowrap">
                                                             {item.travel.date}
@@ -191,6 +241,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                         </tbody>
                                     </table>
                                 </div>
+                                <PaginationControls totalPages={salaryPagination.totalPages} />
                             </div>
                         </div>
 
@@ -200,7 +251,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                 <h3 className="text-xs font-bold text-sage-700 uppercase tracking-wider">Unpaid Debts</h3>
                                 <span className="text-xs font-bold text-red-600">Total: {formatCurrency(totalDebt)}</span>
                             </div>
-                            <div className="bg-white rounded-xl shadow-sm border border-red-100 overflow-hidden">
+                            <div className="bg-white rounded-xl shadow-sm border border-red-100 overflow-hidden flex flex-col">
                                 <table className="w-full text-left border-collapse">
                                     <thead className="bg-red-50 text-red-800 text-xs uppercase font-bold tracking-wider border-b border-red-100">
                                         <tr>
@@ -210,8 +261,8 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-red-50">
-                                        {employeeDebts.length > 0 ? (
-                                            employeeDebts.map(debt => (
+                                        {debtsPagination.currentData.length > 0 ? (
+                                            debtsPagination.currentData.map(debt => (
                                                 <tr key={debt.id} className="hover:bg-red-50/50 transition-colors">
                                                     <td className="px-6 py-3 text-xs text-sage-600 font-medium whitespace-nowrap">
                                                         {debt.date}
@@ -233,6 +284,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                         )}
                                     </tbody>
                                 </table>
+                                <PaginationControls totalPages={debtsPagination.totalPages} />
                             </div>
                         </div>
 
@@ -242,7 +294,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                 <h3 className="text-xs font-bold text-sage-700 uppercase tracking-wider">Payment History</h3>
                                 <span className="text-xs font-bold text-blue-600">Total: {formatCurrency(totalPayments)}</span>
                             </div>
-                            <div className="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden">
+                            <div className="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden flex flex-col">
                                 <table className="w-full text-left border-collapse">
                                     <thead className="bg-blue-50 text-blue-800 text-xs uppercase font-bold tracking-wider border-b border-blue-100">
                                         <tr>
@@ -252,8 +304,8 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-blue-50">
-                                        {employeePayments.length > 0 ? (
-                                            employeePayments.map(payment => (
+                                        {paymentsPagination.currentData.length > 0 ? (
+                                            paymentsPagination.currentData.map(payment => (
                                                 <tr key={payment.id} className="hover:bg-blue-50/50 transition-colors">
                                                     <td className="px-6 py-3 text-xs text-sage-600 font-medium whitespace-nowrap">
                                                         {payment.date}
@@ -275,6 +327,7 @@ const EmployeeSalaryModal: React.FC<EmployeeSalaryModalProps> = ({
                                         )}
                                     </tbody>
                                 </table>
+                                <PaginationControls totalPages={paymentsPagination.totalPages} />
                             </div>
                         </div>
                     </div>
