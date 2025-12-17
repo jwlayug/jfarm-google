@@ -46,6 +46,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
         molasses: 0,
         molasses_price: 0,
         ticket: '',
+        ticketOwner: '',
         tons: 0
     });
 
@@ -63,6 +64,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                 molasses: latestTravel.molasses || 0,
                 molasses_price: latestTravel.molasses_price || 0,
                 ticket: latestTravel.ticket || '',
+                ticketOwner: latestTravel.ticketOwner || '',
                 tons: latestTravel.tons || 0
             });
         }
@@ -84,6 +86,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                 molasses: Number(formData.molasses),
                 molasses_price: Number(formData.molasses_price),
                 ticket: formData.ticket,
+                ticketOwner: formData.ticketOwner,
                 tons: Number(formData.tons)
             });
             setIsEditing(false);
@@ -229,18 +232,28 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                 colorClass="bg-indigo-50 text-indigo-600"
                             />
                             {isEditing ? (
-                                <EditTextInput
-                                    icon={Ticket}
-                                    label="Ticket"
-                                    value={formData.ticket}
-                                    onChange={(v) => setFormData(p => ({ ...p, ticket: v }))}
-                                    colorClass="bg-amber-50 text-amber-600"
-                                />
+                                <>
+                                    <EditTextInput
+                                        icon={Ticket}
+                                        label="Ticket"
+                                        value={formData.ticket}
+                                        onChange={(v) => setFormData(p => ({ ...p, ticket: v }))}
+                                        colorClass="bg-amber-50 text-amber-600"
+                                    />
+                                    <EditTextInput
+                                        icon={User}
+                                        label="Ticket Owner"
+                                        value={formData.ticketOwner}
+                                        onChange={(v) => setFormData(p => ({ ...p, ticketOwner: v }))}
+                                        colorClass="bg-amber-50 text-amber-600"
+                                    />
+                                </>
                             ) : (
                                 <StatCard
                                     icon={Ticket}
                                     label="Ticket"
                                     value={latestTravel.ticket}
+                                    subValue={latestTravel.ticketOwner ? `Owner: ${latestTravel.ticketOwner}` : undefined}
                                     colorClass="bg-amber-50 text-amber-600"
                                 />
                             )}

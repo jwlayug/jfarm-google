@@ -755,7 +755,10 @@ const Summaries: React.FC = () => {
                                 className="hover:bg-sage-50 transition-colors cursor-pointer"
                               >
                                 {activeTab === 'land' && <td className="px-6 py-4 text-xs text-sage-600">{getLandName(travel.land)}</td>}
-                                <td className="px-6 py-4 text-xs text-sage-600">{travel.name} ➝ {travel.ticket}</td>
+                                <td className="px-6 py-4 text-xs text-sage-600">
+                                  <div>{travel.name} ➝ {travel.ticket}</div>
+                                  {travel.ticketOwner && <div className="text-[10px] text-sage-400">Owner: {travel.ticketOwner}</div>}
+                                </td>
                                 <td className="px-6 py-4 text-xs text-sage-600">{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</td>
                                 <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
                                 <td className="px-6 py-4 text-right text-xs text-sage-700">

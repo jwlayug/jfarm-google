@@ -110,7 +110,8 @@ export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplatePro
                                                 </td>
 
                                                 <td className="px-2 py-1.5 text-slate-500 text-[10px]">
-                                                    {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}
+                                                    <div>{getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
+                                                    {t.ticketOwner && <div className="text-slate-400 italic">Owner: {t.ticketOwner}</div>}
                                                 </td>
                                                 <td className="px-2 py-1.5 text-right text-slate-700">{t.tons?.toFixed(2) || '0.00'}→{t.bags?.toFixed(2) || '0.00'}</td>
                                                 <td className="px-2 py-1.5 text-right text-slate-600">{t.molasses?.toFixed(2) || '-'}</td>

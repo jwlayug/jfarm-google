@@ -114,6 +114,7 @@ const TravelListModal: React.FC<TravelListModalProps> = ({
                       <div className="flex items-center gap-2">
                         <h3 className="font-bold text-sage-800">{travel.name}</h3>
                         {travel.ticket && <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-mono">{travel.ticket}</span>}
+                        {travel.ticketOwner && <span className="text-xs bg-sage-50 text-sage-600 px-2 py-0.5 rounded border border-sage-100">Owner: {travel.ticketOwner}</span>}
                       </div>
                       <div className="text-sm text-gray-500 mt-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-4">
