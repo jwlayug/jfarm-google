@@ -272,11 +272,16 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Ticket Owner</label>
-                  <input
-                    type="text" value={ticketOwner} onChange={e => setTicketOwner(e.target.value)}
-                    placeholder="Owner Name"
+                  <select
+                    value={ticketOwner} onChange={e => setTicketOwner(e.target.value)}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
-                  />
+                  >
+                    <option value="">Select Owner</option>
+                    <option value="James">James</option>
+                    <option value="Zenie">Zenie</option>
+                    <option value="Rey">Rey</option>
+                    <option value="Others">Others</option>
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-sage-600 mb-1">Driver *</label>

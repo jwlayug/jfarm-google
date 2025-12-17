@@ -240,11 +240,12 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                         onChange={(v) => setFormData(p => ({ ...p, ticket: v }))}
                                         colorClass="bg-amber-50 text-amber-600"
                                     />
-                                    <EditTextInput
+                                    <EditSelectInput
                                         icon={User}
                                         label="Ticket Owner"
                                         value={formData.ticketOwner}
                                         onChange={(v) => setFormData(p => ({ ...p, ticketOwner: v }))}
+                                        options={['James', 'Zenie', 'Rey', 'Others']}
                                         colorClass="bg-amber-50 text-amber-600"
                                     />
                                 </>
@@ -517,6 +518,41 @@ const EditTextInput = ({
             className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
             placeholder="Enter ticket..."
         />
+    </div>
+);
+
+const EditSelectInput = ({
+    label,
+    value,
+    onChange,
+    options,
+    icon: Icon,
+    colorClass = "text-sage-600 bg-sage-50"
+}: {
+    label: string,
+    value: string,
+    onChange: (val: string) => void,
+    options: string[],
+    icon: any,
+    colorClass?: string
+}) => (
+    <div className="flex flex-col p-3 rounded-2xl bg-white border border-sage-200 shadow-sm ring-2 ring-sage-50 transition-all">
+        <div className="flex items-center gap-2 mb-2">
+            <div className={`w-6 h-6 rounded-lg ${colorClass} flex items-center justify-center`}>
+                <Icon size={14} strokeWidth={2.5} />
+            </div>
+            <span className="text-[10px] uppercase tracking-wider font-bold text-sage-600">
+                {label}
+            </span>
+        </div>
+        <select
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 text-sm font-bold text-gray-800 focus:outline-none focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+        >
+            <option value="">Select...</option>
+            {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
     </div>
 );
 
