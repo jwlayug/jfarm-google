@@ -80,6 +80,7 @@ export interface Travel {
   plateNumber: string;
   destination: string;
   ticket?: string;
+  ticketOwner?: string;
   tons: number;
   bags?: number;
   sugarcane_price?: number;

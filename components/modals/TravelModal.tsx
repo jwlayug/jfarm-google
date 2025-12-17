@@ -34,6 +34,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   // Form Fields
   const [date, setDate] = useState(getLocalDateISOString());
   const [ticket, setTicket] = useState('');
+  const [ticketOwner, setTicketOwner] = useState('');
   const [landId, setLandId] = useState('');
   const [plateId, setPlateId] = useState('');
   const [destinationId, setDestinationId] = useState('');
@@ -56,6 +57,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
       if (initialData) {
         setDate(initialData.date || getLocalDateISOString());
         setTicket(initialData.ticket || '');
+        setTicketOwner(initialData.ticketOwner || '');
         setLandId(initialData.land);
         setPlateId(initialData.plateNumber);
         setDestinationId(initialData.destination);
@@ -83,6 +85,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         // New Travel
         setDate(getLocalDateISOString());
         setTicket('');
+        setTicketOwner('');
         setLandId('');
         setPlateId('');
         setDestinationId('');
@@ -161,6 +164,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         plateNumber: plateId,
         destination: destinationId,
         ticket,
+        ticketOwner,
         tons,
         bags,
         sugarcane_price: sugarcanePrice,
@@ -263,6 +267,14 @@ const TravelModal: React.FC<TravelModalProps> = ({
                   <input
                     type="text" value={ticket} onChange={e => setTicket(e.target.value)}
                     placeholder="e.g. T-105"
+                    className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-sage-600 mb-1">Ticket Owner</label>
+                  <input
+                    type="text" value={ticketOwner} onChange={e => setTicketOwner(e.target.value)}
+                    placeholder="Owner Name"
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>
