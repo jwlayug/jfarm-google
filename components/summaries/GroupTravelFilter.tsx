@@ -222,7 +222,7 @@ export const GroupTravelFilter: React.FC<GroupTravelFilterProps> = ({
         <div className={`relative ${className}`} ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`flex items-center justify-between gap-2 px-3 py-2 bg-sage-50 border border-sage-200 rounded-lg text-sm font-medium focus:outline-none min-w-[200px] w-full
+                className={`flex items-center justify-between gap-2 px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[180px] w-full
             ${!isAllSelected ? 'text-sage-800 border-sage-400 bg-sage-100' : 'text-gray-600'}
         `}
             >

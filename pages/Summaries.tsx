@@ -50,6 +50,7 @@ const Summaries: React.FC = () => {
   // Additional Filters for Land Tab
   const [selectedDestId, setSelectedDestId] = useState<string>('all');
   const [selectedDriverId, setSelectedDriverId] = useState<string>('all');
+  const [selectedTicketOwner, setSelectedTicketOwner] = useState<string>('all');
 
   // Table Controls
   const [entriesPerPage, setEntriesPerPage] = useState(10);
@@ -104,10 +105,11 @@ const Summaries: React.FC = () => {
         // New Filters for Land Tab
         if (selectedDestId !== 'all' && t.destination !== selectedDestId) return false;
         if (selectedDriverId !== 'all' && t.driver !== selectedDriverId) return false;
+        if (selectedTicketOwner !== 'all' && t.ticketOwner !== selectedTicketOwner) return false;
       }
       return true;
     });
-  }, [travels, selectedTravelIds, selectedLandId, selectedDestId, selectedDriverId, activeTab]);
+  }, [travels, selectedTravelIds, selectedLandId, selectedDestId, selectedDriverId, selectedTicketOwner, activeTab]);
 
   // 1. Employee Summary
   const employeeSummaryData = useMemo(() => {
@@ -220,6 +222,15 @@ const Summaries: React.FC = () => {
       { name: 'Net', value: travelAggregates.net, fill: travelAggregates.net >= 0 ? '#34D399' : '#EF4444' } // Green/Red
     ];
   }, [travelAggregates]);
+
+  // Ticket Owners for Filter
+  const ticketOwners = useMemo(() => {
+    const owners = new Set<string>();
+    travels.forEach(t => {
+      if (t.ticketOwner) owners.add(t.ticketOwner);
+    });
+    return Array.from(owners).sort();
+  }, [travels]);
 
   // --- PAGINATION ---
   const getPaginatedData = (data: any[]) => {
@@ -540,7 +551,7 @@ const Summaries: React.FC = () => {
         <>
           {/* Filters */}
           <div className="bg-white p-4 rounded-xl border border-sage-100 shadow-sm flex flex-col lg:flex-row gap-4 justify-between z-10 relative">
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto items-center">
               <div className="flex items-center gap-2 text-sage-400 mb-1 sm:mb-0 mr-2 font-medium text-sm">
                 <Filter size={16} /> Filters:
               </div>
@@ -560,7 +571,7 @@ const Summaries: React.FC = () => {
                   <select
                     value={selectedLandId}
                     onChange={(e) => setSelectedLandId(e.target.value)}
-                    className="px-3 py-2 bg-sage-50 border border-sage-200 rounded-lg text-sm font-medium focus:outline-none min-w-[140px]"
+                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
                   >
                     <option value="all">All Lands</option>
                     {lands.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -569,7 +580,7 @@ const Summaries: React.FC = () => {
                   <select
                     value={selectedDestId}
                     onChange={(e) => setSelectedDestId(e.target.value)}
-                    className="px-3 py-2 bg-sage-50 border border-sage-200 rounded-lg text-sm font-medium focus:outline-none min-w-[140px]"
+                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
                   >
                     <option value="all">All Destinations</option>
                     {destinations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -578,13 +589,24 @@ const Summaries: React.FC = () => {
                   <select
                     value={selectedDriverId}
                     onChange={(e) => setSelectedDriverId(e.target.value)}
-                    className="px-3 py-2 bg-sage-50 border border-sage-200 rounded-lg text-sm font-medium focus:outline-none min-w-[140px]"
+                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
                   >
                     <option value="all">All Drivers</option>
                     {drivers.map(d => {
                       const emp = employees.find(e => e.id === d.employeeId);
                       return <option key={d.id} value={d.employeeId}>{emp?.name || 'Unknown'}</option>;
                     })}
+                  </select>
+
+                  <select
+                    value={selectedTicketOwner}
+                    onChange={(e) => setSelectedTicketOwner(e.target.value)}
+                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
+                  >
+                    <option value="all">All Owners</option>
+                    {ticketOwners.map(owner => (
+                      <option key={owner} value={owner}>{owner}</option>
+                    ))}
                   </select>
                 </>
               )}
