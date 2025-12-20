@@ -19,6 +19,7 @@ import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTempla
 import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
 import { AttendancePrintTemplateHorizontal } from '../components/summaries/AttendancePrintTemplateHorizontal';
 import { AttendancePrintTemplateVertical } from '../components/summaries/AttendancePrintTemplateVertical';
+import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
 
 // --- TYPES ---
@@ -49,8 +50,8 @@ const Summaries: React.FC = () => {
 
   // Additional Filters for Land Tab
   const [selectedDestId, setSelectedDestId] = useState<string>('all');
-  const [selectedDriverId, setSelectedDriverId] = useState<string>('all');
-  const [selectedTicketOwner, setSelectedTicketOwner] = useState<string>('all');
+  const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
+  const [selectedTicketOwners, setSelectedTicketOwners] = useState<string[]>([]);
 
   // Table Controls
   const [entriesPerPage, setEntriesPerPage] = useState(10);
@@ -104,12 +105,12 @@ const Summaries: React.FC = () => {
 
         // New Filters for Land Tab
         if (selectedDestId !== 'all' && t.destination !== selectedDestId) return false;
-        if (selectedDriverId !== 'all' && t.driver !== selectedDriverId) return false;
-        if (selectedTicketOwner !== 'all' && t.ticketOwner !== selectedTicketOwner) return false;
+        if (selectedDriverIds.length > 0 && !selectedDriverIds.includes(t.driver)) return false;
+        if (selectedTicketOwners.length > 0 && !selectedTicketOwners.includes(t.ticketOwner || '')) return false;
       }
       return true;
     });
-  }, [travels, selectedTravelIds, selectedLandId, selectedDestId, selectedDriverId, selectedTicketOwner, activeTab]);
+  }, [travels, selectedTravelIds, selectedLandId, selectedDestId, selectedDriverIds, selectedTicketOwners, activeTab]);
 
   // 1. Employee Summary
   const employeeSummaryData = useMemo(() => {
@@ -586,28 +587,22 @@ const Summaries: React.FC = () => {
                     {destinations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
 
-                  <select
-                    value={selectedDriverId}
-                    onChange={(e) => setSelectedDriverId(e.target.value)}
-                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
-                  >
-                    <option value="all">All Drivers</option>
-                    {drivers.map(d => {
+                  <MultiSelectDropdown
+                    label="Driver"
+                    options={drivers.map(d => {
                       const emp = employees.find(e => e.id === d.employeeId);
-                      return <option key={d.id} value={d.employeeId}>{emp?.name || 'Unknown'}</option>;
+                      return { id: d.employeeId, label: emp?.name || 'Unknown' };
                     })}
-                  </select>
+                    selectedIds={selectedDriverIds}
+                    onChange={setSelectedDriverIds}
+                  />
 
-                  <select
-                    value={selectedTicketOwner}
-                    onChange={(e) => setSelectedTicketOwner(e.target.value)}
-                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
-                  >
-                    <option value="all">All Owners</option>
-                    {ticketOwners.map(owner => (
-                      <option key={owner} value={owner}>{owner}</option>
-                    ))}
-                  </select>
+                  <MultiSelectDropdown
+                    label="Owner"
+                    options={ticketOwners.map(owner => ({ id: owner, label: owner }))}
+                    selectedIds={selectedTicketOwners}
+                    onChange={setSelectedTicketOwners}
+                  />
                 </>
               )}
             </div>

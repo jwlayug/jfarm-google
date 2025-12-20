@@ -44,7 +44,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectProps> = ({ options, selec
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`flex items-center justify-between gap-2 px-3 py-2 bg-sage-50 border border-sage-200 rounded-lg text-sm font-medium focus:outline-none min-w-[160px] w-full sm:w-auto
+                className={`flex items-center justify-between gap-2 px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px] w-full sm:w-auto
             ${selectedIds.length > 0 ? 'text-sage-800 border-sage-400 bg-sage-100' : 'text-gray-600'}
         `}
             >
@@ -70,14 +70,14 @@ export const MultiSelectDropdown: React.FC<MultiSelectProps> = ({ options, selec
                             <div
                                 key={option.id}
                                 onClick={() => toggleOption(option.id)}
-                                className="flex items-center gap-3 px-3 py-2 hover:bg-sage-50 rounded-lg cursor-pointer transition-colors"
+                                className="flex items-center gap-3 px-3 py-1.5 hover:bg-sage-50 rounded-lg cursor-pointer transition-colors"
                             >
-                                <div className={`w-4 h-4 rounded border flex items-center justify-center transition-colors
+                                <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors
                         ${selectedIds.includes(option.id) ? 'bg-sage-600 border-sage-600 text-white' : 'border-sage-300 bg-white'}
                     `}>
                                     {selectedIds.includes(option.id) && <Check size={10} strokeWidth={4} />}
                                 </div>
-                                <span className={`text-sm ${selectedIds.includes(option.id) ? 'font-medium text-sage-800' : 'text-gray-600'}`}>
+                                <span className={`text-xs ${selectedIds.includes(option.id) ? 'font-medium text-sage-800' : 'text-gray-600'}`}>
                                     {option.label}
                                 </span>
                             </div>
