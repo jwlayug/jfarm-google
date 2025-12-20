@@ -5,7 +5,6 @@ import { Land } from '../../types';
 interface LandPrintTemplateProps {
     lands: Land[];
     filteredTravels: any[];
-    selectedLandId: string;
     helpers: {
         formatCurrency: (amount: number) => string;
         getPlateName: (id: string) => string;
@@ -16,7 +15,6 @@ interface LandPrintTemplateProps {
 export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplateProps>(({
     lands,
     filteredTravels,
-    selectedLandId,
     helpers
 }, ref) => {
     const { formatCurrency, getPlateName, getDestName } = helpers;
@@ -35,16 +33,9 @@ export const LandPrintTemplate = forwardRef<HTMLDivElement, LandPrintTemplatePro
                     if (!lands || !filteredTravels) return null;
 
                     // 1. Get Relevant Lands
-                    // Always create a copy to avoid mutating state
-                    let landsToPrint: Land[] = [];
-
-                    if (selectedLandId !== 'all') {
-                        landsToPrint = lands.filter(l => l.id === selectedLandId);
-                    } else {
-                        // Optional: Only show lands that actually have travels in the current filtered view
-                        const activeLandIds = new Set(filteredTravels.map(t => t.land));
-                        landsToPrint = lands.filter(l => activeLandIds.has(l.id));
-                    }
+                    // Always show lands that actually have travels in the current filtered view
+                    const activeLandIds = new Set(filteredTravels.map(t => t.land));
+                    const landsToPrint = lands.filter(l => activeLandIds.has(l.id));
 
                     // Sort Lands A-Z (Safe sort)
                     landsToPrint.sort((a, b) => (a.name || '').localeCompare(b.name || ''));

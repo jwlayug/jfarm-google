@@ -46,10 +46,10 @@ const Summaries: React.FC = () => {
 
   // Filters
   const [selectedTravelIds, setSelectedTravelIds] = useState<string[]>([]); // Empty = All Selected
-  const [selectedLandId, setSelectedLandId] = useState<string>('all');
 
   // Additional Filters for Land Tab
-  const [selectedDestId, setSelectedDestId] = useState<string>('all');
+  const [selectedDestIds, setSelectedDestIds] = useState<string[]>([]);
+  const [selectedLandIds, setSelectedLandIds] = useState<string[]>([]);
   const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
   const [selectedTicketOwners, setSelectedTicketOwners] = useState<string[]>([]);
 
@@ -101,16 +101,16 @@ const Summaries: React.FC = () => {
       if (selectedTravelIds.length > 0 && !selectedTravelIds.includes(t.id)) return false;
 
       if (activeTab === 'land') {
-        if (selectedLandId !== 'all' && t.land !== selectedLandId) return false;
+        if (selectedLandIds.length > 0 && !selectedLandIds.includes(t.land)) return false;
 
         // New Filters for Land Tab
-        if (selectedDestId !== 'all' && t.destination !== selectedDestId) return false;
+        if (selectedDestIds.length > 0 && !selectedDestIds.includes(t.destination)) return false;
         if (selectedDriverIds.length > 0 && !selectedDriverIds.includes(t.driver)) return false;
         if (selectedTicketOwners.length > 0 && !selectedTicketOwners.includes(t.ticketOwner || '')) return false;
       }
       return true;
     });
-  }, [travels, selectedTravelIds, selectedLandId, selectedDestId, selectedDriverIds, selectedTicketOwners, activeTab]);
+  }, [travels, selectedTravelIds, selectedLandIds, selectedDestIds, selectedDriverIds, selectedTicketOwners, activeTab]);
 
   // 1. Employee Summary
   const employeeSummaryData = useMemo(() => {
@@ -569,23 +569,19 @@ const Summaries: React.FC = () => {
               {/* 2. Land-Specific Filters */}
               {activeTab === 'land' && (
                 <>
-                  <select
-                    value={selectedLandId}
-                    onChange={(e) => setSelectedLandId(e.target.value)}
-                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
-                  >
-                    <option value="all">All Lands</option>
-                    {lands.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-                  </select>
+                  <MultiSelectDropdown
+                    label="Land"
+                    options={lands.map(l => ({ id: l.id, label: l.name }))}
+                    selectedIds={selectedLandIds}
+                    onChange={setSelectedLandIds}
+                  />
 
-                  <select
-                    value={selectedDestId}
-                    onChange={(e) => setSelectedDestId(e.target.value)}
-                    className="px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px]"
-                  >
-                    <option value="all">All Destinations</option>
-                    {destinations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                  </select>
+                  <MultiSelectDropdown
+                    label="Destination"
+                    options={destinations.map(d => ({ id: d.id, label: d.name }))}
+                    selectedIds={selectedDestIds}
+                    onChange={setSelectedDestIds}
+                  />
 
                   <MultiSelectDropdown
                     label="Driver"
@@ -879,7 +875,6 @@ const Summaries: React.FC = () => {
         ref={landPrintRef}
         lands={lands}
         filteredTravels={travelsWithFinancials}
-        selectedLandId={selectedLandId}
         helpers={{
           formatCurrency,
           getPlateName,
