@@ -345,6 +345,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubLn = services.loans.subscribe(
       data => {
         const sortedLoans = data.sort((a, b) => {
+          // Primary Sort: Active First (False < True)
+          if (a.paid !== b.paid) {
+            return (a.paid === b.paid) ? 0 : a.paid ? 1 : -1;
+          }
+          // Secondary Sort: Due Date Ascending
           const dateA = a.dueDate ? new Date(a.dueDate).getTime() : 0;
           const dateB = b.dueDate ? new Date(b.dueDate).getTime() : 0;
           return dateA - dateB;
