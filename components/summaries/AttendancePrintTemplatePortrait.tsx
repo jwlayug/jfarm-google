@@ -49,7 +49,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                 headerSize: 'text-sm',      // 14px
                 padding: 'p-2',
                 empColWidth: 'min-w-[150px]',
-                dateColWidth: 'min-w-[70px]',
+                dateColWidth: 'min-w-[60px]',
                 earningsWidth: 'w-24',
                 iconSize: 16
             };
@@ -89,7 +89,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                         </div>
                     </div>
                     <div className="text-right">
-                        <p className="font-bold text-lg">{sortedTravels.length} Travels - {sortedTravels.reduce((acc, travel) => acc + (travel.tons || 0), 0)} Tons</p>
+                        <p className="font-bold text-lg">{sortedTravels.length} Travels - {sortedTravels.reduce((acc, travel) => acc + (travel.tons || 0), 0).toFixed(2)} Tons</p>
                         <p className="font-bold text-lg">{relevantEmployees.length} Employees</p>
                     </div>
                 </div>
