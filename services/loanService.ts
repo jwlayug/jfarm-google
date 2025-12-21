@@ -1,10 +1,10 @@
 
-import { 
-  collection, 
-  getDocs, 
-  addDoc, 
-  updateDoc, 
-  deleteDoc, 
+import {
+  collection,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
   doc,
   getDoc,
   query,
@@ -48,7 +48,7 @@ export const addLoan = async (loanData: Omit<Loan, 'id' | 'payments' | 'usages' 
       createdAt: now,
       updatedAt: now
     };
-    
+
     const docRef = await addDoc(getCollectionRef(COLLECTION_NAME, farmId), newLoan);
     return { id: docRef.id, ...newLoan };
   } catch (error) {
@@ -63,17 +63,17 @@ export const getLoans = async (farmId?: string | null): Promise<Loan[]> => {
     // Removed orderBy constraint to ensure all loans show up
     const q = query(getCollectionRef(COLLECTION_NAME, farmId));
     const querySnapshot = await getDocs(q);
-    
+
     const loans: Loan[] = [];
     querySnapshot.forEach((doc) => {
       loans.push({ id: doc.id, ...doc.data() } as Loan);
     });
-    
+
     // Sort client-side
     return loans.sort((a, b) => {
-      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-      return dateB - dateA;
+      const dateA = a.dueDate ? new Date(a.dueDate).getTime() : 0;
+      const dateB = b.dueDate ? new Date(b.dueDate).getTime() : 0;
+      return dateA - dateB;
     });
   } catch (error) {
     console.error("Error fetching loans: ", error);
@@ -86,7 +86,7 @@ export const updateLoan = async (id: string, data: Partial<Loan>, farmId?: strin
   try {
     const loanRef = getDocRef(COLLECTION_NAME, id, farmId);
     const now = new Date().toISOString();
-    
+
     await updateDoc(loanRef, { ...data, updatedAt: now });
   } catch (error) {
     console.error("Error updating loan: ", error);
@@ -99,11 +99,11 @@ export const addLoanPayment = async (loanId: string, payment: Omit<LoanPayment, 
   try {
     const loanRef = getDocRef(COLLECTION_NAME, loanId, farmId);
     const loanSnap = await getDoc(loanRef);
-    
+
     if (loanSnap.exists()) {
       const loanData = loanSnap.data() as Loan;
       const now = new Date().toISOString();
-      
+
       // Create a linked Expense record in the correct scope (Farm or Root)
       let expenseId: string | undefined;
       try {
@@ -122,7 +122,7 @@ export const addLoanPayment = async (loanId: string, payment: Omit<LoanPayment, 
       }
 
       const newPayment: LoanPayment = {
-        id: Date.now().toString(), 
+        id: Date.now().toString(),
         ...payment,
         otherExpenseId: expenseId,
         createdAt: now,
@@ -155,16 +155,16 @@ export const addLoanUsage = async (loanId: string, usage: Omit<LoanUsage, 'id' |
   try {
     const loanRef = getDocRef(COLLECTION_NAME, loanId, farmId);
     const loanSnap = await getDoc(loanRef);
-    
+
     if (loanSnap.exists()) {
       const loanData = loanSnap.data() as Loan;
       const now = new Date().toISOString();
-      
+
       // Create a linked Expense record for the usage
       let expenseId: string | undefined;
       try {
         const expenseRef = await addDoc(getCollectionRef(EXPENSES_COLLECTION, farmId), {
-          name: 'Loan Usage', 
+          name: 'Loan Usage',
           description: `${usage.description} - Loan: ${loanData.description}`,
           amount: usage.amount,
           date: usage.usageDate,
@@ -206,7 +206,7 @@ export const deleteLoan = async (id: string, farmId?: string | null): Promise<vo
       // Query the correct expenses collection (Active Farm or Root)
       const expensesQuery = query(getCollectionRef(EXPENSES_COLLECTION, farmId), where('relatedLoanId', '==', id));
       const expensesSnap = await getDocs(expensesQuery);
-      
+
       const deletePromises = expensesSnap.docs.map(docSnap => deleteDoc(docSnap.ref));
       if (deletePromises.length > 0) {
         await Promise.all(deletePromises);
@@ -226,67 +226,67 @@ export const deleteLoan = async (id: string, farmId?: string | null): Promise<vo
 // --- RENEW (Reset Cycle) ---
 export const renewLoan = async (id: string, newDueDate: string, renewalPaymentAmount: number, farmId?: string | null): Promise<void> => {
   try {
-     const loanRef = getDocRef(COLLECTION_NAME, id, farmId);
-     const loanSnap = await getDoc(loanRef);
-     
-     if(loanSnap.exists()) {
-         const loanData = loanSnap.data() as Loan;
-         const now = new Date().toISOString();
-         let expenseId: string | undefined;
-         
-         // Record renewal payment as an expense if amount > 0
-         if (renewalPaymentAmount > 0) {
-            try {
-              const expRef = await addDoc(getCollectionRef(EXPENSES_COLLECTION, farmId), {
-                name: 'Loan Renewal Payment',
-                description: `Renewal payment for loan: ${loanData.description}`,
-                amount: renewalPaymentAmount,
-                date: new Date().toISOString().split('T')[0],
-                category: 'Loan Renewal',
-                relatedLoanId: id, // Link for cascade delete
-                created_at: now
-              });
-              expenseId = expRef.id;
-            } catch (e) {
-              console.error("Failed to create renewal expense record", e);
-            }
-         }
+    const loanRef = getDocRef(COLLECTION_NAME, id, farmId);
+    const loanSnap = await getDoc(loanRef);
 
-         // 1. Usage (Reduces Available Usage - acts as a deduction from proceeds)
-         // We reset usages array, and add the renewal deduction if applicable.
-         const newUsages: LoanUsage[] = [];
-         if (renewalPaymentAmount > 0) {
-             newUsages.push({
-                 id: Date.now().toString(),
-                 loanId: id,
-                 description: 'Renewal Deduction',
-                 amount: renewalPaymentAmount,
-                 usageDate: new Date().toISOString().split('T')[0],
-                 createdAt: now,
-                 updatedAt: now,
-                 otherExpenseId: expenseId
-             });
-         }
+    if (loanSnap.exists()) {
+      const loanData = loanSnap.data() as Loan;
+      const now = new Date().toISOString();
+      let expenseId: string | undefined;
 
-         // 2. Payment (Cleared - Full reset of loan balance)
-         // We do NOT add the renewal amount here because the user requested not to deduct it from remaining balance.
-         const newPayments: LoanPayment[] = [];
+      // Record renewal payment as an expense if amount > 0
+      if (renewalPaymentAmount > 0) {
+        try {
+          const expRef = await addDoc(getCollectionRef(EXPENSES_COLLECTION, farmId), {
+            name: 'Loan Renewal Payment',
+            description: `Renewal payment for loan: ${loanData.description}`,
+            amount: renewalPaymentAmount,
+            date: new Date().toISOString().split('T')[0],
+            category: 'Loan Renewal',
+            relatedLoanId: id, // Link for cascade delete
+            created_at: now
+          });
+          expenseId = expRef.id;
+        } catch (e) {
+          console.error("Failed to create renewal expense record", e);
+        }
+      }
 
-         // Reset remaining balance to the original full amount
-         const newBalance = loanData.totalAmount;
+      // 1. Usage (Reduces Available Usage - acts as a deduction from proceeds)
+      // We reset usages array, and add the renewal deduction if applicable.
+      const newUsages: LoanUsage[] = [];
+      if (renewalPaymentAmount > 0) {
+        newUsages.push({
+          id: Date.now().toString(),
+          loanId: id,
+          description: 'Renewal Deduction',
+          amount: renewalPaymentAmount,
+          usageDate: new Date().toISOString().split('T')[0],
+          createdAt: now,
+          updatedAt: now,
+          otherExpenseId: expenseId
+        });
+      }
 
-         await updateDoc(loanRef, {
-             remainingBalance: newBalance, // Full reset
-             totalPaidCurrent: 0, // Reset paid amount
-             dueDate: newDueDate,
-             paid: false,
-             payments: newPayments, // Clear payments
-             usages: newUsages, // Reset usages, but add the renewal deduction if any
-             updatedAt: now
-         });
-     }
+      // 2. Payment (Cleared - Full reset of loan balance)
+      // We do NOT add the renewal amount here because the user requested not to deduct it from remaining balance.
+      const newPayments: LoanPayment[] = [];
+
+      // Reset remaining balance to the original full amount
+      const newBalance = loanData.totalAmount;
+
+      await updateDoc(loanRef, {
+        remainingBalance: newBalance, // Full reset
+        totalPaidCurrent: 0, // Reset paid amount
+        dueDate: newDueDate,
+        paid: false,
+        payments: newPayments, // Clear payments
+        usages: newUsages, // Reset usages, but add the renewal deduction if any
+        updatedAt: now
+      });
+    }
   } catch (error) {
-      console.error("Error renewing loan", error);
-      throw error;
+    console.error("Error renewing loan", error);
+    throw error;
   }
 }

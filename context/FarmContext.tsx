@@ -345,9 +345,9 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubLn = services.loans.subscribe(
       data => {
         const sortedLoans = data.sort((a, b) => {
-          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return dateB - dateA;
+          const dateA = a.dueDate ? new Date(a.dueDate).getTime() : 0;
+          const dateB = b.dueDate ? new Date(b.dueDate).getTime() : 0;
+          return dateA - dateB;
         });
         setLoans(sortedLoans);
         loaded('loans');
