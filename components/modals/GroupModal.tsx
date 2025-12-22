@@ -107,7 +107,7 @@ const GroupModal: React.FC<GroupModalProps> = ({
   };
 
   const filteredEmployees = availableEmployees
-    .filter(emp => emp.type !== 'Driver')
+    .filter(emp => emp.type !== 'Driver' && emp.type !== 'Resigned')
     .filter(emp => emp.name.toLowerCase().includes(memberSearch.toLowerCase()));
 
   return (

@@ -185,7 +185,8 @@ const Debts: React.FC = () => {
                         <span className={`px-2 py-1 rounded-full text-xs font-medium border
                             ${emp.type === 'Driver' ? 'bg-blue-50 text-blue-700 border-blue-100' :
                             emp.type === 'Staff' ? 'bg-purple-50 text-purple-700 border-purple-100' :
-                              'bg-amber-50 text-amber-700 border-amber-100'}`}>
+                              emp.type === 'Resigned' ? 'bg-gray-100 text-gray-700 border-gray-200' :
+                                'bg-amber-50 text-amber-700 border-amber-100'}`}>
                           {emp.type}
                         </span>
                       </td>

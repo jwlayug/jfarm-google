@@ -78,7 +78,8 @@ const EmployeeModal: React.FC<EmployeeModalProps> = ({ isOpen, onClose, onSave, 
             >
               <option value="Staff">Staff</option>
               <option value="Driver">Driver</option>
-            
+              <option value="Resigned">Resigned</option>
+
             </select>
           </div>
 

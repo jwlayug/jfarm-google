@@ -177,6 +177,7 @@ const Employees: React.FC = () => {
                         <span className={`px-2 py-1 rounded text-xs font-medium
                         ${emp.type === 'Driver' ? 'bg-blue-50 text-blue-600' : 
                             emp.type === 'Staff' ? 'bg-purple-50 text-purple-600' : 
+                            emp.type === 'Resigned' ? 'bg-gray-100 text-gray-600' :
                             'bg-amber-50 text-amber-600'}`}>
                         {emp.type}
                         </span>
