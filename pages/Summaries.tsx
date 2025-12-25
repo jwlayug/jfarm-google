@@ -27,7 +27,7 @@ type TabType = 'employee' | 'group' | 'land';
 
 const Summaries: React.FC = () => {
   const {
-    employees, groups, travels, lands, plates, destinations, drivers, debts, isLoading
+    employees, groups, travels, lands, destinations, plates, drivers, debts, isLoading
   } = useFarmData();
 
   // --- STATE ---
@@ -371,7 +371,8 @@ const Summaries: React.FC = () => {
         travels: filteredTravels,
         employees: employees, // We might want all employees to ensure lookups work, or just relevant ones. Let's send all for safety.
         groups: groups,
-        lands: lands // Include lands for lookups
+        lands: lands, // Include lands for lookups
+        destinations: destinations // Include destinations for lookups
       };
 
       const dataStr = JSON.stringify(exportData, null, 2);

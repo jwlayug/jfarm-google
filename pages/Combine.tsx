@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Upload, FileJson, Loader2, ArrowRight, Merge, Download } from 'lucide-react';
-import { Travel, Employee, Group, Land } from '../types';
+import { Travel, Employee, Group, Land, Destination } from '../types';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -16,13 +16,14 @@ interface SnapshotData {
     employees: Employee[];
     groups: Group[];
     lands?: Land[];
+    destinations?: Destination[];
 }
 
 const Combine: React.FC = () => {
-    const { lands } = useFarmData();
+    const { lands, destinations } = useFarmData();
     const [file1Data, setFile1Data] = useState<SnapshotData | null>(null);
     const [file2Data, setFile2Data] = useState<SnapshotData | null>(null);
-    const [mergedData, setMergedData] = useState<{ travels: Travel[], employees: Employee[], groups: Group[], lands: Land[] } | null>(null);
+    const [mergedData, setMergedData] = useState<{ travels: Travel[], employees: Employee[], groups: Group[], lands: Land[], destinations: Destination[] } | null>(null);
     const [isMerging, setIsMerging] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [isDownloadingPortrait, setIsDownloadingPortrait] = useState(false);
@@ -73,6 +74,12 @@ const Combine: React.FC = () => {
             mergedLands.forEach(l => uniqueLandsMap.set(l.id, l));
             const uniqueLands = Array.from(uniqueLandsMap.values());
 
+            // Merge Destinations
+            const mergedDestinations = [...(file1Data.destinations || []), ...(file2Data.destinations || []), ...destinations];
+            // Dedupe Destinations
+            const uniqueDestinationsMap = new Map<string, Destination>();
+            mergedDestinations.forEach(d => uniqueDestinationsMap.set(d.id, d));
+            const uniqueDestinations = Array.from(uniqueDestinationsMap.values());
 
             // Mappings for File 2 IDs -> File 1 IDs (or new IDs)
             const groupMap = new Map<string, string>(); // OldId -> NewId
@@ -160,7 +167,8 @@ const Combine: React.FC = () => {
                 travels: uniqueTravels,
                 employees: mergedEmployees,
                 groups: mergedGroups,
-                lands: uniqueLands
+                lands: uniqueLands,
+                destinations: uniqueDestinations
             });
             setIsMerging(false);
         }, 500); // Simulate processing
@@ -393,6 +401,7 @@ const Combine: React.FC = () => {
                                 employees={mergedData.employees}
                                 groups={mergedData.groups}
                                 lands={mergedData.lands}
+                                destinations={mergedData.destinations}
                             />
                         </div>
                     </div>

@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Employee, Travel, Group, Land } from '../../types';
+import { Employee, Travel, Group, Land, Destination } from '../../types';
 import { format } from 'date-fns';
 import { X, Minus } from 'lucide-react';
 
@@ -8,13 +8,15 @@ interface AttendancePrintTemplateProps {
     employees: Employee[];
     groups: Group[];
     lands: Land[];
+    destinations: Destination[];
 }
 
 export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, AttendancePrintTemplateProps>(({
     filteredTravels,
     employees,
     groups,
-    lands
+    lands,
+    destinations
 }, ref) => {
 
     // --- FILTERS (Logic matched with Landscape) ---
@@ -38,6 +40,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
         if (count <= 4) {
             return {
                 fontSize: 'text-sm',        // 14px
+                destinationFontSize: '9px', // smaller for long names
                 headerSize: 'text-base',    // 16px
                 padding: 'p-3',
                 empColWidth: 'min-w-[200px]',
@@ -48,6 +51,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
         } else if (count <= 7) {
             return {
                 fontSize: 'text-xs',        // 12px
+                destinationFontSize: '8px', // smaller for long names
                 headerSize: 'text-sm',      // 14px
                 padding: 'p-2',
                 empColWidth: 'min-w-[150px]',
@@ -58,6 +62,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
         } else if (count <= 10) {
             return {
                 fontSize: 'text-[10px]',
+                destinationFontSize: '7px', // smaller for long names
                 headerSize: 'text-xs',      // 12px
                 padding: 'p-1',
                 empColWidth: 'min-w-[120px]',
@@ -68,6 +73,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
         } else {
             return {
                 fontSize: 'text-[9px]',
+                destinationFontSize: '6px', // limit
                 headerSize: 'text-[10px]',
                 padding: 'p-0.5',
                 empColWidth: 'min-w-[100px]',
@@ -224,10 +230,35 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                     </div>
                 </div>
 
+                {/* Destination Row */}
+                <div className="flex bg-slate-50">
+                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                        DESTINATION
+                    </div>
+                    {sortedTravels.map((travel) => {
+                        const destinationObj = destinations.find(d => d.id === travel.destination);
+                        const hasColor = !!destinationObj?.color;
+
+                        return (
+                            <div
+                                key={travel.id}
+                                style={{
+                                    backgroundColor: hasColor ? destinationObj.color : undefined,
+                                    fontSize: config.destinationFontSize // Force inline font size
+                                }}
+                                className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 ${!hasColor ? 'bg-slate-50' : ''} flex items-center justify-center text-center ${hasColor ? 'text-white shadow-sm' : 'text-slate-800'} whitespace-pre-wrap font-bold transition-colors`}
+                            >
+                                {destinationObj?.name || travel.destination || '-'}
+                            </div>
+                        );
+                    })}
+                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                </div>
+
                 {/* Land Name Row */}
                 <div className="flex bg-white">
                     <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
-                        LAND NAME
+                        LAND
                     </div>
                     {sortedTravels.map((travel) => (
                         <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
