@@ -1,12 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { Upload, FileJson, Loader2, ArrowRight, Merge, Download } from 'lucide-react';
-import { Travel, Employee, Group } from '../types';
+import { Travel, Employee, Group, Land } from '../types';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 // Use the requested template
 import { AttendancePrintTemplate } from '../components/summaries/AttendancePrintTemplate';
 import { AttendancePrintTemplatePortrait } from '../components/summaries/AttendancePrintTemplatePortrait';
+import { useFarmData } from '../context/FarmContext';
 
 interface SnapshotData {
     version: number;
@@ -14,12 +15,14 @@ interface SnapshotData {
     travels: Travel[];
     employees: Employee[];
     groups: Group[];
+    lands?: Land[];
 }
 
 const Combine: React.FC = () => {
+    const { lands } = useFarmData();
     const [file1Data, setFile1Data] = useState<SnapshotData | null>(null);
     const [file2Data, setFile2Data] = useState<SnapshotData | null>(null);
-    const [mergedData, setMergedData] = useState<{ travels: Travel[], employees: Employee[], groups: Group[] } | null>(null);
+    const [mergedData, setMergedData] = useState<{ travels: Travel[], employees: Employee[], groups: Group[], lands: Land[] } | null>(null);
     const [isMerging, setIsMerging] = useState(false);
     const [isDownloading, setIsDownloading] = useState(false);
     const [isDownloadingPortrait, setIsDownloadingPortrait] = useState(false);
@@ -62,6 +65,14 @@ const Combine: React.FC = () => {
             // 1. Prepare Base Lists (from File 1)
             const mergedGroups = [...(file1Data.groups || [])];
             const mergedEmployees = [...(file1Data.employees || [])];
+            // Merge lands from files if available, AND include context lands to ensure maximum coverage.
+            const mergedLands = [...(file1Data.lands || []), ...(file2Data.lands || []), ...lands];
+
+            // Dedupe Lands
+            const uniqueLandsMap = new Map<string, Land>();
+            mergedLands.forEach(l => uniqueLandsMap.set(l.id, l));
+            const uniqueLands = Array.from(uniqueLandsMap.values());
+
 
             // Mappings for File 2 IDs -> File 1 IDs (or new IDs)
             const groupMap = new Map<string, string>(); // OldId -> NewId
@@ -148,7 +159,8 @@ const Combine: React.FC = () => {
             setMergedData({
                 travels: uniqueTravels,
                 employees: mergedEmployees,
-                groups: mergedGroups
+                groups: mergedGroups,
+                lands: uniqueLands
             });
             setIsMerging(false);
         }, 500); // Simulate processing
@@ -380,6 +392,7 @@ const Combine: React.FC = () => {
                                 filteredTravels={mergedData.travels}
                                 employees={mergedData.employees}
                                 groups={mergedData.groups}
+                                lands={mergedData.lands}
                             />
                         </div>
                     </div>

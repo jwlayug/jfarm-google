@@ -370,7 +370,8 @@ const Summaries: React.FC = () => {
         exportedAt: new Date().toISOString(),
         travels: filteredTravels,
         employees: employees, // We might want all employees to ensure lookups work, or just relevant ones. Let's send all for safety.
-        groups: groups
+        groups: groups,
+        lands: lands // Include lands for lookups
       };
 
       const dataStr = JSON.stringify(exportData, null, 2);

@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Employee, Travel, Group } from '../../types';
+import { Employee, Travel, Group, Land } from '../../types';
 import { format } from 'date-fns';
 import { X, Minus } from 'lucide-react';
 
@@ -7,12 +7,14 @@ interface AttendancePrintTemplateProps {
     filteredTravels: Travel[];
     employees: Employee[];
     groups: Group[];
+    lands: Land[];
 }
 
 export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, AttendancePrintTemplateProps>(({
     filteredTravels,
     employees,
-    groups
+    groups,
+    lands
 }, ref) => {
 
     // --- FILTERS (Logic matched with Landscape) ---
@@ -220,6 +222,48 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                             return `₱${grandTotal.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
                         })()}
                     </div>
+                </div>
+
+                {/* Land Name Row */}
+                <div className="flex bg-white">
+                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                        LAND NAME
+                    </div>
+                    {sortedTravels.map((travel) => (
+                        <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
+                            {lands.find(l => l.id === travel.land)?.name || travel.land || '-'}
+                        </div>
+                    ))}
+                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                </div>
+
+                {/* Driver Row */}
+                <div className="flex bg-slate-50">
+                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                        DRIVER
+                    </div>
+                    {sortedTravels.map((travel) => {
+                        const driver = employees.find(e => e.id === travel.driver);
+                        return (
+                            <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-slate-50 flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
+                                {driver ? driver.name : '-'}
+                            </div>
+                        );
+                    })}
+                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                </div>
+
+                {/* Ticket Owner Row */}
+                <div className="flex bg-white">
+                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                        TICKET OWNER
+                    </div>
+                    {sortedTravels.map((travel) => (
+                        <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
+                            {travel.ticketOwner || '-'}
+                        </div>
+                    ))}
+                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
                 </div>
             </div>
         </div>
