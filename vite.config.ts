@@ -21,7 +21,8 @@ export default defineConfig(({ mode }) => {
             recharts: ['recharts'],
             html: ['html2canvas', 'date-fns'],
             jspdf: ['jspdf'],
-            genai: ['@google/genai', '@google/generative-ai']
+            genai: ['@google/genai', '@google/generative-ai'],
+            word: ['docx', 'file-saver']
           },
         },
       },

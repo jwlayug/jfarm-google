@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import {
   Download, Users, Layers, Map,
-  Calendar, Filter, Loader2, CreditCard, DollarSign, FileJson
+  Calendar, Filter, Loader2, CreditCard, DollarSign, FileJson, FileText,
 } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
@@ -21,6 +21,7 @@ import { AttendancePrintTemplateHorizontal } from '../components/summaries/Atten
 import { AttendancePrintTemplateVertical } from '../components/summaries/AttendancePrintTemplateVertical';
 import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
+import { generateLandWordReport } from '../utils/wordGenerator';
 
 // --- TYPES ---
 type TabType = 'employee' | 'group' | 'land';
@@ -394,96 +395,17 @@ const Summaries: React.FC = () => {
   };
 
   const handleLandDownload = async () => {
-    if (!landPrintRef.current) return;
     setIsGeneratingLandReport(true);
     try {
-      // 1. Reset any previous spacers/margins
-      const elements = Array.from(landPrintRef.current.querySelectorAll('.break-inside-avoid')) as HTMLElement[];
-      elements.forEach(el => el.style.marginTop = '0px');
-
-      // 2. Calculate Spacers for A4 Pagination
-      // A4 Size at 96 DPI (approximate web standard)
-      // Width: 794px, Height: 1123px
-      const PAGE_HEIGHT = 1080; // Slightly less than 1123 to be safe
-      let currentHeight = 0;
-
-      // Add header height
-      const header = landPrintRef.current.querySelector('.print-header') as HTMLElement;
-      if (header) currentHeight += header.offsetHeight;
-
-      // Add container padding if any (px-8 pb-10 = 32px top + 40px bottom roughly, but we care about vertical flow)
-      // The container has `space-y-8` (2rem = 32px) between elements.
-      // We need to account for this gap in our calculation.
-      const GAP = 32;
-
-      elements.forEach((el, index) => {
-        const elHeight = el.offsetHeight;
-        const siblingGap = index > 0 ? GAP : 0;
-
-        // Calculate potential position including the sibling gap
-        const potentialStart = currentHeight + siblingGap;
-        const potentialEnd = potentialStart + elHeight;
-
-        const startPage = Math.floor(potentialStart / PAGE_HEIGHT);
-        const endPage = Math.floor(potentialEnd / PAGE_HEIGHT);
-
-        if (endPage > startPage) {
-          // Only push if the element is smaller than a page.
-          if (elHeight < PAGE_HEIGHT) {
-            const spaceNeeded = (startPage + 1) * PAGE_HEIGHT - currentHeight;
-            el.style.marginTop = `${spaceNeeded}px`;
-            currentHeight += spaceNeeded + elHeight;
-          } else {
-            // Let it break naturally, restore gap
-            if (index > 0) el.style.marginTop = `${GAP}px`;
-            currentHeight += siblingGap + elHeight;
-          }
-        } else {
-          // Fits on page, restore gap
-          if (index > 0) el.style.marginTop = `${GAP}px`;
-          currentHeight += siblingGap + elHeight;
+      await generateLandWordReport({
+        lands,
+        filteredTravels: travelsWithFinancials,
+        helpers: {
+          formatCurrency,
+          getPlateName,
+          getDestName
         }
       });
-
-      await new Promise(resolve => setTimeout(resolve, 500)); // Wait for layout updates
-
-      // 3. Capture Canvas
-      const canvas = await html2canvas(landPrintRef.current, {
-        scale: 2, // High res for print
-        backgroundColor: '#ffffff',
-        useCORS: true,
-        logging: false,
-        height: landPrintRef.current.scrollHeight,
-        windowHeight: landPrintRef.current.scrollHeight
-      });
-
-      // 4. Generate PDF
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = 210; // A4 width in mm
-      const pdfHeight = 297; // A4 height in mm
-
-      // Calculate dimensions in PDF
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      // Add first page
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
-
-      // Add subsequent pages
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight; // Negative position to show lower parts of image
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
-      }
-
-      pdf.save(`JFarm_Land_Summary_${new Date().toISOString().split('T')[0]}.pdf`);
-
     } catch (error) {
       console.error("Failed to generate land report", error);
       alert("Failed to generate land report.");
@@ -612,8 +534,8 @@ const Summaries: React.FC = () => {
                   disabled={isGeneratingLandReport}
                   className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
                 >
-                  {isGeneratingLandReport ? <Loader2 size={16} className="animate-spin" /> : <Map size={16} />}
-                  <span className="sm:hidden lg:inline">Land Report</span>
+                  {isGeneratingLandReport ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+                  <span className="sm:hidden lg:inline">Land Report (Word)</span>
                 </button>
               )}
 
@@ -873,16 +795,8 @@ const Summaries: React.FC = () => {
       />
 
       {/* LAND SUMMARY PRINT TEMPLATE */}
-      <LandPrintTemplate
-        ref={landPrintRef}
-        lands={lands}
-        filteredTravels={travelsWithFinancials}
-        helpers={{
-          formatCurrency,
-          getPlateName,
-          getDestName
-        }}
-      />
+      {/* LAND SUMMARY PRINT TEMPLATE - REMOVED (Replaced by Word Export) */}
+
 
       {/* ATTENDANCE PRINT TEMPLATES */}
       <div className="absolute top-0 left-0 -z-50 opacity-0 overflow-hidden w-0 h-0">
