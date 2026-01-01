@@ -25,6 +25,7 @@ import Settings from './pages/Settings';
 import Calculator from './pages/Calculator';
 import Combine from './pages/Combine';
 import CalendarPage from './pages/Calendar';
+import Work from './pages/Work';
 
 // Inner App Component to use Context
 const MainApp = () => {
@@ -96,6 +97,8 @@ const MainApp = () => {
             {/* Protected Routes */}
             <Route path="/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
             <Route path="/loans" element={<AdminRoute><Loans /></AdminRoute>} />
+
+            <Route path="/work" element={<AdminRoute><Work /></AdminRoute>} />
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
 
             <Route path="/summaries" element={<Summaries />} />

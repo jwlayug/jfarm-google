@@ -103,6 +103,23 @@ export interface Travel {
   netIncome?: number;
 }
 
+export interface Work {
+  id: string;
+  type: string;
+  wage: number;
+  attendance: {
+    employeeId: string; // References WorkEmployee
+  }[];
+  date: string;
+  createdAt: string;
+}
+
+export interface WorkEmployee {
+  id: string;
+  name: string;
+  type: 'regular' | 'irregular' | 'resign';
+}
+
 export interface Driver {
   id: string;
   employeeId: string;
