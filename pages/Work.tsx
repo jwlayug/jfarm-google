@@ -6,12 +6,16 @@ import WorkEmployeeModal from '../components/modals/WorkEmployeeModal';
 import WorkModal from '../components/modals/WorkModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 import { WorkPeriodFilter } from '../components/summaries/WorkPeriodFilter';
+import { useSearchParams } from 'react-router-dom';
 
 const WorkPage: React.FC = () => {
     const { works, workEmployees, isLoading, services, permissions } = useFarmData();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     // UI State
-    const [activeTab, setActiveTab] = useState<'works' | 'employees' | 'summary'>('works');
+    const activeTab = (searchParams.get('tab') as 'works' | 'employees' | 'summary') || 'works';
+    // const [activeTab, setActiveTab] = useState<'works' | 'employees' | 'summary'>('works'); // Replaced by URL state
+
     const [searchQuery, setSearchQuery] = useState('');
     const [entriesPerPage, setEntriesPerPage] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
@@ -121,6 +125,12 @@ const WorkPage: React.FC = () => {
     };
 
     // --- Handlers ---
+    const handleTabChange = (tab: 'works' | 'employees' | 'summary') => {
+        setSearchParams({ tab });
+        setCurrentPage(1);
+        setSearchQuery('');
+    };
+
     const handleAdd = () => {
         if (!permissions.canCreate) return;
         if (activeTab === 'works') {
@@ -211,22 +221,22 @@ const WorkPage: React.FC = () => {
             {/* Tabs */}
             <div className="flex border-b border-sage-200 gap-6">
                 <button
-                    onClick={() => { setActiveTab('works'); setCurrentPage(1); setSearchQuery(''); }}
-                    className={`pb-3 text-sm font-medium transition-colors border-b-2 px-2 
+                    onClick={() => handleTabChange('works')}
+                    className={`pb-3 text-sm font-medium transition-colors border-b-2 px-2
                     ${activeTab === 'works' ? 'border-sage-600 text-sage-800' : 'border-transparent text-sage-500 hover:text-sage-700'}`}
                 >
                     Work Entries
                 </button>
                 <button
-                    onClick={() => { setActiveTab('employees'); setCurrentPage(1); setSearchQuery(''); }}
-                    className={`pb-3 text-sm font-medium transition-colors border-b-2 px-2 
+                    onClick={() => handleTabChange('employees')}
+                    className={`pb-3 text-sm font-medium transition-colors border-b-2 px-2
                     ${activeTab === 'employees' ? 'border-sage-600 text-sage-800' : 'border-transparent text-sage-500 hover:text-sage-700'}`}
                 >
                     Work Employees
                 </button>
                 <button
-                    onClick={() => { setActiveTab('summary'); setCurrentPage(1); setSearchQuery(''); }}
-                    className={`pb-3 text-sm font-medium transition-colors border-b-2 px-2 
+                    onClick={() => handleTabChange('summary')}
+                    className={`pb-3 text-sm font-medium transition-colors border-b-2 px-2
                     ${activeTab === 'summary' ? 'border-sage-600 text-sage-800' : 'border-transparent text-sage-500 hover:text-sage-700'}`}
                 >
                     Summary
