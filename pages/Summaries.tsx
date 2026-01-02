@@ -527,7 +527,7 @@ const Summaries: React.FC = () => {
               )}
             </div>
 
-            <div className="flex gap-2 lg:ml-auto w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row gap-2 lg:ml-auto w-full sm:w-auto">
               {activeTab === 'land' && (
                 <button
                   onClick={handleLandDownload}
