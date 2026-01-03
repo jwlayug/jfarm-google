@@ -148,6 +148,12 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
                            <span className="text-gray-600">Sugarcane ({travel.bags} bags)</span>
                            <span className="font-medium text-green-700">{formatCurrency(sugarIncome)}</span>
                         </div>
+                        {travel.sugarcane_price !== undefined && (
+                           <div className="flex justify-between pl-4 text-xs">
+                              <span className="text-gray-500">Price per bag</span>
+                              <span className="text-gray-600">{formatCurrency(travel.sugarcane_price)}</span>
+                           </div>
+                        )}
                         <div className="flex justify-between">
                            <span className="text-gray-600">Molasses ({travel.molasses})</span>
                            <span className="font-medium text-green-700">{formatCurrency(molassesIncome)}</span>

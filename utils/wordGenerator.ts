@@ -223,6 +223,9 @@ export const generateLandWordReport = async ({
             if (t.ticketOwner) {
                 routeRuns.push(new TextRun({ text: `\n(${t.ticketOwner})`, font: "Segoe UI", size: 14, italics: true, color: "718096" }));
             }
+            if (t.sugarcane_price) {
+                routeRuns.push(new TextRun({ text: `\nPrice: ${formatCurrency(t.sugarcane_price)}`, font: "Segoe UI", size: 14, italics: true, color: "718096" }));
+            }
 
             allRows.push(new TableRow({
                 children: [

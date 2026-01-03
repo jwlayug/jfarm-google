@@ -174,6 +174,7 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                                     <td className="px-3 py-1.5">
                                         <div className="text-slate-800 ">{t.name}</div>
                                         <div className="text-[9px] text-slate-500">{t.ticket} ➝ {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
+                                        {t.sugarcane_price !== undefined && <div className="text-[9px] text-slate-400">Sugarcane Price: {formatCurrency(t.sugarcane_price)}</div>}
                                     </td>
                                     <td className="px-3 py-1.5 text-right text-slate-700">
                                         {t.tons.toFixed(2)} ➝ <span className={`font-bold ${getBagsColor(t.tons, t.bags)}`}>{t.bags.toFixed(2)}</span>

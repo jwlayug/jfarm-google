@@ -696,7 +696,10 @@ const Summaries: React.FC = () => {
                                   <div>{travel.name} ➝ {travel.ticket}</div>
                                   {travel.ticketOwner && <div className="text-[10px] text-sage-400">Owner: {travel.ticketOwner}</div>}
                                 </td>
-                                <td className="px-6 py-4 text-xs text-sage-600">{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</td>
+                                <td className="px-6 py-4 text-xs text-sage-600">
+                                  <div>{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</div>
+                                  {travel.sugarcane_price !== undefined && <div className="text-[10px] text-sage-400">Sugarcane Price: {formatCurrency(travel.sugarcane_price)}</div>}
+                                </td>
                                 <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
                                 <td className="px-6 py-4 text-right text-xs text-sage-700">
                                   {travel.tons.toFixed(2)} ➝ <span className={`font-bold ${getBagsColor(travel.tons, travel.bags)}`}>{travel.bags.toFixed(2)}</span>
