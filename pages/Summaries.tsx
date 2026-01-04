@@ -18,7 +18,7 @@ import { SummaryCard, PaginationControls } from '../components/summaries/Summary
 import { GeneralPrintTemplate } from '../components/summaries/GeneralPrintTemplate';
 import { LandPrintTemplate } from '../components/summaries/LandPrintTemplate';
 import { AttendancePrintTemplateHorizontal } from '../components/summaries/AttendancePrintTemplateHorizontal';
-import { AttendancePrintTemplateVertical } from '../components/summaries/AttendancePrintTemplateVertical';
+import { AttendancePrintTemplatePortrait } from '../components/summaries/AttendancePrintTemplatePortrait';
 import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
 import { generateLandWordReport } from '../utils/wordGenerator';
@@ -322,18 +322,26 @@ const Summaries: React.FC = () => {
       await new Promise(resolve => setTimeout(resolve, 500)); // Wait for render
 
       const canvas = await html2canvas(attendancePrintVerticalRef.current, {
-        scale: 2,
+        scale: 3, // Higher scale for better quality
         backgroundColor: '#ffffff',
         useCORS: true,
         logging: false,
-        height: attendancePrintVerticalRef.current.scrollHeight,
-        windowHeight: attendancePrintVerticalRef.current.scrollHeight
+        // height: attendancePrintVerticalRef.current.scrollHeight, // Let it calculate naturally
+        // windowHeight: attendancePrintVerticalRef.current.scrollHeight
+        onclone: (doc) => {
+          const element = doc.querySelector('[data-print-container="portrait-v"]') as HTMLElement;
+          if (element) {
+            element.style.visibility = 'visible';
+            element.style.position = 'static';
+            element.style.display = 'block';
+          }
+        }
       });
 
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('l', 'mm', 'a4'); // Landscape for "Vertical" (Wide list of dates)
-      const pdfWidth = 297;
-      const pdfHeight = 210;
+      const imgData = canvas.toDataURL('image/jpeg', 1.0);
+      const pdf = new jsPDF('p', 'mm', 'a4'); // Portrait
+      const pdfWidth = 210;
+      const pdfHeight = 297;
 
       // Calculate dimensions
       const imgWidth = pdfWidth;
@@ -342,17 +350,17 @@ const Summaries: React.FC = () => {
       let heightLeft = imgHeight;
       let position = 0;
 
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
       heightLeft -= pdfHeight;
 
       while (heightLeft > 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
         heightLeft -= pdfHeight;
       }
 
-      pdf.save(`JFarm_Attendance_Vertical_${new Date().toISOString().split('T')[0]}.pdf`);
+      pdf.save(`JFarm_Attendance_Portrait_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (error) {
       console.error("Failed to generate attendance report", error);
       alert("Failed to generate attendance report.");
@@ -802,19 +810,22 @@ const Summaries: React.FC = () => {
 
 
       {/* ATTENDANCE PRINT TEMPLATES */}
-      <div className="absolute top-0 left-0 -z-50 opacity-0 overflow-hidden w-0 h-0">
+      <div className="fixed top-0 left-0 -z-50" style={{ opacity: 0, pointerEvents: 'none' }}>
         <AttendancePrintTemplateHorizontal
           ref={attendancePrintHorizontalRef}
           filteredTravels={filteredTravels}
           employees={employees}
           groups={groups}
         />
-        <AttendancePrintTemplateVertical
-          ref={attendancePrintVerticalRef}
-          filteredTravels={filteredTravels}
-          employees={employees}
-          groups={groups}
-        />
+        <div ref={attendancePrintVerticalRef} data-print-container="portrait-v" className="bg-white w-fit">
+          <AttendancePrintTemplatePortrait
+            filteredTravels={filteredTravels}
+            employees={employees}
+            groups={groups}
+            lands={lands}
+            destinations={destinations}
+          />
+        </div>
       </div>
 
 

@@ -35,51 +35,51 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
     });
 
     // --- RESPONSIVE CONFIG ---
-    // Calculate styles based on number of travels to ensure fit on A4 Portrait (approx 794px width)
     const getConfig = (count: number) => {
+        // Grid Template Logic:
+        // We have a fixed width container (794px).
+        // Earnings column is fixed width.
+        // Employee column gets more weight than Date columns.
+
         if (count <= 4) {
             return {
-                fontSize: 'text-sm',        // 14px
-                destinationFontSize: '9px', // smaller for long names
-                headerSize: 'text-base',    // 16px
-                padding: 'p-3',
-                empColWidth: 'min-w-[200px]',
-                dateColWidth: 'min-w-[90px]',
-                earningsWidth: 'w-32',
-                iconSize: 18
+                fontSize: 'text-sm',
+                destinationFontSize: '9px',
+                headerSize: 'text-base',
+                padding: 'p-2',
+                iconSize: 18,
+                // Employee (2fr), Dates (1fr each), Earnings (128px) -> fills 794px
+                gridTemplate: `2fr repeat(${count}, 1fr) 128px`
             };
         } else if (count <= 7) {
             return {
-                fontSize: 'text-xs',        // 12px
-                destinationFontSize: '8px', // smaller for long names
-                headerSize: 'text-sm',      // 14px
-                padding: 'p-2',
-                empColWidth: 'min-w-[150px]',
-                dateColWidth: 'min-w-[60px]',
-                earningsWidth: 'w-24',
-                iconSize: 16
+                fontSize: 'text-xs',
+                destinationFontSize: '8px',
+                headerSize: 'text-sm',
+                padding: 'p-1.5',
+                iconSize: 16,
+                // Employee (1.8fr), Dates (1fr each), Earnings (96px)
+                gridTemplate: `1.8fr repeat(${count}, 1fr) 96px`
             };
         } else if (count <= 10) {
             return {
                 fontSize: 'text-[10px]',
-                destinationFontSize: '7px', // smaller for long names
-                headerSize: 'text-xs',      // 12px
+                destinationFontSize: '7px',
+                headerSize: 'text-xs',
                 padding: 'p-1',
-                empColWidth: 'min-w-[120px]',
-                dateColWidth: 'min-w-[50px]',
-                earningsWidth: 'w-20',
-                iconSize: 14
+                iconSize: 14,
+                // Employee (1.5fr), Dates (1fr each), Earnings (80px)
+                gridTemplate: `1.5fr repeat(${count}, 1fr) 80px`
             };
         } else {
             return {
                 fontSize: 'text-[9px]',
-                destinationFontSize: '6px', // limit
+                destinationFontSize: '6px',
                 headerSize: 'text-[10px]',
                 padding: 'p-0.5',
-                empColWidth: 'min-w-[100px]',
-                dateColWidth: 'min-w-[40px]',
-                earningsWidth: 'w-16',
-                iconSize: 12
+                iconSize: 12,
+                // Employee (1.2fr), Dates (1fr each), Earnings (64px)
+                gridTemplate: `1.2fr repeat(${count}, 1fr) 64px`
             };
         }
     };
@@ -87,11 +87,10 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
     const config = getConfig(sortedTravels.length);
 
     return (
-        <div ref={ref} className={`bg-white p-8 w-[794px] min-h-screen ${config.fontSize} text-slate-900 font-sans`}>
+        <div ref={ref} className={`bg-white p-8 w-[794px] ${config.fontSize} text-slate-900 font-sans`}>
             <div className="mb-6 border-b-2 border-slate-800 pb-4">
                 <div className="flex justify-between items-end">
                     <div>
-                        {/* Title could go here if needed, but screenshot implies minimal header or it's cut off */}
                         <div className="text-slate-500 font-medium">
                             Generated on: {format(new Date(), 'MMMM dd, yyyy HH:mm')}
                         </div>
@@ -103,18 +102,18 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                 </div>
             </div>
 
-            {/* GRID */}
+            {/* GRID CONTAINER used for Border */}
             <div className="border border-slate-300">
                 {/* Header Row */}
-                <div className="flex bg-slate-100 border-b border-slate-300">
+                <div className="grid bg-slate-100 border-b border-slate-300" style={{ gridTemplateColumns: config.gridTemplate }}>
                     {/* First Col: Employee */}
-                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-center ${config.headerSize}`}>
+                    <div className={`${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-center ${config.headerSize}`}>
                         Employee
                     </div>
 
                     {/* Date Columns */}
                     {sortedTravels.map((travel) => (
-                        <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 font-bold bg-white flex flex-col items-center justify-center text-center`}>
+                        <div key={travel.id} className={`${config.padding} border-r border-slate-300 font-bold bg-white flex flex-col items-center justify-center text-center`}>
                             <span className={`uppercase leading-tight text-slate-700 font-bold ${config.fontSize} whitespace-pre-wrap`}>
                                 {travel.date ? format(new Date(travel.date), 'MMM d').replace(' ', '\n') : '-'}
                             </span>
@@ -122,7 +121,7 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                     ))}
 
                     {/* Last Col: Earnings */}
-                    <div className={`${config.earningsWidth} flex-shrink-0 ${config.padding} font-bold bg-slate-200 flex items-center justify-center ${config.headerSize}`}>
+                    <div className={`${config.padding} font-bold bg-slate-200 flex items-center justify-center ${config.headerSize}`}>
                         Earnings
                     </div>
                 </div>
@@ -132,9 +131,9 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                     let totalEmpEarnings = 0;
 
                     return (
-                        <div key={emp.id} className={`flex border-b border-slate-300 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
+                        <div key={emp.id} className={`grid border-b border-slate-300 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`} style={{ gridTemplateColumns: config.gridTemplate }}>
                             {/* Employee Name */}
-                            <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold text-slate-800 flex items-center ${config.headerSize}`}>
+                            <div className={`${config.padding} border-r border-slate-300 font-bold text-slate-800 flex items-center ${config.headerSize}`}>
                                 <span className={`mr-2 text-slate-500 ${config.fontSize}`}>{idx + 1}.</span>
                                 {emp.name}
                             </div>
@@ -179,14 +178,14 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                                 }
 
                                 return (
-                                    <div key={travel.id} className={`flex-1 ${config.dateColWidth} flex-shrink-0 border-r border-slate-300 flex items-center justify-center bg-white/50`}>
+                                    <div key={travel.id} className={`flex-shrink-0 border-r border-slate-300 flex items-center justify-center bg-white/50`}>
                                         {content}
                                     </div>
                                 );
                             })}
 
                             {/* Total Earnings Cell */}
-                            <div className={`${config.earningsWidth} flex-shrink-0 ${config.padding} font-bold text-slate-900 flex items-center justify-end ${config.headerSize} bg-slate-50/50`}>
+                            <div className={`${config.padding} font-bold text-slate-900 flex items-center justify-end ${config.headerSize} bg-slate-50/50`}>
                                 ₱{totalEmpEarnings.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                             </div>
                         </div>
@@ -194,26 +193,26 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                 })}
 
                 {/* Footer Row (TONS) */}
-                <div className="flex bg-slate-100">
-                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                <div className="grid bg-slate-100" style={{ gridTemplateColumns: config.gridTemplate }}>
+                    <div className={`${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
                         TONS
                     </div>
 
                     {sortedTravels.map((travel) => (
-                        <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-100 flex items-center justify-center text-slate-800 ${config.fontSize}`}>
+                        <div key={travel.id} className={`${config.padding} border-r border-slate-300 font-bold bg-slate-100 flex items-center justify-center text-slate-800 ${config.fontSize}`}>
                             {travel.tons > 0 ? travel.tons.toFixed(2) : '-'}
                         </div>
                     ))}
 
                     {/* Grand Total Earnings */}
-                    <div className={`${config.earningsWidth} flex-shrink-0 ${config.padding} font-bold bg-slate-200 flex items-center justify-end text-slate-900 ${config.headerSize}`}>
+                    <div className={`${config.padding} font-bold bg-slate-200 flex items-center justify-end text-slate-900 ${config.headerSize}`}>
                         {(() => {
                             let grandTotal = 0;
                             relevantEmployees.forEach(emp => {
                                 sortedTravels.forEach(t => {
                                     const att = t.attendance?.find(a => a.employeeId === emp.id);
                                     if (att?.present) {
-                                        const group = groups.find(g => g.id === t.groupId); // Optimize: lookup map?
+                                        const group = groups.find(g => g.id === t.groupId);
                                         if (group) {
                                             const pot = (t.tons || 0) * group.wage;
                                             const staffCount = t.attendance?.filter(a => {
@@ -231,9 +230,9 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                 </div>
 
                 {/* Destination Row */}
-                <div className="flex bg-slate-50">
-                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
-                        DESTINATION
+                <div className="grid bg-slate-50" style={{ gridTemplateColumns: config.gridTemplate }}>
+                    <div className={`${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                        DEST
                     </div>
                     {sortedTravels.map((travel) => {
                         const destinationObj = destinations.find(d => d.id === travel.destination);
@@ -244,59 +243,60 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
                                 key={travel.id}
                                 style={{
                                     backgroundColor: hasColor ? destinationObj.color : undefined,
-                                    fontSize: config.destinationFontSize // Force inline font size
+                                    fontSize: config.destinationFontSize
                                 }}
-                                className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 ${!hasColor ? 'bg-slate-50' : ''} flex items-center justify-center text-center ${hasColor ? 'text-white shadow-sm' : 'text-slate-800'} whitespace-pre-wrap font-bold transition-colors`}
+                                className={`${config.padding} border-r border-slate-300 ${!hasColor ? 'bg-slate-50' : ''} flex items-center justify-center text-center ${hasColor ? 'text-white shadow-sm' : 'text-slate-800'} whitespace-pre-wrap font-bold transition-colors`}
                             >
                                 {destinationObj?.name || travel.destination || '-'}
                             </div>
                         );
                     })}
-                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                    <div className={`bg-slate-200 border-l border-slate-300`} />
                 </div>
 
                 {/* Land Name Row */}
-                <div className="flex bg-white">
-                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                <div className="grid bg-white" style={{ gridTemplateColumns: config.gridTemplate }}>
+                    <div className={`${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
                         LAND
                     </div>
                     {sortedTravels.map((travel) => (
-                        <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
+                        <div key={travel.id} className={`${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
                             {lands.find(l => l.id === travel.land)?.name || travel.land || '-'}
                         </div>
                     ))}
-                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                    <div className={`bg-slate-200 border-l border-slate-300`} />
                 </div>
 
                 {/* Driver Row */}
-                <div className="flex bg-slate-50">
-                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                <div className="grid bg-slate-50" style={{ gridTemplateColumns: config.gridTemplate }}>
+                    <div className={`${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
                         DRIVER
                     </div>
                     {sortedTravels.map((travel) => {
                         const driver = employees.find(e => e.id === travel.driver);
                         return (
-                            <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-slate-50 flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
+                            <div key={travel.id} className={`${config.padding} border-r border-slate-300 bg-slate-50 flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
                                 {driver ? driver.name : '-'}
                             </div>
                         );
                     })}
-                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                    <div className={`bg-slate-200 border-l border-slate-300`} />
                 </div>
 
                 {/* Ticket Owner Row */}
-                <div className="flex bg-white">
-                    <div className={`flex-1 ${config.empColWidth} ${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
-                        TICKET OWNER
+                <div className="grid bg-white" style={{ gridTemplateColumns: config.gridTemplate }}>
+                    <div className={`${config.padding} border-r border-slate-300 font-bold bg-slate-200 flex items-center justify-end uppercase pr-4 ${config.headerSize}`}>
+                        TO
                     </div>
                     {sortedTravels.map((travel) => (
-                        <div key={travel.id} className={`flex-1 ${config.dateColWidth} ${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
+                        <div key={travel.id} className={`${config.padding} border-r border-slate-300 bg-white flex items-center justify-center text-center text-slate-800 ${config.fontSize} whitespace-pre-wrap`}>
                             {travel.ticketOwner || '-'}
                         </div>
                     ))}
-                    <div className={`${config.earningsWidth} flex-shrink-0 bg-slate-200 border-l border-slate-300`} />
+                    <div className={`bg-slate-200 border-l border-slate-300`} />
                 </div>
             </div>
         </div>
     );
 });
+
