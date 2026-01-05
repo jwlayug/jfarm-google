@@ -100,3 +100,9 @@ npm run electron:build
 ## 📄 License
 
 Private / Proprietary software for JFarm Operations.
+
+## New Features
+
+*   **Offline Sync:** (TBD)
+*   **Land Expenses:** (TBD)
+*   **Land Management:** (TBD)
