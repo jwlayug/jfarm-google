@@ -208,10 +208,14 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
 
       let accIncome = 0;
       let accExpense = 0;
+      let accTons = 0;
+      let accBags = 0;
 
       return data.map(d => {
          accIncome += d.income;
          accExpense += d.expense;
+         accTons += (d.tons || 0);
+         accBags += (d.bags || 0);
          // Recalculate profit based on accumulated income and expense
          const accProfit = accIncome - accExpense;
 
@@ -219,7 +223,9 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
             ...d,
             income: accIncome,
             expense: accExpense,
-            profit: accProfit
+            profit: accProfit,
+            tons: accTons,
+            bags: accBags
          };
       });
    }, [data, view]);
