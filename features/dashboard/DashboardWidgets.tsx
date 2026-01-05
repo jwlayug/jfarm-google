@@ -200,89 +200,133 @@ export const StatCard: React.FC<StatCardProps> = ({ label, value, trend, trendUp
    </div>
 );
 
-export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => (
-   <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 flex-1 min-h-[400px]">
-      <div className="flex justify-between items-start mb-6">
-         <div>
-            <h3 className="font-bold text-sage-700 border-l-4 border-sage-400 pl-3 text-lg">Financial Analytics</h3>
-            <p className="text-xs text-gray-400 mt-1 pl-4">Income vs Expenses (Daily)</p>
+export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
+   const [view, setView] = useState<'daily' | 'cumulative'>('daily');
+
+   const chartData = React.useMemo(() => {
+      if (view === 'daily') return data;
+
+      let accIncome = 0;
+      let accExpense = 0;
+
+      return data.map(d => {
+         accIncome += d.income;
+         accExpense += d.expense;
+         // Recalculate profit based on accumulated income and expense
+         const accProfit = accIncome - accExpense;
+
+         return {
+            ...d,
+            income: accIncome,
+            expense: accExpense,
+            profit: accProfit
+         };
+      });
+   }, [data, view]);
+
+   return (
+      <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 flex-1 min-h-[400px]">
+         <div className="flex justify-between items-start mb-6">
+            <div>
+               <h3 className="font-bold text-sage-700 border-l-4 border-sage-400 pl-3 text-lg">Financial Analytics</h3>
+               <p className="text-xs text-gray-400 mt-1 pl-4">Income vs Expenses ({view === 'daily' ? 'Daily' : 'Cumulative'})</p>
+            </div>
+            <div className="flex bg-sage-50 p-1 rounded-lg">
+               <button
+                  onClick={() => setView('daily')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${view === 'daily' ? 'bg-white text-sage-800 shadow-sm' : 'text-sage-500 hover:text-sage-700'}`}
+               >
+                  Daily
+               </button>
+               <button
+                  onClick={() => setView('cumulative')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${view === 'cumulative' ? 'bg-white text-sage-800 shadow-sm' : 'text-sage-500 hover:text-sage-700'}`}
+               >
+                  Cumulative
+               </button>
+            </div>
          </div>
-      </div>
-      <div className="h-[320px] w-full">
-         <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-               <defs>
-                  <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-                     <stop offset="5%" stopColor="#778873" stopOpacity={0.1} />
-                     <stop offset="95%" stopColor="#778873" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-                     <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1} />
-                     <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                  </linearGradient>
-               </defs>
-               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
-               <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9CA3AF', fontSize: 10 }} dy={10} interval="preserveStartEnd" />
-               <YAxis axisLine={false} tickLine={false} tick={{ fill: '#9CA3AF', fontSize: 12 }} />
-               <Tooltip
-                  content={({ active, payload, label }) => {
-                     if (active && payload && payload.length) {
-                        const data = payload[0].payload;
-                        return (
-                           <div className="bg-white p-3 border border-sage-100 shadow-xl rounded-xl text-xs">
-                              <p className="font-bold text-gray-700 mb-2">{label}</p>
-                              <div className="space-y-1 mb-3">
-                                 <p className="flex justify-between gap-4 text-sage-700 font-medium">
-                                    <span>Tons-Bags:</span>
-                                    <span>{data.tons.toFixed(2) || 0}-{data.bags.toFixed(2) || 0}</span>
-                                 </p>
-                                 <p className="flex justify-between gap-4 text-sage-700 font-medium">
-                                    <span>Income:</span>
-                                    <span>₱{data.income.toLocaleString()}</span>
-                                 </p>
-                                 <p className="flex justify-between gap-4 text-red-500 font-medium">
-                                    <span>Expenses:</span>
-                                    <span>₱{data.expense.toLocaleString()}</span>
-                                 </p>
-                                 <div className="border-t border-dashed border-gray-200 my-1"></div>
-                                 <p className="flex justify-between gap-4 text-gray-800 font-bold">
-                                    <span>Profit:</span>
-                                    <span>₱{data.profit.toLocaleString()}</span>
-                                 </p>
-                              </div>
-                              {data.driverNames && (
-                                 <div className="bg-sage-50 p-2 rounded-lg border border-sage-100">
-                                    <p className="text-[10px] text-sage-500 uppercase font-bold mb-1">Driver</p>
-                                    <p className="text-sage-800 font-medium leading-tight">{data.driverNames}</p>
+         <div className="h-[320px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+               <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                  <defs>
+                     <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#778873" stopOpacity={0.1} />
+                        <stop offset="95%" stopColor="#778873" stopOpacity={0} />
+                     </linearGradient>
+                     <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1} />
+                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                     </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9CA3AF', fontSize: 10 }} dy={10} interval="preserveStartEnd" />
+                  <YAxis
+                     axisLine={false}
+                     tickLine={false}
+                     tick={{ fill: '#9CA3AF', fontSize: 12 }}
+                     tickFormatter={(value) => view === 'cumulative' && value >= 1000 ? `${(value / 1000).toFixed(0)}k` : value}
+                  />
+                  <Tooltip
+                     content={({ active, payload, label }) => {
+                        if (active && payload && payload.length) {
+                           const data = payload[0].payload;
+                           return (
+                              <div className="bg-white p-3 border border-sage-100 shadow-xl rounded-xl text-xs">
+                                 <p className="font-bold text-gray-700 mb-2">{label} {view === 'cumulative' && '(Cumulative)'}</p>
+                                 <div className="space-y-1 mb-3">
+                                    <p className="flex justify-between gap-4 text-sage-700 font-medium">
+                                       <span>Tons-Bags:</span>
+                                       <span>{data.tons?.toFixed(2) || 0}-{data.bags?.toFixed(2) || 0}</span>
+                                    </p>
+                                    <p className="flex justify-between gap-4 text-sage-700 font-medium">
+                                       <span>Income:</span>
+                                       <span>₱{data.income.toLocaleString()}</span>
+                                    </p>
+                                    <p className="flex justify-between gap-4 text-red-500 font-medium">
+                                       <span>Expenses:</span>
+                                       <span>₱{data.expense.toLocaleString()}</span>
+                                    </p>
+                                    <div className="border-t border-dashed border-gray-200 my-1"></div>
+                                    <p className="flex justify-between gap-4 text-gray-800 font-bold">
+                                       <span>Profit:</span>
+                                       <span>₱{data.profit.toLocaleString()}</span>
+                                    </p>
                                  </div>
-                              )}
-                           </div>
-                        );
-                     }
-                     return null;
-                  }}
-               />
-               <Area type="monotone" dataKey="income" name="Income" stroke="#778873" strokeWidth={3} fillOpacity={1} fill="url(#colorIncome)" />
-               <Area type="monotone" dataKey="expense" name="Expense" stroke="#ef4444" strokeWidth={3} strokeDasharray="5 5" fillOpacity={1} fill="url(#colorExpense)" />
-               <Brush
-                  dataKey="name"
-                  height={30}
-                  stroke="#778873"
-                  fill="#F1F3E0"
-               />
-            </AreaChart>
-         </ResponsiveContainer>
-      </div>
-      <div className="flex justify-center gap-6 mt-4">
-         <div className="flex items-center gap-2 text-xs text-gray-500">
-            <span className="w-3 h-3 rounded-full bg-[#778873]"></span> Income
+                                 {data.driverNames && view === 'daily' && (
+                                    <div className="bg-sage-50 p-2 rounded-lg border border-sage-100">
+                                       <p className="text-[10px] text-sage-500 uppercase font-bold mb-1">Driver</p>
+                                       <p className="text-sage-800 font-medium leading-tight">{data.driverNames}</p>
+                                    </div>
+                                 )}
+                              </div>
+                           );
+                        }
+                        return null;
+                     }}
+                  />
+                  <Area type="monotone" dataKey="income" name="Income" stroke="#778873" strokeWidth={3} fillOpacity={1} fill="url(#colorIncome)" />
+                  <Area type="monotone" dataKey="expense" name="Expense" stroke="#ef4444" strokeWidth={3} strokeDasharray="5 5" fillOpacity={1} fill="url(#colorExpense)" />
+                  <Brush
+                     dataKey="name"
+                     height={30}
+                     stroke="#778873"
+                     fill="#F1F3E0"
+                  />
+               </AreaChart>
+            </ResponsiveContainer>
          </div>
-         <div className="flex items-center gap-2 text-xs text-gray-500">
-            <span className="w-3 h-3 rounded-full bg-red-500"></span> Expenses
+         <div className="flex justify-center gap-6 mt-4">
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+               <span className="w-3 h-3 rounded-full bg-[#778873]"></span> Income
+            </div>
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+               <span className="w-3 h-3 rounded-full bg-red-500"></span> Expenses
+            </div>
          </div>
       </div>
-   </div>
-);
+   );
+};
 
 export const EmployeePerformanceChart: React.FC<EmployeePerformanceProps> = ({ data }) => {
    // Dynamic height based on data length, minimum 300px
