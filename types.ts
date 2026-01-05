@@ -149,14 +149,6 @@ export interface Land {
   name: string;
 }
 
-export interface LandExpense {
-  id: string;
-  date: string;
-  description: string;
-  amount: number;
-  createdAt: string;
-}
-
 export interface Plate {
   id: string;
   name: string;
