@@ -127,7 +127,7 @@ const LandSummaryModal: React.FC<LandSummaryModalProps> = ({ isOpen, onClose, la
 
                 <div className="p-4 bg-sage-50 border-b border-sage-100 grid grid-cols-3 gap-4 shrink-0">
                     <div className="bg-white p-3 rounded-lg border border-sage-100 shadow-sm">
-                        <div className="text-xs text-sage-500 font-medium uppercase mb-1">Total Net Income</div>
+                        <div className="text-xs text-sage-500 font-medium uppercase mb-1">Total Income</div>
                         <div className="text-xl font-bold text-emerald-600">₱{totalNetIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     </div>
                     <div className="bg-white p-3 rounded-lg border border-sage-100 shadow-sm">
@@ -135,7 +135,7 @@ const LandSummaryModal: React.FC<LandSummaryModalProps> = ({ isOpen, onClose, la
                         <div className="text-xl font-bold text-red-500">₱{totalLandExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     </div>
                     <div className="bg-white p-3 rounded-lg border border-sage-100 shadow-sm">
-                        <div className="text-xs text-sage-500 font-medium uppercase mb-1">New Income</div>
+                        <div className="text-xs text-sage-500 font-medium uppercase mb-1">Net Income</div>
                         <div className={`text-xl font-bold ${totalNewIncome >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
                             ₱{totalNewIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
