@@ -144,6 +144,15 @@ export interface Debt {
   type?: 'debt' | 'payment';
 }
 
+export interface LandExpense {
+  id: string;
+  landId: string;
+  name: string;
+  description: string;
+  amount: number;
+  date: string;
+}
+
 export interface Land {
   id: string;
   name: string;

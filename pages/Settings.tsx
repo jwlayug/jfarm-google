@@ -20,14 +20,16 @@ const COLLECTIONS = [
   'loans',
   'works',
   'workEmployees',
-  'computations'
+  'computations',
+  'landExpenses'
 ];
 
 const Settings: React.FC = () => {
   const {
     activeFarmId, farms, removeFarm, isLoading: isDataLoading,
     employees, groups, travels, lands, plates, destinations,
-    drivers, debts, expenses, loans, works, workEmployees, computations, permissions
+    drivers, debts, expenses, loans, works, workEmployees, computations, permissions,
+    landExpenses
   } = useFarmData();
 
   // State
@@ -76,7 +78,8 @@ const Settings: React.FC = () => {
       loans,
       works,
       workEmployees,
-      computations
+      computations,
+      landExpenses
     };
   };
 
