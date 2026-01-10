@@ -272,3 +272,31 @@ export interface PermissionContext {
   accessibleFarmIds: string[];
   role: 'admin' | 'viewer' | 'none';
 }
+
+// --- Store Types ---
+
+export interface StoreItem {
+  id: string;
+  name: string;
+  description?: string;
+  price: number;
+  stock?: number; // Optional tracking
+  category?: string;
+}
+
+export interface StorePurchase {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  buyerType?: 'employee' | 'owner' | 'work' | 'other';
+  items: {
+    itemId: string;
+    name: string;
+    quantity: number;
+    priceAtPurchase: number;
+  }[];
+  totalAmount: number;
+  isPaid: boolean;
+  date: string; // ISO string
+  createdAt: any; // Firestore timestamp
+}

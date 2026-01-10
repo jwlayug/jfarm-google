@@ -26,6 +26,7 @@ import Calculator from './pages/Calculator';
 import Combine from './pages/Combine';
 import CalendarPage from './pages/Calendar';
 import Work from './pages/Work';
+import Store from './pages/Store';
 
 // Inner App Component to use Context
 const MainApp = () => {
@@ -64,14 +65,6 @@ const MainApp = () => {
     );
   }
 
-  // Admin Route Guard
-  const AdminRoute = ({ children }: { children: React.ReactElement }) => {
-    if (!permissions.canEdit) {
-      return <Navigate to="/" replace />;
-    }
-    return children;
-  };
-
   return (
     <div className="flex h-screen bg-sage-50 overflow-hidden">
       <Sidebar
@@ -99,6 +92,7 @@ const MainApp = () => {
             <Route path="/loans" element={<AdminRoute><Loans /></AdminRoute>} />
 
             <Route path="/work" element={<AdminRoute><Work /></AdminRoute>} />
+            <Route path="/store" element={<AdminRoute><Store /></AdminRoute>} />
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
 
             <Route path="/summaries" element={<Summaries />} />
@@ -117,6 +111,15 @@ const MainApp = () => {
       </main>
     </div>
   );
+};
+
+// Admin Route Guard
+const AdminRoute = ({ children }: { children: React.ReactElement }) => {
+  const { permissions } = useFarmData();
+  if (!permissions.canEdit) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
 };
 
 export default function App() {
