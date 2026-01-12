@@ -75,7 +75,7 @@ const MainApp = () => {
         <Header setSidebarOpen={setSidebarOpen} />
         <div className="flex-1 overflow-y-auto bg-sage-50 p-4 lg:p-8 no-scrollbar">
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/" element={permissions.role === 'store_owner' ? <Navigate to="/store" replace /> : <Dashboard />} />
             <Route path="/employees" element={<Employees />} />
             <Route path="/groups" element={<Groups />} />
             <Route path="/drivers" element={<Drivers />} />
