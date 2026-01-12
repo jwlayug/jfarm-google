@@ -259,7 +259,7 @@ export interface UserFarmAccess {
   userId: string; // Firebase Auth UID
   email?: string; // For display purposes
   farmId: string; // Farm ID, or 'ROOT' for global admin
-  role: 'admin' | 'viewer';
+  role: 'admin' | 'viewer' | 'store_owner';
   createdAt: string;
 }
 
@@ -270,7 +270,7 @@ export interface PermissionContext {
   canCreate: boolean;
   canView: boolean;
   accessibleFarmIds: string[];
-  role: 'admin' | 'viewer' | 'none';
+  role: 'admin' | 'viewer' | 'store_owner' | 'none';
 }
 
 // --- Store Types ---

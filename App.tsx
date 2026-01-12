@@ -92,7 +92,7 @@ const MainApp = () => {
             <Route path="/loans" element={<AdminRoute><Loans /></AdminRoute>} />
 
             <Route path="/work" element={<AdminRoute><Work /></AdminRoute>} />
-            <Route path="/store" element={<AdminRoute><Store /></AdminRoute>} />
+            <Route path="/store" element={<StoreRoute><Store /></StoreRoute>} />
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
 
             <Route path="/summaries" element={<Summaries />} />
@@ -117,6 +117,15 @@ const MainApp = () => {
 const AdminRoute = ({ children }: { children: React.ReactElement }) => {
   const { permissions } = useFarmData();
   if (!permissions.canEdit) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+};
+
+// Store Route Guard (Admin OR Store Owner)
+const StoreRoute = ({ children }: { children: React.ReactElement }) => {
+  const { permissions } = useFarmData();
+  if (!permissions.canEdit && permissions.role !== 'store_owner') {
     return <Navigate to="/" replace />;
   }
   return children;

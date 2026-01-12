@@ -5,197 +5,199 @@ import { UserFarmAccess } from '../types';
 import { getAllUserAccess, grantAccess, revokeAccess } from '../services/permissionService';
 
 const UserManagementPanel: React.FC = () => {
-  const { farms } = useFarmData();
-  const [users, setUsers] = useState<UserFarmAccess[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isAdding, setIsAdding] = useState(false);
+   const { farms } = useFarmData();
+   const [users, setUsers] = useState<UserFarmAccess[]>([]);
+   const [isLoading, setIsLoading] = useState(true);
+   const [isAdding, setIsAdding] = useState(false);
 
-  // Form State
-  const [newUserId, setNewUserId] = useState('');
-  const [newEmail, setNewEmail] = useState('');
-  const [newFarmId, setNewFarmId] = useState('');
-  const [newRole, setNewRole] = useState<'admin' | 'viewer'>('viewer');
+   // Form State
+   const [newUserId, setNewUserId] = useState('');
+   const [newEmail, setNewEmail] = useState('');
+   const [newFarmId, setNewFarmId] = useState('');
+   const [newRole, setNewRole] = useState<'admin' | 'viewer' | 'store_owner'>('viewer');
 
-  const fetchUsers = async () => {
-    setIsLoading(true);
-    try {
-      const data = await getAllUserAccess();
-      setUsers(data);
-    } catch (error) {
-      console.error("Failed to fetch users", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+   const fetchUsers = async () => {
+      setIsLoading(true);
+      try {
+         const data = await getAllUserAccess();
+         setUsers(data);
+      } catch (error) {
+         console.error("Failed to fetch users", error);
+      } finally {
+         setIsLoading(false);
+      }
+   };
 
-  useEffect(() => {
-    fetchUsers();
-  }, []);
+   useEffect(() => {
+      fetchUsers();
+   }, []);
 
-  const handleAddUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newUserId || !newFarmId) return;
+   const handleAddUser = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!newUserId || !newFarmId) return;
 
-    setIsAdding(true);
-    try {
-      await grantAccess({
-        userId: newUserId,
-        email: newEmail,
-        farmId: newFarmId,
-        role: newRole
-      });
-      await fetchUsers();
-      setNewUserId('');
-      setNewEmail('');
-      setNewFarmId('');
-      setNewRole('viewer');
-    } catch (error) {
-      alert("Failed to add user access");
-    } finally {
-      setIsAdding(false);
-    }
-  };
+      setIsAdding(true);
+      try {
+         await grantAccess({
+            userId: newUserId,
+            email: newEmail,
+            farmId: newFarmId,
+            role: newRole
+         });
+         await fetchUsers();
+         setNewUserId('');
+         setNewEmail('');
+         setNewFarmId('');
+         setNewRole('viewer');
+      } catch (error) {
+         alert("Failed to add user access");
+      } finally {
+         setIsAdding(false);
+      }
+   };
 
-  const handleRevoke = async (id: string) => {
-    if (!window.confirm("Are you sure you want to revoke this access?")) return;
-    try {
-      await revokeAccess(id);
-      setUsers(prev => prev.filter(u => u.id !== id));
-    } catch (error) {
-      alert("Failed to revoke access");
-    }
-  };
+   const handleRevoke = async (id: string) => {
+      if (!window.confirm("Are you sure you want to revoke this access?")) return;
+      try {
+         await revokeAccess(id);
+         setUsers(prev => prev.filter(u => u.id !== id));
+      } catch (error) {
+         alert("Failed to revoke access");
+      }
+   };
 
-  return (
-    <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 animate-in fade-in slide-in-from-bottom-4">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-bold text-sage-700 flex items-center gap-2">
-          <Users size={20} /> User Access Management
-        </h2>
-        <span className="text-xs bg-sage-100 text-sage-600 px-2 py-1 rounded-full font-medium border border-sage-200">
-           Admin Only
-        </span>
+   return (
+      <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 animate-in fade-in slide-in-from-bottom-4">
+         <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg font-bold text-sage-700 flex items-center gap-2">
+               <Users size={20} /> User Access Management
+            </h2>
+            <span className="text-xs bg-sage-100 text-sage-600 px-2 py-1 rounded-full font-medium border border-sage-200">
+               Admin Only
+            </span>
+         </div>
+
+         {/* Add User Form */}
+         <form onSubmit={handleAddUser} className="mb-8 bg-sage-50 p-4 rounded-lg border border-sage-200">
+            <h3 className="text-sm font-bold text-sage-700 mb-3">Grant New Access</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+               <div className="lg:col-span-1">
+                  <label className="block text-xs text-sage-500 mb-1">User UID *</label>
+                  <input
+                     type="text"
+                     required
+                     value={newUserId}
+                     onChange={e => setNewUserId(e.target.value)}
+                     placeholder="Firebase UID"
+                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400"
+                  />
+               </div>
+               <div className="lg:col-span-1">
+                  <label className="block text-xs text-sage-500 mb-1">Email (Optional)</label>
+                  <input
+                     type="email"
+                     value={newEmail}
+                     onChange={e => setNewEmail(e.target.value)}
+                     placeholder="user@example.com"
+                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400"
+                  />
+               </div>
+               <div className="lg:col-span-1">
+                  <label className="block text-xs text-sage-500 mb-1">Farm Scope *</label>
+                  <select
+                     required
+                     value={newFarmId}
+                     onChange={e => setNewFarmId(e.target.value)}
+                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 bg-white"
+                  >
+                     <option value="">Select Farm</option>
+                     <option value="ROOT" className="font-bold text-red-600">ROOT (Global Admin)</option>
+                     {farms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  </select>
+               </div>
+               <div className="lg:col-span-1">
+                  <label className="block text-xs text-sage-500 mb-1">Role *</label>
+                  <select
+                     required
+                     value={newRole}
+                     onChange={e => setNewRole(e.target.value as any)}
+                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 bg-white"
+                  >
+                     <option value="viewer">Viewer</option>
+                     <option value="admin">Admin</option>
+                     <option value="store_owner">Store Owner</option>
+                  </select>
+               </div>
+               <div className="lg:col-span-1">
+                  <button
+                     type="submit"
+                     disabled={isAdding}
+                     className="w-full bg-sage-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-sage-700 transition-colors flex items-center justify-center gap-2"
+                  >
+                     {isAdding ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Grant
+                  </button>
+               </div>
+            </div>
+         </form>
+
+         {/* User List */}
+         {isLoading ? (
+            <div className="text-center py-8"><Loader2 size={24} className="animate-spin mx-auto text-sage-400" /></div>
+         ) : (
+            <div className="overflow-x-auto">
+               <table className="w-full text-left border-collapse">
+                  <thead>
+                     <tr className="bg-white border-b border-sage-100 text-xs font-bold text-sage-500 uppercase">
+                        <th className="px-4 py-3">User</th>
+                        <th className="px-4 py-3">Scope</th>
+                        <th className="px-4 py-3">Role</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
+                     </tr>
+                  </thead>
+                  <tbody className="divide-y divide-sage-50">
+                     {users.map(user => (
+                        <tr key={user.id} className="hover:bg-sage-50 transition-colors text-sm">
+                           <td className="px-4 py-3">
+                              <div className="font-medium text-sage-800">{user.email || 'No Email'}</div>
+                              <div className="text-[10px] text-sage-400 font-mono">{user.userId}</div>
+                           </td>
+                           <td className="px-4 py-3">
+                              {user.farmId === 'ROOT' ? (
+                                 <span className="bg-red-100 text-red-600 px-2 py-0.5 rounded text-xs font-bold">ROOT</span>
+                              ) : (
+                                 <span>{farms.find(f => f.id === user.farmId)?.name || user.farmId}</span>
+                              )}
+                           </td>
+                           <td className="px-4 py-3">
+                              <span className={`px-2 py-1 rounded-full text-xs font-medium border ${user.role === 'admin' ? 'bg-purple-50 text-purple-600 border-purple-100' :
+                                    user.role === 'store_owner' ? 'bg-orange-50 text-orange-600 border-orange-100' :
+                                       'bg-blue-50 text-blue-600 border-blue-100'
+                                 }`}>
+                                 {user.role === 'store_owner' ? 'Store Owner' : user.role}
+                              </span>
+                           </td>
+                           <td className="px-4 py-3 text-right">
+                              <button
+                                 onClick={() => handleRevoke(user.id)}
+                                 className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                                 title="Revoke Access"
+                              >
+                                 <Trash2 size={16} />
+                              </button>
+                           </td>
+                        </tr>
+                     ))}
+                     {users.length === 0 && (
+                        <tr>
+                           <td colSpan={4} className="text-center py-6 text-sage-400">No access records found.</td>
+                        </tr>
+                     )}
+                  </tbody>
+               </table>
+            </div>
+         )}
       </div>
-
-      {/* Add User Form */}
-      <form onSubmit={handleAddUser} className="mb-8 bg-sage-50 p-4 rounded-lg border border-sage-200">
-         <h3 className="text-sm font-bold text-sage-700 mb-3">Grant New Access</h3>
-         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-            <div className="lg:col-span-1">
-               <label className="block text-xs text-sage-500 mb-1">User UID *</label>
-               <input 
-                 type="text" 
-                 required
-                 value={newUserId}
-                 onChange={e => setNewUserId(e.target.value)}
-                 placeholder="Firebase UID"
-                 className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400"
-               />
-            </div>
-            <div className="lg:col-span-1">
-               <label className="block text-xs text-sage-500 mb-1">Email (Optional)</label>
-               <input 
-                 type="email" 
-                 value={newEmail}
-                 onChange={e => setNewEmail(e.target.value)}
-                 placeholder="user@example.com"
-                 className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400"
-               />
-            </div>
-            <div className="lg:col-span-1">
-               <label className="block text-xs text-sage-500 mb-1">Farm Scope *</label>
-               <select 
-                 required
-                 value={newFarmId}
-                 onChange={e => setNewFarmId(e.target.value)}
-                 className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 bg-white"
-               >
-                 <option value="">Select Farm</option>
-                 <option value="ROOT" className="font-bold text-red-600">ROOT (Global Admin)</option>
-                 {farms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-               </select>
-            </div>
-            <div className="lg:col-span-1">
-               <label className="block text-xs text-sage-500 mb-1">Role *</label>
-               <select 
-                 required
-                 value={newRole}
-                 onChange={e => setNewRole(e.target.value as any)}
-                 className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 bg-white"
-               >
-                 <option value="viewer">Viewer</option>
-                 <option value="admin">Admin</option>
-               </select>
-            </div>
-            <div className="lg:col-span-1">
-               <button 
-                 type="submit"
-                 disabled={isAdding}
-                 className="w-full bg-sage-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-sage-700 transition-colors flex items-center justify-center gap-2"
-               >
-                 {isAdding ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Grant
-               </button>
-            </div>
-         </div>
-      </form>
-
-      {/* User List */}
-      {isLoading ? (
-         <div className="text-center py-8"><Loader2 size={24} className="animate-spin mx-auto text-sage-400"/></div>
-      ) : (
-         <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-               <thead>
-                  <tr className="bg-white border-b border-sage-100 text-xs font-bold text-sage-500 uppercase">
-                     <th className="px-4 py-3">User</th>
-                     <th className="px-4 py-3">Scope</th>
-                     <th className="px-4 py-3">Role</th>
-                     <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-               </thead>
-               <tbody className="divide-y divide-sage-50">
-                  {users.map(user => (
-                     <tr key={user.id} className="hover:bg-sage-50 transition-colors text-sm">
-                        <td className="px-4 py-3">
-                           <div className="font-medium text-sage-800">{user.email || 'No Email'}</div>
-                           <div className="text-[10px] text-sage-400 font-mono">{user.userId}</div>
-                        </td>
-                        <td className="px-4 py-3">
-                           {user.farmId === 'ROOT' ? (
-                              <span className="bg-red-100 text-red-600 px-2 py-0.5 rounded text-xs font-bold">ROOT</span>
-                           ) : (
-                              <span>{farms.find(f => f.id === user.farmId)?.name || user.farmId}</span>
-                           )}
-                        </td>
-                        <td className="px-4 py-3">
-                           <span className={`px-2 py-1 rounded-full text-xs font-medium border ${
-                              user.role === 'admin' ? 'bg-purple-50 text-purple-600 border-purple-100' : 'bg-blue-50 text-blue-600 border-blue-100'
-                           }`}>
-                              {user.role}
-                           </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                           <button 
-                              onClick={() => handleRevoke(user.id)}
-                              className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-                              title="Revoke Access"
-                           >
-                              <Trash2 size={16} />
-                           </button>
-                        </td>
-                     </tr>
-                  ))}
-                  {users.length === 0 && (
-                     <tr>
-                        <td colSpan={4} className="text-center py-6 text-sage-400">No access records found.</td>
-                     </tr>
-                  )}
-               </tbody>
-            </table>
-         </div>
-      )}
-    </div>
-  );
+   );
 };
 
 export default UserManagementPanel;

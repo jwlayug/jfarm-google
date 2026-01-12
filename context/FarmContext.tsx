@@ -163,12 +163,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const farmAccess = userAccess.find(a => a.farmId === activeFarmId);
       if (farmAccess) {
         const isEditor = farmAccess.role === 'admin'; // Admin on a farm = can edit
+        const isStoreOwner = farmAccess.role === 'store_owner';
         return {
           isAdmin: false,
           canEdit: isEditor,
           canDelete: isEditor,
           canCreate: isEditor,
-          canView: true,
+          canView: true, // Store owners need to view data
           accessibleFarmIds,
           role: farmAccess.role
         };

@@ -82,7 +82,7 @@ const InventoryTab: React.FC = () => {
                         className="w-full pl-10 pr-4 py-2 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
                     />
                 </div>
-                {permissions.canEdit && (
+                {(permissions.canEdit || permissions.role === 'store_owner') && (
                     <button
                         onClick={() => { setEditingItem(null); setIsModalOpen(true); }}
                         className="flex items-center gap-2 bg-sage-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-sage-700 transition-all active:scale-95 shadow-sm hover:shadow"
@@ -102,7 +102,7 @@ const InventoryTab: React.FC = () => {
                                 <th className="px-6 py-4 font-semibold text-gray-600 text-sm">Category</th>
                                 <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Stock</th>
                                 <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Price</th>
-                                {permissions.canEdit && <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Actions</th>}
+                                {(permissions.canEdit || permissions.role === 'store_owner') && <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Actions</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
@@ -132,7 +132,7 @@ const InventoryTab: React.FC = () => {
                                         <td className="px-6 py-4 text-right font-medium text-sage-700">
                                             ₱{item.price.toFixed(2)}
                                         </td>
-                                        {permissions.canEdit && (
+                                        {(permissions.canEdit || permissions.role === 'store_owner') && (
                                             <td className="px-6 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button

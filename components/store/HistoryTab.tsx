@@ -101,7 +101,7 @@ const HistoryTab: React.FC = () => {
                                 <th className="px-6 py-4 font-semibold text-gray-600 text-sm">Employee</th>
                                 <th className="px-6 py-4 font-semibold text-gray-600 text-sm">Items</th>
                                 <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Total Amount</th>
-                                {permissions.canEdit && <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Actions</th>}
+                                {(permissions.canEdit || permissions.role === 'store_owner') && <th className="px-6 py-4 font-semibold text-gray-600 text-sm text-right">Actions</th>}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
@@ -141,7 +141,7 @@ const HistoryTab: React.FC = () => {
                                         <td className="px-6 py-4 text-right font-bold text-sage-700">
                                             ₱{purchase.totalAmount.toFixed(2)}
                                         </td>
-                                        {permissions.canEdit && (
+                                        {(permissions.canEdit || permissions.role === 'store_owner') && (
                                             <td className="px-6 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                                                     <button

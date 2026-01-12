@@ -52,7 +52,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
   const activeFarm = farms.find(f => f.id === activeFarmId);
 
-  const navItems = [
+
+  const allNavItems = [
     { label: 'Dashboard', icon: LayoutDashboard, path: '/' },
     { label: 'Employees', icon: Users, path: '/employees' },
     { label: 'Groups', icon: Layers, path: '/groups' },
@@ -71,6 +72,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     ] : []),
     { label: 'Settings', icon: Settings, path: '/settings' },
   ];
+
+  // Filter for Store Owner
+  const navItems = permissions.role === 'store_owner'
+    ? allNavItems.filter(item => item.path === '/employees')
+    : allNavItems;
 
   const handleLogout = async () => {
     try {
