@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Landmark, Plus, Eye, Edit2, Trash2, RefreshCw, Loader2 } from 'lucide-react';
+import { Landmark, Plus, Eye, Edit2, Trash2, RefreshCw, Loader2, TrendingUp, CircleDollarSign, Calendar } from 'lucide-react';
 import { Loan } from '../types';
 import { useFarmData } from '../context/FarmContext';
 import * as LoanService from '../services/loanService';
@@ -12,6 +12,7 @@ const Loans: React.FC = () => {
   const { loans, isLoading, activeFarmId, permissions } = useFarmData();
 
   // Modal States
+  const [activeTab, setActiveTab] = useState<'active' | 'paid'>('active');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
 
@@ -101,6 +102,13 @@ const Loans: React.FC = () => {
   const activeLoans = loans.filter(l => !l.paid).length;
   const totalActiveBalance = loans.reduce((sum, l) => sum + l.remainingBalance, 0);
 
+  const filteredLoans = useMemo(() => {
+    return loans.filter(loan => {
+      if (activeTab === 'active') return !loan.paid;
+      return loan.paid;
+    });
+  }, [loans, activeTab]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -120,127 +128,197 @@ const Loans: React.FC = () => {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-slate-50 border border-slate-100 p-6 rounded-xl text-center">
-          <p className="text-xs text-slate-500 uppercase font-medium mb-1">Total Loans</p>
-          <p className="text-3xl font-bold text-slate-800">{totalLoans}</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-gradient-to-br from-indigo-500 to-blue-600 p-6 rounded-2xl text-white shadow-lg relative overflow-hidden group">
+          <div className="relative z-10">
+            <p className="text-blue-100 text-sm font-medium mb-1">Total Loans</p>
+            <p className="text-4xl font-bold tracking-tight">{totalLoans}</p>
+          </div>
+          <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110 duration-500">
+            <Landmark size={80} />
+          </div>
         </div>
-        <div className="bg-amber-50 border border-amber-100 p-6 rounded-xl text-center">
-          <p className="text-xs text-amber-600 uppercase font-medium mb-1">Active Loans</p>
-          <p className="text-3xl font-bold text-amber-700">{activeLoans}</p>
+
+        <div className="bg-gradient-to-br from-amber-400 to-orange-500 p-6 rounded-2xl text-white shadow-lg relative overflow-hidden group">
+          <div className="relative z-10">
+            <p className="text-amber-100 text-sm font-medium mb-1">Active Loans</p>
+            <p className="text-4xl font-bold tracking-tight">{activeLoans}</p>
+          </div>
+          <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110 duration-500">
+            <TrendingUp size={80} />
+          </div>
         </div>
-        <div className="bg-red-50 border border-red-100 p-6 rounded-xl text-center">
-          <p className="text-xs text-red-500 uppercase font-medium mb-1">Total Active Loan Balance</p>
-          <p className="text-3xl font-bold text-red-600">₱{totalActiveBalance.toLocaleString()}</p>
+
+        <div className="bg-gradient-to-br from-rose-500 to-pink-600 p-6 rounded-2xl text-white shadow-lg relative overflow-hidden group">
+          <div className="relative z-10">
+            <p className="text-rose-100 text-sm font-medium mb-1">Total Active Balance</p>
+            <p className="text-4xl font-bold tracking-tight">₱{totalActiveBalance.toLocaleString()}</p>
+          </div>
+          <div className="absolute right-0 top-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity transform group-hover:scale-110 duration-500">
+            <CircleDollarSign size={80} />
+          </div>
         </div>
+      </div>
+
+      {/* Tabs & Filters */}
+      <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+        <div className="flex space-x-1 bg-slate-100 p-1.5 rounded-xl w-full sm:w-auto">
+          <button
+            onClick={() => setActiveTab('active')}
+            className={`flex-1 sm:flex-none px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === 'active'
+              ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200'
+              : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
+              }`}
+          >
+            Active Loans
+          </button>
+          <button
+            onClick={() => setActiveTab('paid')}
+            className={`flex-1 sm:flex-none px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${activeTab === 'paid'
+              ? 'bg-white text-slate-800 shadow-sm ring-1 ring-slate-200'
+              : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
+              }`}
+          >
+            Paid History
+          </button>
+        </div>
+        {/* Placeholder for future filters or search if needed */}
       </div>
 
       {/* Loan List */}
       {isLoading ? (
-        <div className="flex justify-center py-12"><Loader2 className="animate-spin text-sage-400" /></div>
+        <div className="flex justify-center py-20">
+          <div className="flex flex-col items-center gap-3">
+            <Loader2 className="animate-spin text-indigo-500" size={32} />
+            <p className="text-slate-400 text-sm">Loading loans...</p>
+          </div>
+        </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          {loans.map((loan) => (
-            <div
-              key={loan.id}
-              className="bg-white rounded-xl shadow-sm border border-sage-100 hover:shadow-md transition-shadow group relative flex flex-col"
-            >
-              {/* CLICKABLE CARD BODY */}
+          {filteredLoans.map((loan) => {
+            const percentPaid = loan.totalAmount > 0
+              ? Math.min(100, Math.round((loan.totalPaidLifetime / loan.totalAmount) * 100))
+              : 0;
+
+            return (
               <div
-                className="p-6 cursor-pointer flex-1"
+                key={loan.id}
                 onClick={() => handleView(loan)}
+                className="group bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-lg hover:border-indigo-100 transition-all duration-300 relative overflow-hidden cursor-pointer"
               >
-                <div className="flex justify-between items-start mb-4">
-                  <div>
-                    <h3 className="text-lg font-bold text-sage-800 flex items-center gap-2">
-                      {loan.description}
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full border ${loan.paid ? 'bg-green-50 text-green-600 border-green-100' : 'bg-amber-50 text-amber-600 border-amber-100'}`}>
-                        {loan.paid ? 'Paid' : 'Active'}
-                      </span>
-                    </h3>
-                    <p className="text-xs text-sage-400 mt-1">Due: {loan.dueDate}</p>
+                {/* Status Strip */}
+                <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${loan.paid ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+
+                <div className="p-6">
+                  {/* Header */}
+                  <div className="flex justify-between items-start mb-6">
+                    <div>
+                      <div className="flex items-center gap-3 mb-1">
+                        <h3 className="text-xl font-bold text-slate-800 group-hover:text-indigo-600 transition-colors">
+                          {loan.description}
+                        </h3>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide border ${loan.paid
+                          ? 'bg-emerald-50 text-emerald-600 border-emerald-100'
+                          : 'bg-amber-50 text-amber-600 border-amber-100'
+                          }`}>
+                          {loan.paid ? 'Paid Off' : 'Active'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-slate-400 text-xs">
+                        <Calendar size={14} />
+                        <span>Due: {loan.dueDate}</span>
+                      </div>
+                    </div>
+
+                    {/* Actions Top Right */}
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {permissions.canEdit && !loan.paid && (
+                        <>
+                          <button
+                            onClick={(e) => handleEdit(e, loan)}
+                            className="p-2 bg-slate-50 text-slate-500 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                            title="Edit"
+                          >
+                            <Edit2 size={16} />
+                          </button>
+                          <button
+                            onClick={(e) => handleOpenRenewal(e, loan)}
+                            className="p-2 bg-slate-50 text-slate-500 rounded-lg hover:bg-amber-50 hover:text-amber-600 transition-colors"
+                            title="Renew"
+                          >
+                            <RefreshCw size={16} />
+                          </button>
+                        </>
+                      )}
+                      {permissions.canDelete && (
+                        <button
+                          onClick={(e) => handleDeleteClick(e, loan.id)}
+                          className="p-2 bg-slate-50 text-slate-500 rounded-lg hover:bg-red-50 hover:text-red-600 transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Progress Section */}
+                  <div className="mb-6">
+                    <div className="flex justify-between text-xs font-semibold text-slate-500 mb-2">
+                      <span>Progress</span>
+                      <span>{percentPaid}% Paid</span>
+                    </div>
+                    <div className="h-2.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-1000 ease-out ${loan.paid ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-400 to-orange-500'}`}
+                        style={{ width: `${percentPaid}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Stats Grid */}
+                  <div className="grid grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Total</p>
+                      <p className="text-sm font-bold text-slate-700">₱{loan.totalAmount.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Paid (All)</p>
+                      <p className="text-sm font-bold text-emerald-600">₱{loan.totalPaidLifetime.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold mb-1">Balance</p>
+                      <p className={`text-sm font-bold ${loan.remainingBalance > 0 ? 'text-rose-600' : 'text-slate-400'}`}>
+                        ₱{loan.remainingBalance.toLocaleString()}
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Total:</span>
-                    <span className="font-bold text-gray-900">₱{loan.totalAmount.toLocaleString()}</span>
+                {/* Footer Action */}
+                <div className="bg-slate-50 px-6 py-3 border-t border-slate-100 flex justify-between items-center group-hover:bg-indigo-50/30 transition-colors">
+                  <div className="text-xs text-slate-400 font-medium">
+                    Last update: {new Date(loan.updatedAt || Date.now()).toLocaleDateString()}
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Paid (Current):</span>
-                    <span className="font-medium text-green-600">₱{loan.totalPaidCurrent.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Paid (Lifetime):</span>
-                    <span className="font-medium text-blue-600">₱{loan.totalPaidLifetime.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between pt-2 border-t border-dashed border-gray-200">
-                    <span className="font-medium text-gray-600">Remaining:</span>
-                    <span className="font-bold text-red-600">₱{loan.remainingBalance.toLocaleString()}</span>
-                  </div>
+                  <span className="text-xs font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                    View Details <Eye size={14} />
+                  </span>
                 </div>
               </div>
+            );
+          })}
 
-              {/* ACTION FOOTER */}
-              <div className="px-6 pb-6 pt-0 flex gap-2 items-center">
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); handleView(loan); }}
-                  className="flex-1 bg-slate-100 text-slate-600 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors"
-                >
-                  <Eye size={14} /> View
-                </button>
-
-                <div className="flex gap-1 relative z-20">
-                  {permissions.canEdit && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={(e) => !loan.paid && handleEdit(e, loan)}
-                        disabled={loan.paid}
-                        className={`p-2 rounded-lg transition-colors cursor-pointer border border-transparent 
-                                        ${loan.paid
-                            ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                            : 'bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700 hover:border-gray-200'
-                          }`}
-                        title={loan.paid ? "Loan is paid" : "Edit"}
-                      >
-                        <Edit2 size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => !loan.paid && handleOpenRenewal(e, loan)}
-                        disabled={loan.paid}
-                        className={`p-2 rounded-lg transition-colors cursor-pointer border border-transparent 
-                                        ${loan.paid
-                            ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                            : 'bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700 hover:border-gray-200'
-                          }`}
-                        title={loan.paid ? "Loan is paid" : "Renew"}
-                      >
-                        <RefreshCw size={16} />
-                      </button>
-                    </>
-                  )}
-                  {permissions.canDelete && (
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteClick(e, loan.id)}
-                      className="p-2 bg-red-50 text-red-400 rounded-lg hover:bg-red-100 hover:text-red-600 transition-colors cursor-pointer border border-transparent hover:border-red-200"
-                      title="Delete"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
+          {filteredLoans.length === 0 && (
+            <div className="col-span-full py-24 flex flex-col items-center justify-center text-center border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50/50">
+              <div className="bg-white p-4 rounded-full shadow-sm mb-4">
+                <Landmark size={32} className="text-slate-300" />
               </div>
-            </div>
-          ))}
-          {loans.length === 0 && (
-            <div className="col-span-full text-center py-12 text-sage-400 border-2 border-dashed border-sage-100 rounded-xl">
-              <Landmark size={48} className="mx-auto mb-2 opacity-50" />
-              <p>No loans found. Add a new loan to get started.</p>
+              <h3 className="text-lg font-semibold text-slate-900 mb-1">No {activeTab} loans found</h3>
+              <p className="text-slate-500 text-sm max-w-md mx-auto">
+                {activeTab === 'active'
+                  ? "Great job! You don't have any pending loans at the moment."
+                  : "No payment history found."}
+              </p>
             </div>
           )}
         </div>
