@@ -8,7 +8,7 @@ import { onAuthStateChanged } from 'firebase/auth';
 import {
   Employee, Group, Travel, Land, Plate,
   Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
-  PermissionContext, UserFarmAccess, Work, WorkEmployee, LandExpense, StoreItem, StorePurchase
+  PermissionContext, UserFarmAccess, Work, WorkEmployee, LandExpense, StoreItem, StorePurchase, StoreReceipt
 } from '../types';
 
 interface FarmContextType {
@@ -34,6 +34,7 @@ interface FarmContextType {
   workEmployees: WorkEmployee[];
   storeItems: StoreItem[];
   storePurchases: StorePurchase[];
+  storeReceipts: StoreReceipt[];
 
   // Permissions
   permissions: PermissionContext;
@@ -60,6 +61,7 @@ interface FarmContextType {
     workEmployees: FirestoreService<WorkEmployee>;
     storeItems: FirestoreService<StoreItem>;
     storePurchases: FirestoreService<StorePurchase>;
+    storeReceipts: FirestoreService<StoreReceipt>;
   }
 }
 
@@ -99,6 +101,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [workEmployees, setWorkEmployees] = useState<WorkEmployee[]>([]);
   const [storeItems, setStoreItems] = useState<StoreItem[]>([]);
   const [storePurchases, setStorePurchases] = useState<StorePurchase[]>([]);
+  const [storeReceipts, setStoreReceipts] = useState<StoreReceipt[]>([]);
 
   const [loadingState, setLoadingState] = useState({
     farms: true,
@@ -106,7 +109,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     plates: true, destinations: true, drivers: true, debts: true,
     expenses: true, loans: true, computations: true,
     works: true, workEmployees: true, landExpenses: true,
-    storeItems: true, storePurchases: true
+    storeItems: true, storePurchases: true, storeReceipts: true
   });
   const [error, setError] = useState<Error | null>(null);
 
@@ -240,6 +243,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setWorkEmployees([]);
     setStoreItems([]);
     setStorePurchases([]);
+    setStoreReceipts([]);
 
     setActiveFarmId(id);
     if (id) localStorage.setItem('activeFarmId', id);
@@ -251,7 +255,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       plates: true, destinations: true, drivers: true, debts: true,
       expenses: true, loans: true, computations: true,
       works: true, workEmployees: true, landExpenses: true,
-      storeItems: true, storePurchases: true
+      storeItems: true, storePurchases: true, storeReceipts: true
     }));
   };
 
@@ -303,6 +307,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       workEmployees: new FirestoreService<WorkEmployee>(getPath('workEmployees')),
       storeItems: new FirestoreService<StoreItem>(getPath('storeItems')),
       storePurchases: new FirestoreService<StorePurchase>(getPath('storePurchases')),
+      storeReceipts: new FirestoreService<StoreReceipt>(getPath('storeReceipts')),
     };
   }, [activeFarmId]);
 
@@ -314,14 +319,14 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setEmployees([]); setGroups([]); setTravels([]); setLands([]); setPlates([]);
       setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
       setWorks([]); setWorkEmployees([]); setLandExpenses([]);
-      setStoreItems([]); setStorePurchases([]);
+      setStoreItems([]); setStorePurchases([]); setStoreReceipts([]);
       setLoadingState(prev => ({
         ...prev,
         employees: false, groups: false, travels: false, lands: false,
         plates: false, destinations: false, drivers: false, debts: false,
         expenses: false, loans: false, computations: false,
         works: false, workEmployees: false, landExpenses: false,
-        storeItems: false, storePurchases: false
+        storeItems: false, storePurchases: false, storeReceipts: false
       }));
 
       return;
@@ -389,6 +394,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (err) => { setError(err); loaded('storePurchases'); },
       [orderBy('date', 'desc')]
     );
+    const unsubStoreReceipts = services.storeReceipts.subscribe(
+      data => { setStoreReceipts(data); loaded('storeReceipts'); },
+      (err) => { setError(err); loaded('storeReceipts'); },
+      [orderBy('date', 'desc')]
+    );
     const unsubWorks = services.works.subscribe(
       data => { setWorks(data); loaded('works'); },
       (err) => { setError(err); loaded('works'); },
@@ -423,7 +433,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubPlt(); unsubDst(); unsubDrv(); unsubDbt();
       unsubExp(); unsubLn(); unsubComp();
       unsubWorks(); unsubWorkEmps(); unsubLandExp();
-      unsubStoreItems(); unsubStorePurchases();
+      unsubStoreItems(); unsubStorePurchases(); unsubStoreReceipts();
     };
   }, [services, permissions.canView]);
 
@@ -432,7 +442,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const value = {
     farms, activeFarmId, setActiveFarmId: handleSetActiveFarm, createFarm: handleCreateFarm, removeFarm: handleRemoveFarm,
     employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
-    landExpenses, storeItems, storePurchases,
+    landExpenses, storeItems, storePurchases, storeReceipts,
     isLoading,
     error,
     services,

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ShoppingCart, User, Plus, Trash2, CheckCircle2, Package, Minus } from 'lucide-react';
+import { Search, ShoppingCart, User, Plus, Trash2, CheckCircle2, Package, Minus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useFarmData } from '../../context/FarmContext';
 import { StoreItem, Employee } from '../../types';
 
@@ -36,6 +36,15 @@ const SalesTab: React.FC = () => {
             return matchesSearch && matchesCategory;
         }),
         [storeItems, searchItem, selectedCategory]);
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 15;
+
+    // Reset pagination on filter change
+    React.useEffect(() => {
+        setCurrentPage(1);
+    }, [searchItem, selectedCategory]);
 
     const addToCart = (item: StoreItem) => {
         setCart(prev => {
@@ -167,9 +176,9 @@ const SalesTab: React.FC = () => {
                 </div>
 
                 {/* Product Grid */}
-                <div className="flex-1 overflow-y-auto pb-2">
+                <div className="flex-1 overflow-y-auto pb-2 flex flex-col">
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {filteredItems.map(item => (
+                        {filteredItems.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(item => (
                             <button
                                 key={item.id}
                                 onClick={() => addToCart(item)}
@@ -199,6 +208,34 @@ const SalesTab: React.FC = () => {
                             </div>
                         )}
                     </div>
+
+                    {/* Pagination Controls */}
+                    {filteredItems.length > ITEMS_PER_PAGE && (
+                        <div className="flex items-center justify-between pt-4 mt-auto">
+                            <div className="text-sm text-gray-400">
+                                Showing <span className="font-medium text-gray-700">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-medium text-gray-700">{Math.min(currentPage * ITEMS_PER_PAGE, filteredItems.length)}</span> of <span className="font-medium text-gray-700">{filteredItems.length}</span> results
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className="p-1.5 rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                >
+                                    <ChevronLeft size={20} className="text-gray-500" />
+                                </button>
+                                <span className="text-sm font-medium text-gray-600">
+                                    {currentPage}/{Math.ceil(filteredItems.length / ITEMS_PER_PAGE)}
+                                </span >
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredItems.length / ITEMS_PER_PAGE), p + 1))}
+                                    disabled={currentPage === Math.ceil(filteredItems.length / ITEMS_PER_PAGE)}
+                                    className="p-1.5 rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                >
+                                    <ChevronRight size={20} className="text-gray-500" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

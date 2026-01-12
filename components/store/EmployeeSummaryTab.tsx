@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { Search, User, CheckCircle2, AlertCircle, ChevronRight, Clock, DollarSign, Briefcase, Star, Users } from 'lucide-react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { Search, User, CheckCircle2, AlertCircle, ChevronRight, Clock, DollarSign, Briefcase, Star, Users, FileText, History, ChevronLeft } from 'lucide-react';
 import { useFarmData } from '../../context/FarmContext';
-import { StorePurchase } from '../../types';
+import { StorePurchase, StoreReceipt } from '../../types';
 import ConfirmationModal from '../modals/ConfirmationModal';
+import ReceiptHistoryModal from '../modals/ReceiptHistoryModal';
+import { jsPDF } from 'jspdf';
 
 interface EmployeeSummary {
     employeeId: string;
@@ -14,20 +16,33 @@ interface EmployeeSummary {
 }
 
 const EmployeeSummaryTab: React.FC = () => {
-    const { storePurchases, employees, services } = useFarmData();
+    const { storePurchases, employees, services, storeReceipts } = useFarmData();
     const [search, setSearch] = useState('');
     const [selectedEmployeeIds, setSelectedEmployeeIds] = useState<string[]>([]);
+
+    // Selection for Unpaid Transactions (Debts)
+    const [selectedTxIds, setSelectedTxIds] = useState<string[]>([]);
+
     const [isUpdating, setIsUpdating] = useState(false);
     const [historyFilter, setHistoryFilter] = useState<'unpaid' | 'paid'>('unpaid');
     const [isPayAllModalOpen, setIsPayAllModalOpen] = useState(false);
+    const [isReceiptHistoryOpen, setIsReceiptHistoryOpen] = useState(false);
+    const [receiptToDelete, setReceiptToDelete] = useState<string | null>(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 6;
+
+    // Reset pagination when filter or selection changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [historyFilter, selectedEmployeeIds, search]);
+
+    // Clear tx selection when filter changes
+    useEffect(() => {
+        setSelectedTxIds([]);
+    }, [historyFilter, selectedEmployeeIds]);
 
     // Filter active employees
     const activeEmployees = useMemo(() => employees.filter(e => e.type !== 'resign'), [employees]);
-
-    // ... (summary memo remains the same, skipping for now) ...
-    // To avoid replacing the huge summary block, I will target a smaller area.
-    // Wait, I can just insert the filteredTransactions logic before the return.
-
 
     // Aggregate Data
     const summary = useMemo(() => {
@@ -68,9 +83,6 @@ const EmployeeSummaryTab: React.FC = () => {
             }
         });
 
-        // Sort: Debt > Name. 
-        // Maybe prioritize Owner/Work at bottom or top?
-        // Let's stick to debt sort first.
         return Array.from(acc.values()).sort((a, b) => b.totalDebt - a.totalDebt || a.employeeName.localeCompare(b.employeeName));
     }, [storePurchases, activeEmployees]);
 
@@ -78,7 +90,6 @@ const EmployeeSummaryTab: React.FC = () => {
         summary.filter(s => s.employeeName.toLowerCase().includes(search.toLowerCase())),
         [summary, search]);
 
-    // Derived state for the modal/details view
     // Derived state for the modal/details view
     const selectedSummaryData = useMemo(() => {
         if (selectedEmployeeIds.length === 0) return null;
@@ -101,6 +112,10 @@ const EmployeeSummaryTab: React.FC = () => {
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [storePurchases, selectedEmployeeIds]);
 
+    const filteredTransactions = useMemo(() => {
+        return employeeTransactions.filter(tx => historyFilter === 'unpaid' ? !tx.isPaid : tx.isPaid);
+    }, [employeeTransactions, historyFilter]);
+
     const togglePaymentStatus = async (purchase: StorePurchase) => {
         setIsUpdating(true);
         try {
@@ -115,6 +130,7 @@ const EmployeeSummaryTab: React.FC = () => {
         }
     };
 
+    // Pay All / Pay Selected Logic
     const handlePayAllClick = () => {
         setIsPayAllModalOpen(true);
     };
@@ -122,23 +138,174 @@ const EmployeeSummaryTab: React.FC = () => {
     const confirmPayAll = async () => {
         setIsUpdating(true);
         try {
-            // Execute all updates in parallel
-            await Promise.all(filteredTransactions.map(tx =>
+            // If selection exists, pay ONLY selected. Else, pay ALL filtered (unpaid).
+            const txsToPay = selectedTxIds.length > 0
+                ? filteredTransactions.filter(tx => selectedTxIds.includes(tx.id))
+                : filteredTransactions;
+
+            await Promise.all(txsToPay.map(tx =>
                 services.storePurchases.update(tx.id, { isPaid: true })
             ));
+
+            // Clear selection after payment
+            setSelectedTxIds([]);
             setIsPayAllModalOpen(false);
         } catch (error) {
             console.error("Failed to batch update", error);
-            alert("Failed to pay all transactions");
+            alert("Failed to pay transactions");
         } finally {
             setIsUpdating(false);
         }
     };
 
-    const filteredTransactions = useMemo(() => {
-        return employeeTransactions.filter(tx => historyFilter === 'unpaid' ? !tx.isPaid : tx.isPaid);
-    }, [employeeTransactions, historyFilter]);
+    // Receipt Generation Logic (For Unpaid/Selected Items)
+    const generateReceipt = async () => {
+        if (selectedTxIds.length === 0) return;
 
+        const selectedTx = filteredTransactions.filter(tx => selectedTxIds.includes(tx.id));
+
+        // Calculate estimated height
+        let estimatedHeight = 50;
+        selectedTx.forEach(tx => {
+            estimatedHeight += 15;
+            estimatedHeight += tx.items.length * 6;
+        });
+
+        // Initialize for Thermal Printer (80mm width)
+        const doc = new jsPDF({
+            orientation: 'portrait',
+            unit: 'mm',
+            format: [80, estimatedHeight]
+        });
+
+        const width = 80;
+        const margin = 5;
+        let y = 10;
+
+        // Helper for centered text
+        const centerText = (text: string, yPos: number, size = 10, bold = false) => {
+            doc.setFontSize(size);
+            doc.setFont("helvetica", bold ? "bold" : "normal");
+            doc.text(text, width / 2, yPos, { align: 'center' });
+        };
+
+        // Header
+        centerText("JFARM STORE", y, 14, true);
+        y += 6;
+        centerText("Payment Receipt", y, 10);
+        y += 6;
+
+        doc.setFontSize(8);
+        doc.setFont("helvetica", "normal");
+        doc.text(`Date: ${new Date().toLocaleDateString()}`, margin, y);
+        doc.text(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), width - margin, y, { align: 'right' });
+        y += 4;
+
+        // Divider
+        doc.setLineWidth(0.1);
+        doc.line(margin, y, width - margin, y);
+        y += 5;
+
+        // Content
+        selectedTx.forEach((tx) => {
+            doc.setFontSize(9);
+            doc.setFont("helvetica", "bold");
+            doc.text(tx.employeeName, margin, y);
+
+            const dateStr = new Date(tx.date).toLocaleDateString();
+            doc.setFontSize(8);
+            doc.setFont("helvetica", "normal");
+            doc.text(dateStr, width - margin, y, { align: 'right' });
+            y += 4;
+
+            doc.setFontSize(9);
+            tx.items.forEach(item => {
+                doc.text(`${item.quantity}x ${item.name}`, margin, y);
+                y += 4;
+            });
+
+            doc.setFont("helvetica", "bold");
+            doc.text(`P${tx.totalAmount.toLocaleString()}`, width - margin, y, { align: 'right' });
+            y += 2;
+
+            // Dashed separator
+            (doc as any).setLineDash([1, 1], 0);
+            doc.line(margin, y + 2, width - margin, y + 2);
+            (doc as any).setLineDash([], 0);
+            y += 6;
+        });
+
+        // Total
+        y += 2;
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.text("GRAND TOTAL", margin, y);
+        const total = selectedTx.reduce((sum, tx) => sum + tx.totalAmount, 0);
+        doc.text(`P${total.toLocaleString()}`, width - margin, y, { align: 'right' });
+        y += 8;
+
+        centerText("Thank you!", y, 9, false);
+
+        // Save PDF
+        const dateISO = new Date().toISOString();
+        doc.save(`Receipt-${dateISO.split('T')[0]}.pdf`);
+
+        // Record Receipt History
+        try {
+            const receipt: Omit<StoreReceipt, 'id'> = {
+                receiptNumber: `RCPT-${Date.now()}`,
+                date: dateISO,
+                employeeIds: [...new Set(selectedTx.map(tx => tx.employeeId))],
+                employeeNames: [...new Set(selectedTx.map(tx => tx.employeeName))],
+                totalAmount: total,
+                transactionIds: selectedTx.map(tx => tx.id),
+                itemsSnapshot: selectedTx.flatMap(tx => tx.items.map(i => ({
+                    name: i.name,
+                    quantity: i.quantity,
+                    amount: i.priceAtPurchase * i.quantity // Approximating amount per line item
+                }))),
+                createdAt: dateISO
+            };
+            await services.storeReceipts.add(receipt);
+        } catch (error) {
+            console.error("Failed to save receipt history", error);
+        }
+    };
+
+
+    const handleDeleteReceipt = (id: string) => {
+        setReceiptToDelete(id);
+    };
+
+    const confirmDeleteReceipt = async () => {
+        if (!receiptToDelete) return;
+        setIsUpdating(true);
+        try {
+            await services.storeReceipts.delete(receiptToDelete);
+            setReceiptToDelete(null);
+        } catch (error) {
+            console.error("Failed to delete receipt", error);
+            alert("Failed to delete receipt");
+        } finally {
+            setIsUpdating(false);
+        }
+    };
+
+    const toggleTxSelection = (id: string) => {
+        setSelectedTxIds(prev =>
+            prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
+        );
+    };
+
+    const toggleAllTxSelection = () => {
+        if (selectedTxIds.length === filteredTransactions.length) {
+            setSelectedTxIds([]);
+        } else {
+            setSelectedTxIds(filteredTransactions.map(tx => tx.id));
+        }
+    };
+
+    // Employee Selection
     const toggleSelection = (id: string) => {
         setSelectedEmployeeIds(prev =>
             prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id]
@@ -192,7 +359,7 @@ const EmployeeSummaryTab: React.FC = () => {
                                         <input
                                             type="checkbox"
                                             className="rounded border-gray-300 text-sage-600 focus:ring-sage-500"
-                                            checked={filteredSummary.length > 0 && filteredSummary.length === selectedEmployeeIds.length} // Simplified check, assumes filtered list is selected
+                                            checked={filteredSummary.length > 0 && filteredSummary.length === selectedEmployeeIds.length}
                                             onChange={(e) => e.target.checked ? selectAllFiltered() : clearSelection()}
                                         />
                                     </th>
@@ -292,11 +459,19 @@ const EmployeeSummaryTab: React.FC = () => {
                                         : `Combined History: ${selectedSummaryData?.names}`}
                                 </p>
                             </div>
-                            <div className="text-right shrink-0">
-                                <div className="text-xs text-gray-500 uppercase font-bold tracking-wider">Total Debt</div>
-                                <div className={`text-2xl font-black ${selectedSummaryData?.totalDebt && selectedSummaryData.totalDebt > 0 ? 'text-red-600' : 'text-green-600'}`}>
-                                    ₱{selectedSummaryData?.totalDebt.toLocaleString()}
+                            <div className="flex flex-col items-end gap-1">
+                                <div className="text-right shrink-0">
+                                    <div className="text-xs text-gray-500 uppercase font-bold tracking-wider">Total Debt</div>
+                                    <div className={`text-2xl font-black ${selectedSummaryData?.totalDebt && selectedSummaryData.totalDebt > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                                        ₱{selectedSummaryData?.totalDebt.toLocaleString()}
+                                    </div>
                                 </div>
+                                <button
+                                    onClick={() => setIsReceiptHistoryOpen(true)}
+                                    className="text-xs flex items-center gap-1 text-sage-600 hover:text-sage-700 font-medium"
+                                >
+                                    <History size={14} /> Receipt History
+                                </button>
                             </div>
                         </div>
 
@@ -327,15 +502,38 @@ const EmployeeSummaryTab: React.FC = () => {
                                 </button>
                             </div>
 
+                            {/* Unpaid Tab Actions */}
                             {historyFilter === 'unpaid' && filteredTransactions.length > 0 && (
-                                <button
-                                    onClick={handlePayAllClick}
-                                    disabled={isUpdating}
-                                    className="px-4 py-1.5 text-sm font-bold text-white bg-sage-600 hover:bg-sage-700 rounded-md shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <CheckCircle2 size={16} />
-                                    Pay All
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <label className="flex items-center gap-2 text-xs font-medium text-gray-600 px-3 py-1.5 bg-gray-50 rounded-md cursor-pointer hover:bg-gray-100 transition-colors">
+                                        <input
+                                            type="checkbox"
+                                            checked={filteredTransactions.length > 0 && selectedTxIds.length === filteredTransactions.length}
+                                            onChange={toggleAllTxSelection}
+                                            className="rounded border-gray-300 text-sage-600 focus:ring-sage-500"
+                                        />
+                                        Select All
+                                    </label>
+
+                                    {selectedTxIds.length > 0 && (
+                                        <button
+                                            onClick={generateReceipt}
+                                            className="px-4 py-1.5 text-sm font-bold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-md shadow-sm transition-colors flex items-center gap-2"
+                                        >
+                                            <FileText size={16} />
+                                            Receipt ({selectedTxIds.length})
+                                        </button>
+                                    )}
+
+                                    <button
+                                        onClick={handlePayAllClick}
+                                        disabled={isUpdating}
+                                        className="px-4 py-1.5 text-sm font-bold text-white bg-sage-600 hover:bg-sage-700 rounded-md shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        <CheckCircle2 size={16} />
+                                        {selectedTxIds.length > 0 ? `Pay Selected (${selectedTxIds.length})` : 'Pay All'}
+                                    </button>
+                                </div>
                             )}
                         </div>
                     </div>
@@ -357,13 +555,24 @@ const EmployeeSummaryTab: React.FC = () => {
                             </div>
                         ) : (
                             <div className="space-y-3">
-                                {filteredTransactions.map(tx => (
+                                {filteredTransactions.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(tx => (
                                     <div
                                         key={tx.id}
                                         className={`bg-white p-4 rounded-xl border shadow-sm transition-all flex flex-col sm:flex-row sm:items-center gap-4
                                             ${!tx.isPaid ? 'border-red-100 shadow-red-100/50' : 'border-gray-100 opacity-75 hover:opacity-100'}
+                                            ${selectedTxIds.includes(tx.id) ? 'ring-2 ring-sage-400 bg-sage-50/30' : ''}
                                         `}
                                     >
+                                        {historyFilter === 'unpaid' && (
+                                            <div className="shrink-0">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedTxIds.includes(tx.id)}
+                                                    onChange={() => toggleTxSelection(tx.id)}
+                                                    className="w-4 h-4 rounded border-gray-300 text-sage-600 focus:ring-sage-500"
+                                                />
+                                            </div>
+                                        )}
                                         <div className="flex-1">
                                             <div className="flex items-center gap-2 text-xs text-gray-400 mb-1">
                                                 {selectedEmployeeIds.length > 1 && (
@@ -405,11 +614,40 @@ const EmployeeSummaryTab: React.FC = () => {
                                             </label>
                                         </div>
                                     </div>
+
                                 ))}
+
+                                {/* Pagination Controls */}
+                                {filteredTransactions.length > ITEMS_PER_PAGE && (
+                                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                                        <div className="text-sm text-gray-400">
+                                            Showing <span className="font-medium text-gray-700">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-medium text-gray-700">{Math.min(currentPage * ITEMS_PER_PAGE, filteredTransactions.length)}</span> of <span className="font-medium text-gray-700">{filteredTransactions.length}</span> results
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                                disabled={currentPage === 1}
+                                                className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                            >
+                                                <ChevronLeft size={20} className="text-gray-500" />
+                                            </button>
+                                            <span className="text-sm font-medium text-gray-600">
+                                                Page {currentPage} of {Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)}
+                                            </span>
+                                            <button
+                                                onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE), p + 1))}
+                                                disabled={currentPage === Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)}
+                                                className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                            >
+                                                <ChevronRight size={20} className="text-gray-500" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </div>
-                </div>
+                </div >
             ) : (
                 <div className="hidden lg:flex flex-1 items-center justify-center bg-gray-50 rounded-xl border border-dashed border-gray-200 text-gray-400 flex-col gap-3">
                     <User size={48} className="opacity-20" />
@@ -421,14 +659,36 @@ const EmployeeSummaryTab: React.FC = () => {
                 isOpen={isPayAllModalOpen}
                 onClose={() => setIsPayAllModalOpen(false)}
                 onConfirm={confirmPayAll}
-                title="Confirm Pay All"
-                message={`Are you sure you want to mark ${filteredTransactions.length} transactions as PAID? Total: ₱${filteredTransactions.reduce((acc, curr) => acc + curr.totalAmount, 0).toLocaleString()}`}
-                confirmLabel="Pay All"
+                title={selectedTxIds.length > 0 ? "Confirm Pay Selected" : "Confirm Pay All"}
+                message={selectedTxIds.length > 0
+                    ? `Mark ${selectedTxIds.length} selected transactions as PAID? Total: ₱${filteredTransactions.filter(tx => selectedTxIds.includes(tx.id)).reduce((acc, curr) => acc + curr.totalAmount, 0).toLocaleString()}`
+                    : `Are you sure you want to mark ${filteredTransactions.length} transactions as PAID? Total: ₱${filteredTransactions.reduce((acc, curr) => acc + curr.totalAmount, 0).toLocaleString()}`
+                }
+                confirmLabel={selectedTxIds.length > 0 ? "Pay Selected" : "Pay All"}
                 confirmStyle="success"
                 isLoading={isUpdating}
             />
-        </div>
+
+            <ConfirmationModal
+                isOpen={!!receiptToDelete}
+                onClose={() => setReceiptToDelete(null)}
+                onConfirm={confirmDeleteReceipt}
+                title="Delete Receipt History"
+                message="Are you sure you want to delete this receipt record? This action cannot be undone."
+                confirmLabel="Delete"
+                confirmStyle="danger"
+                isLoading={isUpdating}
+            />
+
+            <ReceiptHistoryModal
+                isOpen={isReceiptHistoryOpen}
+                onClose={() => setIsReceiptHistoryOpen(false)}
+                receipts={storeReceipts || []}
+                onDelete={handleDeleteReceipt}
+            />
+        </div >
     );
 };
+
 
 export default EmployeeSummaryTab;

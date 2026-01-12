@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Plus, Edit2, Trash2, Package } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Package, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useFarmData } from '../../context/FarmContext';
 import { StoreItem } from '../../types';
 import StoreItemModal from './StoreItemModal';
@@ -16,6 +16,15 @@ const InventoryTab: React.FC = () => {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [itemToDelete, setItemToDelete] = useState<StoreItem | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 10;
+
+    // Reset pagination on search
+    React.useEffect(() => {
+        setCurrentPage(1);
+    }, [search]);
 
     const filteredItems = storeItems.filter(item =>
         item.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -107,7 +116,7 @@ const InventoryTab: React.FC = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredItems.map(item => (
+                                filteredItems.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(item => (
                                     <tr key={item.id} className="hover:bg-gray-50/50 transition-colors group">
                                         <td className="px-6 py-4 font-medium text-gray-900">{item.name}</td>
                                         <td className="px-6 py-4 text-gray-500 text-sm">
@@ -146,6 +155,34 @@ const InventoryTab: React.FC = () => {
                             )}
                         </tbody>
                     </table>
+
+                    {/* Pagination Controls */}
+                    {filteredItems.length > ITEMS_PER_PAGE && (
+                        <div className="flex items-center justify-between p-4 border-t border-gray-100 bg-gray-50/50">
+                            <div className="text-sm text-gray-400">
+                                Showing <span className="font-medium text-gray-700">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-medium text-gray-700">{Math.min(currentPage * ITEMS_PER_PAGE, filteredItems.length)}</span> of <span className="font-medium text-gray-700">{filteredItems.length}</span> results
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className="p-1 rounded-md hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                >
+                                    <ChevronLeft size={20} className="text-gray-500" />
+                                </button>
+                                <span className="text-sm font-medium text-gray-600">
+                                    Page {currentPage} of {Math.ceil(filteredItems.length / ITEMS_PER_PAGE)}
+                                </span >
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredItems.length / ITEMS_PER_PAGE), p + 1))}
+                                    disabled={currentPage === Math.ceil(filteredItems.length / ITEMS_PER_PAGE)}
+                                    className="p-1 rounded-md hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                >
+                                    <ChevronRight size={20} className="text-gray-500" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

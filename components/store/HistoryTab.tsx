@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Calendar, User, Edit2, Trash2 } from 'lucide-react';
+import { Search, Calendar, User, Edit2, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useFarmData } from '../../context/FarmContext';
 import { StorePurchase } from '../../types';
 import EditPurchaseModal from './EditPurchaseModal';
@@ -15,6 +15,15 @@ const HistoryTab: React.FC = () => {
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
     const [purchaseToDelete, setPurchaseToDelete] = useState<StorePurchase | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+
+    // Pagination
+    const [currentPage, setCurrentPage] = useState(1);
+    const ITEMS_PER_PAGE = 10;
+
+    // Reset pagination on search
+    React.useEffect(() => {
+        setCurrentPage(1);
+    }, [search]);
 
     const filteredPurchases = useMemo(() =>
         storePurchases.filter(p =>
@@ -103,7 +112,7 @@ const HistoryTab: React.FC = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                filteredPurchases.map(purchase => (
+                                filteredPurchases.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(purchase => (
                                     <tr key={purchase.id} className="hover:bg-gray-50/50 transition-colors group">
                                         <td className="px-6 py-4 text-gray-600 text-sm whitespace-nowrap">
                                             <div className="flex items-center gap-2">
@@ -156,6 +165,34 @@ const HistoryTab: React.FC = () => {
                             )}
                         </tbody>
                     </table>
+
+                    {/* Pagination Controls */}
+                    {filteredPurchases.length > ITEMS_PER_PAGE && (
+                        <div className="flex items-center justify-between p-4 border-t border-gray-100 bg-gray-50/50">
+                            <div className="text-sm text-gray-400">
+                                Showing <span className="font-medium text-gray-700">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-medium text-gray-700">{Math.min(currentPage * ITEMS_PER_PAGE, filteredPurchases.length)}</span> of <span className="font-medium text-gray-700">{filteredPurchases.length}</span> results
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage === 1}
+                                    className="p-1 rounded-md hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                >
+                                    <ChevronLeft size={20} className="text-gray-500" />
+                                </button>
+                                <span className="text-sm font-medium text-gray-600">
+                                    Page {currentPage} of {Math.ceil(filteredPurchases.length / ITEMS_PER_PAGE)}
+                                </span >
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredPurchases.length / ITEMS_PER_PAGE), p + 1))}
+                                    disabled={currentPage === Math.ceil(filteredPurchases.length / ITEMS_PER_PAGE)}
+                                    className="p-1 rounded-md hover:bg-gray-200 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                >
+                                    <ChevronRight size={20} className="text-gray-500" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

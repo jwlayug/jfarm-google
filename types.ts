@@ -300,3 +300,19 @@ export interface StorePurchase {
   date: string; // ISO string
   createdAt: any; // Firestore timestamp
 }
+
+export interface StoreReceipt {
+  id: string;
+  receiptNumber: string;
+  date: string;
+  employeeIds: string[];
+  employeeNames: string[]; // Snapshot for display
+  totalAmount: number;
+  transactionIds: string[];
+  itemsSnapshot: {
+    name: string;
+    quantity: number;
+    amount: number;
+  }[];
+  createdAt: string;
+}
