@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Search, Plus, Edit2, Trash2, Package, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Plus, Edit2, Trash2, Package, ChevronLeft, ChevronRight, PackagePlus } from 'lucide-react';
 import { useFarmData } from '../../context/FarmContext';
 import { StoreItem } from '../../types';
 import StoreItemModal from './StoreItemModal';
+import AddStockModal from './AddStockModal';
 import DeleteConfirmationModal from '@/components/modals/DeleteConfirmationModal';
 
 const InventoryTab: React.FC = () => {
@@ -11,6 +12,11 @@ const InventoryTab: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<StoreItem | null>(null);
     const [isSaving, setIsSaving] = useState(false);
+
+    // Add Stock Modal State
+    const [isAddStockModalOpen, setIsAddStockModalOpen] = useState(false);
+    const [itemToAddStock, setItemToAddStock] = useState<StoreItem | null>(null);
+    const [isAddingStock, setIsAddingStock] = useState(false);
 
     // Delete Modal State
     const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -46,6 +52,23 @@ const InventoryTab: React.FC = () => {
             alert("Failed to save item.");
         } finally {
             setIsSaving(false);
+        }
+    };
+
+    const handleAddStockSave = async (quantity: number) => {
+        if (!itemToAddStock) return;
+        setIsAddingStock(true);
+        try {
+            await services.storeItems.update(itemToAddStock.id, {
+                stock: (itemToAddStock.stock || 0) + quantity
+            });
+            setIsAddStockModalOpen(false);
+            setItemToAddStock(null);
+        } catch (error) {
+            console.error("Error adding stock:", error);
+            alert("Failed to add stock.");
+        } finally {
+            setIsAddingStock(false);
         }
     };
 
@@ -138,8 +161,16 @@ const InventoryTab: React.FC = () => {
                                                     <button
                                                         onClick={() => { setEditingItem(item); setIsModalOpen(true); }}
                                                         className="p-1.5 text-gray-400 hover:text-sage-600 hover:bg-sage-50 rounded transition-colors"
+                                                        title="Edit Item"
                                                     >
                                                         <Edit2 size={16} />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => { setItemToAddStock(item); setIsAddStockModalOpen(true); }}
+                                                        className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors"
+                                                        title="Add Stock"
+                                                    >
+                                                        <PackagePlus size={16} />
                                                     </button>
                                                     <button
                                                         onClick={() => confirmDelete(item)}
@@ -192,6 +223,14 @@ const InventoryTab: React.FC = () => {
                 onSave={handleSave}
                 editingItem={editingItem}
                 isLoading={isSaving}
+            />
+
+            <AddStockModal
+                isOpen={isAddStockModalOpen}
+                onClose={() => setIsAddStockModalOpen(false)}
+                onSave={handleAddStockSave}
+                item={itemToAddStock}
+                isLoading={isAddingStock}
             />
 
             <DeleteConfirmationModal
