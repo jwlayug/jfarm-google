@@ -44,14 +44,27 @@ export const AttendancePrintTemplate = forwardRef<HTMLDivElement, AttendancePrin
         return dateA - dateB;
     });
 
+    const reminders = Array.from(new Set(sortedTravels.map(t => t.reminder).filter(r => r && r.trim() !== '')));
+
     return (
         <div ref={ref} className="bg-white p-8 w-[1500px] min-h-screen text-xs text-slate-900 font-sans">
             <div className="mb-6 border-b-2 border-slate-800 pb-4">
                 <h1 className="text-3xl font-bold text-slate-900 uppercase tracking-wide">Attendance Summary</h1>
                 <div className="flex justify-between items-end mt-2">
-                    <p className="text-slate-500 font-medium">
-                        Generated on: {format(new Date(), 'MMMM dd, yyyy HH:mm')}
-                    </p>
+                    <div>
+                        {reminders.length > 0 && (
+                            <div className="mb-2 flex flex-col gap-1">
+                                {reminders.map((note, noteIdx) => (
+                                    <div key={noteIdx} className="text-red-600 font-bold italic text-[10px]">
+                                        Note: {note}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        <p className="text-slate-500 font-medium">
+                            Generated on: {format(new Date(), 'MMMM dd, yyyy HH:mm')}
+                        </p>
+                    </div>
                     <div className="text-right">
                         <p className="font-bold text-lg">{sortedTravels.length} Travels</p>
                         <p className="font-bold text-lg">{relevantEmployees.length} Employees</p>

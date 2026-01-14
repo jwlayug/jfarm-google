@@ -45,6 +45,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const [sugarcanePrice, setSugarcanePrice] = useState<string>('0');
   const [molasses, setMolasses] = useState<string>('0');
   const [molassesPrice, setMolassesPrice] = useState<string>('0');
+  const [reminder, setReminder] = useState('');
 
   // Attendance: Map employeeId -> boolean
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
@@ -68,6 +69,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setSugarcanePrice((initialData.sugarcane_price || 0).toString());
         setMolasses((initialData.molasses || 0).toString());
         setMolassesPrice((initialData.molasses_price || 0).toString());
+        setReminder(initialData.reminder || '');
 
         // Map array to object
         const attMap: Record<string, boolean> = {};
@@ -96,6 +98,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setSugarcanePrice('0');
         setMolasses('0');
         setMolassesPrice('0');
+        setReminder('');
 
         // Default all group members to Present (true)
         const attMap: Record<string, boolean> = {};
@@ -180,7 +183,8 @@ const TravelModal: React.FC<TravelModalProps> = ({
         molasses_price: parseFloat(molassesPrice) || 0,
         groupId: group.id,
         attendance: attendanceArray,
-        expenses: expenses.map(e => ({ ...e, amount: parseFloat(e.amount) || 0 }))
+        expenses: expenses.map(e => ({ ...e, amount: parseFloat(e.amount) || 0 })),
+        reminder
       };
 
       await onSave(travelData);
@@ -360,7 +364,25 @@ const TravelModal: React.FC<TravelModalProps> = ({
               </div>
             </section>
 
-            {/* 3. Group Attendance */}
+
+
+            {/* 3. Reminder */}
+            <section>
+              <h3 className="text-sage-800 font-bold border-b border-sage-200 pb-2 mb-4 flex items-center gap-2">
+                <Calendar size={18} /> Reminder
+              </h3>
+              <div className="w-full">
+                <label className="block text-xs font-medium text-sage-600 mb-1">Trip Reminder/Notes</label>
+                <textarea
+                  value={reminder}
+                  onChange={e => setReminder(e.target.value)}
+                  placeholder="Add any reminders or notes for this trip..."
+                  className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none min-h-[80px]"
+                />
+              </div>
+            </section>
+
+            {/* 4. Group Attendance */}
             <section>
               <h3 className="text-sage-800 font-bold border-b border-sage-200 pb-2 mb-4 flex items-center gap-2">
                 <User size={18} /> Group Attendance
@@ -388,7 +410,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
               </div>
             </section>
 
-            {/* 4. Additional Expenses */}
+            {/* 5. Additional Expenses */}
             <section>
               <h3 className="text-sage-800 font-bold border-b border-sage-200 pb-2 mb-4 flex items-center justify-between">
                 <div className="flex items-center gap-2"><Navigation size={18} /> Trip Expenses</div>
@@ -446,8 +468,8 @@ const TravelModal: React.FC<TravelModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </div >
+    </div >
   );
 };
 

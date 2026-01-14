@@ -86,11 +86,22 @@ export const AttendancePrintTemplatePortrait = forwardRef<HTMLDivElement, Attend
 
     const config = getConfig(sortedTravels.length);
 
+    const reminders = Array.from(new Set(sortedTravels.map(t => t.reminder).filter(r => r && r.trim() !== '')));
+
     return (
         <div ref={ref} className={`bg-white p-8 w-[794px] ${config.fontSize} text-slate-900 font-sans`}>
             <div className="mb-6 border-b-2 border-slate-800 pb-4">
                 <div className="flex justify-between items-end">
                     <div>
+                        {reminders.length > 0 && (
+                            <div className="mb-2 flex flex-col gap-1">
+                                {reminders.map((note, noteIdx) => (
+                                    <div key={noteIdx} className="text-red-600 font-bold italic text-[10px]">
+                                        Note: {note}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                         <div className="text-slate-500 font-medium">
                             Generated on: {format(new Date(), 'MMMM dd, yyyy HH:mm')}
                         </div>

@@ -101,6 +101,7 @@ export interface Travel {
   totalIncome?: number;
   totalExpenses?: number;
   netIncome?: number;
+  reminder?: string;
 }
 
 export interface Work {
