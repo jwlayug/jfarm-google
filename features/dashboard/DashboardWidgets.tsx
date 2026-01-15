@@ -257,15 +257,21 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
                      <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#778873" stopOpacity={0.1} />
+                        <stop offset="5%" stopColor="#778873" stopOpacity={0.3} />
                         <stop offset="95%" stopColor="#778873" stopOpacity={0} />
                      </linearGradient>
                      <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1} />
+                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
                         <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
                      </linearGradient>
+                     <filter id="shadowIncome" height="200%">
+                        <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#778873" floodOpacity="0.3" />
+                     </filter>
+                     <filter id="shadowExpense" height="200%">
+                        <feDropShadow dx="0" dy="5" stdDeviation="5" floodColor="#ef4444" floodOpacity="0.3" />
+                     </filter>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F3F4F6" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" strokeOpacity={0.5} />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#9CA3AF', fontSize: 10 }} dy={10} interval="preserveStartEnd" />
                   <YAxis
                      axisLine={false}
@@ -278,7 +284,7 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                         if (active && payload && payload.length) {
                            const data = payload[0].payload;
                            return (
-                              <div className="bg-white p-3 border border-sage-100 shadow-xl rounded-xl text-xs">
+                              <div className="bg-white p-3 border border-sage-100 shadow-xl rounded-xl text-xs backdrop-blur-sm bg-opacity-95">
                                  <p className="font-bold text-gray-700 mb-2">{label} {view === 'cumulative' && '(Cumulative)'}</p>
                                  <div className="space-y-1 mb-3">
                                     <p className="flex justify-between gap-4 text-sage-700 font-medium">
@@ -311,13 +317,34 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                         return null;
                      }}
                   />
-                  <Area type="monotone" dataKey="income" name="Income" stroke="#778873" strokeWidth={3} fillOpacity={1} fill="url(#colorIncome)" />
-                  <Area type="monotone" dataKey="expense" name="Expense" stroke="#ef4444" strokeWidth={3} strokeDasharray="5 5" fillOpacity={1} fill="url(#colorExpense)" />
+                  <Area
+                     type="monotone"
+                     dataKey="income"
+                     name="Income"
+                     stroke="#778873"
+                     strokeWidth={3}
+                     fillOpacity={1}
+                     fill="url(#colorIncome)"
+                     filter="url(#shadowIncome)"
+                  />
+                  <Area
+                     type="monotone"
+                     dataKey="expense"
+                     name="Expense"
+                     stroke="#ef4444"
+                     strokeWidth={2}
+                     strokeDasharray="4 4"
+                     fillOpacity={1}
+                     fill="url(#colorExpense)"
+                     filter="url(#shadowExpense)"
+                  />
                   <Brush
                      dataKey="name"
                      height={30}
                      stroke="#778873"
                      fill="#F1F3E0"
+                     fillOpacity={0.5}
+                     travellerWidth={10}
                   />
                </AreaChart>
             </ResponsiveContainer>
