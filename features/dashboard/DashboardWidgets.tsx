@@ -231,7 +231,7 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
    }, [data, view]);
 
    return (
-      <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 flex-1 min-h-[400px]">
+      <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 flex-1 min-h-[400px] flex flex-col">
          <div className="flex justify-between items-start mb-6">
             <div>
                <h3 className="font-bold text-sage-700 border-l-4 border-sage-400 pl-3 text-lg">Financial Analytics</h3>
@@ -252,7 +252,7 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                </button>
             </div>
          </div>
-         <div className="h-[320px] w-full">
+         <div className="flex-1 w-full min-h-[320px]">
             <ResponsiveContainer width="100%" height="100%">
                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <defs>
