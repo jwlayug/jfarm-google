@@ -42,8 +42,8 @@ const Dashboard: React.FC = () => {
   );
 
   const revenueChartData = useMemo(() =>
-    AnalyticsEngine.getDailyRevenueData(travels, groups, drivers, employees),
-    [travels, groups, drivers, employees]
+    AnalyticsEngine.getDailyRevenueData(travels, groups, drivers, employees, destinations, lands),
+    [travels, groups, drivers, employees, destinations, lands]
   );
 
   const tonnageChartData = useMemo(() =>

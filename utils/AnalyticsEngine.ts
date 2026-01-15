@@ -73,7 +73,7 @@ export class AnalyticsEngine {
     };
   }
 
-  static getDailyRevenueData(travels: Travel[], groups: Group[], drivers: Driver[], employees: Employee[]) {
+  static getDailyRevenueData(travels: Travel[], groups: Group[], drivers: Driver[], employees: Employee[], destinations: Destination[], lands: Land[]) {
     const dailyMap: Record<string, { income: number, expense: number, dateVal: number, drivers: Set<string>, tons: number, bags: number }> = {};
 
     travels.forEach(t => {
@@ -104,10 +104,16 @@ export class AnalyticsEngine {
       dailyMap[dateKey].tons += (t.tons || 0);
       dailyMap[dateKey].bags += (t.bags || 0);
 
-      // Resolve Driver Name
+      // Resolve Driver Name, Land, and Destination
       const driverName = employees.find(e => e.id === t.driver)?.name;
+      const destName = destinations.find(d => d.id === t.destination)?.name;
+      const landName = lands.find(l => l.id === t.land)?.name;
+
       if (driverName) {
-        dailyMap[dateKey].drivers.add(driverName);
+        let entry = driverName;
+        if (landName) entry += ` from ${landName}`;
+        if (destName) entry += ` to ${destName}`;
+        dailyMap[dateKey].drivers.add(entry);
       }
     });
 
