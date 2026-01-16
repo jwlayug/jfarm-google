@@ -10,9 +10,10 @@ interface LoanDetailsModalProps {
     onClose: () => void;
     loan: Loan | null;
     onUpdate: () => void;
+    readOnly?: boolean;
 }
 
-const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, loan, onUpdate }) => {
+const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, loan, onUpdate, readOnly = false }) => {
     const { activeFarmId } = useFarmData();
     const [activeTab, setActiveTab] = useState<'summary' | 'payments' | 'usage'>('payments');
     const [isAddingPayment, setIsAddingPayment] = useState(false);
@@ -168,8 +169,7 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
                             <div className="space-y-4">
                                 <div className="flex justify-between items-center mb-2">
                                     <h4 className="font-bold text-sm text-sage-800">Payment History</h4>
-                                    <h4 className="font-bold text-sm text-sage-800">Payment History</h4>
-                                    {!loan.paid && (
+                                    {!loan.paid && !readOnly && (
                                         <button
                                             onClick={() => setIsAddingPayment(true)}
                                             className="text-xs flex items-center gap-1 px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-sm font-medium"
@@ -202,8 +202,7 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
                             <div className="space-y-4">
                                 <div className="flex justify-between items-center mb-2">
                                     <h4 className="font-bold text-sm text-sage-800">Usage Logs</h4>
-                                    <h4 className="font-bold text-sm text-sage-800">Usage Logs</h4>
-                                    {!loan.paid && (
+                                    {!loan.paid && !readOnly && (
                                         <button
                                             onClick={() => setIsAddingUsage(true)}
                                             className="text-xs flex items-center gap-1 px-3 py-2 bg-sage-600 text-white rounded-lg hover:bg-sage-700 transition-colors shadow-sm font-medium"

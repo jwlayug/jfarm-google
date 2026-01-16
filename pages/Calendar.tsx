@@ -4,8 +4,9 @@ import { format, parse, startOfWeek, getDay } from 'date-fns';
 import { enUS } from 'date-fns/locale';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import { useFarmData } from '../context/FarmContext';
-import { Travel } from '../types';
+import { Travel, Loan } from '../types';
 import CalendarEventModal from '../components/modals/CalendarEventModal';
+import LoanDetailsModal from '../components/modals/LoanDetailsModal';
 import CustomToolbar from '../components/CustomToolbar';
 
 const locales = {
@@ -21,17 +22,19 @@ const localizer = dateFnsLocalizer({
 });
 
 interface CalendarEvent extends Event {
-    resource: Travel;
+    resource: Travel | Loan | null;
     landName: string;
     driverName: string;
     plateName: string;
     destName: string;
+    eventType: 'travel' | 'loan';
 }
 
 const CalendarPage: React.FC = () => {
-    const { travels, lands, employees, destinations, plates } = useFarmData();
+    const { travels, lands, employees, destinations, plates, loans } = useFarmData();
     const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isLoanModalOpen, setIsLoanModalOpen] = useState(false);
 
     // Controlled State for Navigation
     const [date, setDate] = useState(new Date());
@@ -41,7 +44,7 @@ const CalendarPage: React.FC = () => {
     const onView = useCallback((newView: View) => setView(newView), [setView]);
 
     const events = useMemo(() => {
-        return travels.map((travel) => {
+        const travelEvents = travels.map((travel) => {
             let start = new Date();
             let end = new Date();
 
@@ -70,19 +73,47 @@ const CalendarPage: React.FC = () => {
                 landName,
                 driverName,
                 plateName,
-                destName
+                destName,
+                eventType: 'travel' as const
             };
         });
-    }, [travels, lands, employees, destinations, plates]);
+
+        const loanEvents = loans.map((loan) => {
+            const dueDate = new Date(loan.dueDate);
+            // Ensure no time component shift issues by using the string date
+            const start = new Date(`${loan.dueDate}T00:00:00`);
+            const end = new Date(`${loan.dueDate}T23:59:59`);
+
+            return {
+                title: `Loan Due: ${loan.description}`,
+                start,
+                end,
+                allDay: true,
+                resource: loan,
+                landName: '',
+                driverName: '',
+                plateName: '',
+                destName: '',
+                eventType: 'loan' as const
+            };
+        });
+
+        return [...travelEvents, ...loanEvents];
+    }, [travels, lands, employees, destinations, plates, loans]);
 
     const handleSelectEvent = (event: CalendarEvent) => {
-        setSelectedEvent(event);
-        setIsModalOpen(true);
+        if (event.eventType === 'travel') {
+            setSelectedEvent(event);
+            setIsModalOpen(true);
+        } else if (event.eventType === 'loan') {
+            setSelectedEvent(event);
+            setIsLoanModalOpen(true);
+        }
     };
 
     return (
         <div className="h-full flex flex-col space-y-4 p-2">
-            <div className="flex-1 bg-white p-6 rounded-3xl shadow-xl shadow-sage-50/50 border border-white ring-1 ring-sage-100 overflow-hidden relative">
+            <div className="flex-1 bg-white p-6 rounded-3xl shadow-xl shadow-sage-50/50 border border-white ring-1 ring-sage-100 overflow-hidden relative flex flex-col">
                 <style>{`
             /* Modern Font Reset */
             .rbc-calendar {
@@ -224,29 +255,87 @@ const CalendarPage: React.FC = () => {
                         toolbar: CustomToolbar,
                         event: ({ event }) => {
                             const calendarEvent = event as CalendarEvent;
-                            return (
-                                <div className="flex items-center gap-1 overflow-hidden w-full">
-                                    <div className="w-1 h-1 rounded-full bg-sage-500 shrink-0" />
-                                    <div className="flex items-center truncate text-[10px] leading-tight">
-                                        <span className="font-bold text-sage-800 mr-0.5">{calendarEvent.landName}</span>
-                                        <span className="text-sage-400 mx-0.5">→</span>
-                                        <span className="text-sage-600">{calendarEvent.destName}</span>
+
+                            if (calendarEvent.eventType === 'travel') {
+                                return (
+                                    <div className="flex items-center gap-1 overflow-hidden w-full">
+                                        <div className="w-1 h-1 rounded-full bg-sage-500 shrink-0" />
+                                        <div className="flex items-center truncate text-[10px] leading-tight">
+                                            <span className="font-bold text-sage-800 mr-0.5">{calendarEvent.landName}</span>
+                                            <span className="text-sage-400 mx-0.5">→</span>
+                                            <span className="text-sage-600">{calendarEvent.destName}</span>
+                                        </div>
                                     </div>
-                                </div>
-                            );
+                                );
+                            } else if (calendarEvent.eventType === 'loan') {
+                                const loan = calendarEvent.resource as Loan;
+                                const isPaid = loan?.paid;
+                                return (
+                                    <div className={`flex items-center gap-1 overflow-hidden w-full ${isPaid ? 'opacity-60' : ''}`}>
+                                        <div className={`w-1 h-1 rounded-full shrink-0 ${isPaid ? 'bg-green-500' : 'bg-red-500'}`} />
+                                        <div className={`flex items-center truncate text-[10px] leading-tight font-medium ${isPaid ? 'text-green-700' : 'text-red-700'}`}>
+                                            <span className="truncate">{loan?.description} - {isPaid ? 'Paid' : 'Due'}</span>
+                                        </div>
+                                    </div>
+                                );
+                            }
+                            return null;
                         }
                     }}
+                    eventPropGetter={(event) => {
+                        const calendarEvent = event as CalendarEvent;
+                        if (calendarEvent.eventType === 'loan') {
+                            const loan = calendarEvent.resource as Loan;
+                            return {
+                                style: {
+                                    backgroundColor: loan.paid ? '#f0fdf4' : '#fef2f2', // green-50 : red-50
+                                    border: '1px solid',
+                                    borderColor: loan.paid ? '#bbf7d0' : '#fecaca', // green-200 : red-200
+                                    borderLeft: `3px solid ${loan.paid ? '#22c55e' : '#ef4444'}`, // green-500 : red-500
+                                    color: loan.paid ? '#15803d' : '#b91c1c', // green-700 : red-700
+                                }
+                            }
+                        }
+                        return {};
+                    }}
                 />
+
+                {/* Legends */}
+                <div className="mt-4 flex items-center gap-6 px-4 py-3 bg-gray-50/50 rounded-xl border border-gray-100">
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Legend:</div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded bg-white border border-sage-200 border-l-[3px] border-l-sage-500 shadow-sm"></div>
+                        <span className="text-xs font-medium text-gray-600">Travel</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded bg-red-50 border border-red-200 border-l-[3px] border-l-red-500 shadow-sm"></div>
+                        <span className="text-xs font-medium text-gray-600">Active Loan (Due)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="w-3 h-3 rounded bg-green-50 border border-green-200 border-l-[3px] border-l-green-500 shadow-sm"></div>
+                        <span className="text-xs font-medium text-gray-600">Paid Loan</span>
+                    </div>
+                </div>
             </div>
 
             <CalendarEventModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                travel={selectedEvent?.resource || null}
+                travel={selectedEvent?.resource as Travel || null}
                 landName={selectedEvent?.landName}
                 driverName={selectedEvent?.driverName}
                 plateName={selectedEvent?.plateName}
                 destinationName={selectedEvent?.destName}
+            />
+
+            <LoanDetailsModal
+                isOpen={isLoanModalOpen}
+                onClose={() => setIsLoanModalOpen(false)}
+                loan={selectedEvent?.resource as Loan || null}
+                onUpdate={() => {
+                    // Logic to refresh data if needed, context usually handles this via subscriptions
+                }}
+                readOnly={true}
             />
         </div>
     );
