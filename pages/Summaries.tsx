@@ -22,6 +22,7 @@ import { AttendancePrintTemplatePortrait } from '../components/summaries/Attenda
 import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
 import { generateLandWordReport } from '../utils/wordGenerator';
+import ExcelJS from 'exceljs';
 
 // --- TYPES ---
 type TabType = 'employee' | 'group' | 'land';
@@ -43,6 +44,7 @@ const Summaries: React.FC = () => {
   const [isGeneratingAttendanceReportV, setIsGeneratingAttendanceReportV] = useState(false);
   const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
   const [isGeneratingJson, setIsGeneratingJson] = useState(false);
+  const [isGeneratingExcel, setIsGeneratingExcel] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Filters
@@ -369,6 +371,251 @@ const Summaries: React.FC = () => {
     }
   };
 
+  const handleAttendanceDownloadExcel = async () => {
+    setIsGeneratingExcel(true);
+    try {
+      // 1. Prepare Data
+      const relevantGroupIds = Array.from(new Set(filteredTravels.map(t => t.groupId)));
+      const relevantEmployees = employees.filter(emp => {
+        if (emp.type === 'Driver') return false;
+        const inGroup = groups.some(g => relevantGroupIds.includes(g.id) && g.employees?.includes(emp.id));
+        return inGroup;
+      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      const sortedTravels = [...filteredTravels].sort((a, b) => {
+        const dateA = a.date ? new Date(a.date).getTime() : 0;
+        const dateB = b.date ? new Date(b.date).getTime() : 0;
+        return dateA - dateB;
+      });
+
+      // --- SETUP WORKBOOK ---
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('Attendance', {
+        views: [{ showGridLines: false }]
+      });
+
+      // --- STYLES ---
+      const headerFill: ExcelJS.Fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FF556B2F' } // Dark Olive Green / Sage-like
+      };
+      const headerFont: Partial<ExcelJS.Font> = {
+        name: 'Calibri',
+        size: 11,
+        bold: true,
+        color: { argb: 'FFFFFFFF' } // White
+      };
+      const borderStyle: Partial<ExcelJS.Borders> = {
+        top: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+        left: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+        bottom: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+        right: { style: 'thin', color: { argb: 'FFCCCCCC' } }
+      };
+      const dataFont: Partial<ExcelJS.Font> = {
+        name: 'Calibri',
+        size: 11
+      };
+      const currencyFmt = '#,##0.00';
+      const numberFmt = '#,##0.00';
+      const centerAlign: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'center' };
+      const leftAlign: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'left' };
+      const rightAlign: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'right' };
+
+
+      // --- LAYOUT CONSTANTS ---
+      const START_ROW = 2;
+      let currentRow = START_ROW;
+
+      // --- HEADER ROW ---
+      const headers = ['Employee', ...sortedTravels.map(t => t.date ? new Date(t.date).toLocaleDateString() : '-'), 'Earnings'];
+      const headerRow = worksheet.getRow(currentRow);
+
+      headers.forEach((h, idx) => {
+        const cell = headerRow.getCell(idx + 1);
+        cell.value = h;
+        cell.fill = headerFill;
+        cell.font = headerFont;
+        cell.alignment = centerAlign;
+        cell.border = borderStyle;
+        if (idx === 0) cell.alignment = leftAlign; // Employee Name Left
+      });
+      currentRow++;
+
+      // --- DATA ROWS ---
+      const DATA_START_ROW = currentRow; // 1-based index for formulas
+      const EMP_START_ROW = currentRow;
+
+      relevantEmployees.forEach(emp => {
+        const row = worksheet.getRow(currentRow);
+
+        // Col 1: Name
+        const nameCell = row.getCell(1);
+        nameCell.value = emp.name;
+        nameCell.font = { ...dataFont, bold: true };
+        nameCell.alignment = leftAlign;
+        nameCell.border = borderStyle;
+        // Striping
+        if ((currentRow - DATA_START_ROW) % 2 === 1) {
+          nameCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
+        }
+
+        // Travel Cols
+        sortedTravels.forEach((t, tIdx) => {
+          const colIdx = tIdx + 2;
+          const cell = row.getCell(colIdx);
+
+          const att = t.attendance?.find(a => a.employeeId === emp.id);
+          const isPresent = att?.present;
+          const group = groups.find(g => g.id === t.groupId);
+
+          // We will use formulas referencing the TONS row (which we haven't placed yet, but we know where it will be)
+          // TONS row will be after all employees + spacer.
+          // Let's calculate the TONS_ROW index relative to current.
+          // Wait, simple algebra: TONS_ROW index is constant.
+          // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer)
+          // Actually, let's pre-calculate TONS_ROW index used in formulas.
+          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 2; // e.g. 2 + 10 + 2 = 14
+
+          if (isPresent && group && t.tons !== undefined) {
+            const pot = group.wage;
+            const presentStaffCount = t.attendance?.filter(a => {
+              const m = employees.find(e => e.id === a.employeeId);
+              return a.present && m?.type === 'Staff';
+            }).length || 1;
+
+            const factor = pot / presentStaffCount;
+
+            // Formula: =ROUND(TONS_CELL * FACTOR, 2)
+            const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
+
+            cell.value = { formula: `ROUND(${tonsCellRef}*${factor.toFixed(6)}, 2)` };
+            cell.numFmt = currencyFmt;
+          } else {
+            cell.value = '-';
+            cell.alignment = centerAlign;
+          }
+
+          cell.border = borderStyle;
+          if ((currentRow - DATA_START_ROW) % 2 === 1) {
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
+          }
+        });
+
+        // Total Column
+        const totalColIdx = sortedTravels.length + 2;
+        const totalCell = row.getCell(totalColIdx);
+        // SUM(B_ROW:LAST_ROW)
+        const firstTravelRef = row.getCell(2).address;
+        const lastTravelRef = row.getCell(sortedTravels.length + 1).address;
+
+        totalCell.value = { formula: `SUM(${firstTravelRef}:${lastTravelRef})` };
+        totalCell.numFmt = currencyFmt;
+        totalCell.font = { ...dataFont, bold: true };
+        totalCell.border = borderStyle;
+        if ((currentRow - DATA_START_ROW) % 2 === 1) {
+          totalCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
+        }
+
+        currentRow++;
+      });
+
+      // --- SPACER ROW ---
+      currentRow++;
+
+      // --- FOOTER ROWS (TONS, DEST, LAND, DRIVER, TO) ---
+
+      // TONS ROW
+      const tonsRowIdx = currentRow; // Should match TONS_ROW_IDX calculated earlier
+      const tonsRow = worksheet.getRow(tonsRowIdx);
+
+      const tonsLabel = tonsRow.getCell(1);
+      tonsLabel.value = 'TONS';
+      tonsLabel.font = { ...dataFont, bold: true };
+      tonsLabel.alignment = rightAlign;
+      tonsLabel.border = borderStyle;
+      tonsLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+
+      sortedTravels.forEach((t, i) => {
+        const cell = tonsRow.getCell(i + 2);
+        cell.value = t.tons || 0;
+        cell.numFmt = numberFmt;
+        cell.font = { ...dataFont, bold: true };
+        cell.alignment = centerAlign;
+        cell.border = borderStyle;
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFDD0' } }; // Light cream for editable input
+      });
+
+      // Grand Total
+      const grandTotalCell = tonsRow.getCell(sortedTravels.length + 2);
+      // SUM of Employee Totals
+      // Ref: Total Column of First Emp to Last Emp
+      // Col Index: sortedTravels.length + 2
+      const totalColLetter = worksheet.getColumn(sortedTravels.length + 2).letter;
+      const firstEmpRow = EMP_START_ROW;
+      const lastEmpRow = EMP_START_ROW + relevantEmployees.length - 1;
+
+      if (relevantEmployees.length > 0) {
+        grandTotalCell.value = { formula: `SUM(${totalColLetter}${firstEmpRow}:${totalColLetter}${lastEmpRow})` };
+        grandTotalCell.numFmt = currencyFmt;
+        grandTotalCell.font = { ...dataFont, bold: true, size: 12 };
+        grandTotalCell.alignment = rightAlign;
+        grandTotalCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+        grandTotalCell.border = borderStyle;
+      }
+
+      currentRow++;
+
+      // OTHER FOOTERS (DEST, LAND, DRIVER, TO)
+      const addFooterRow = (label: string, getter: (t: any) => string) => {
+        const r = worksheet.getRow(currentRow);
+        const lbl = r.getCell(1);
+        lbl.value = label;
+        lbl.font = { ...dataFont, bold: true, size: 9 };
+        lbl.alignment = rightAlign;
+        lbl.border = borderStyle;
+        lbl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+
+        sortedTravels.forEach((t, i) => {
+          const c = r.getCell(i + 2);
+          c.value = getter(t);
+          c.font = { ...dataFont, size: 9 };
+          c.alignment = centerAlign;
+          c.border = borderStyle;
+        });
+        currentRow++;
+      };
+
+      addFooterRow('DEST', t => destinations.find(d => d.id === t.destination)?.name || t.destination || '-');
+      addFooterRow('LAND', t => lands.find(l => l.id === t.land)?.name || t.land || '-');
+      addFooterRow('DRIVER', t => employees.find(e => e.id === t.driver)?.name || '-');
+      addFooterRow('TO', t => t.ticketOwner || '-');
+
+      // --- COLUMN WIDTHS ---
+      worksheet.getColumn(1).width = 25; // Employee
+      for (let i = 0; i < sortedTravels.length; i++) {
+        worksheet.getColumn(i + 2).width = 12;
+      }
+      worksheet.getColumn(sortedTravels.length + 2).width = 18; // Total
+
+      // --- GENERATE BLOB ---
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `JFarm_Attendance_Excel_${new Date().toISOString().split('T')[0]}.xlsx`;
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+
+    } catch (e) {
+      console.error("Failed to generate Excel", e);
+      alert("Failed to generate Excel.");
+    } finally {
+      setIsGeneratingExcel(false);
+    }
+  };
+
   const handleEmployeeJsonDownload = () => {
     setIsGeneratingJson(true);
     try {
@@ -575,6 +822,14 @@ const Summaries: React.FC = () => {
                   >
                     {isGeneratingAttendanceReportV ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
                     <span className="sm:hidden lg:inline">Attendance (V)</span>
+                  </button>
+                  <button
+                    onClick={handleAttendanceDownloadExcel}
+                    disabled={isGeneratingExcel}
+                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {isGeneratingExcel ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+                    <span className="sm:hidden lg:inline">Attendance (Excel)</span>
                   </button>
                   <button
                     onClick={handleEmployeeJsonDownload}

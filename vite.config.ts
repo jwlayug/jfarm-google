@@ -23,7 +23,8 @@ export default defineConfig(({ mode }) => {
             html: ['html2canvas', 'date-fns'],
             jspdf: ['jspdf'],
             genai: ['@google/genai', '@google/generative-ai'],
-            word: ['docx', 'file-saver']
+            word: ['docx', 'file-saver'],
+            excel: ['exceljs']
           },
         },
       },
