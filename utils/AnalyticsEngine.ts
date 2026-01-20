@@ -169,26 +169,26 @@ export class AnalyticsEngine {
     });
 
     const colors = [
-      '#778873', // Original Sage
-      '#A1BC98', // Light Sage
-      '#D2DCB6', // Pale Sage
-      '#E5ECD0', // Very Pale Sage
-      '#F87171', // Red
-      '#60A5FA', // Blue
-      '#FBBF24', // Amber
-      '#34D399', // Emerald
-      '#818CF8', // Indigo
-      '#F472B6', // Pink
-      '#A78BFA', // Violet
-      '#FB923C', // Orange
-      '#2DD4BF', // Teal
-      '#A3E635', // Lime
-      '#E879F9', // Fuchsia
-      '#22D3EE', // Cyan
-      '#FACC15', // Yellow
-      '#94A3B8', // Slate
-      '#FB7185', // Rose
-      '#C084FC'  // Purple
+      '#4B5848', // Dark Sage
+      '#6B8263', // Deep Sage
+      '#8A9A7B', // Muted Sage
+      '#B5C1A3', // Sage Gray
+      '#B91C1C', // Dark Red
+      '#1D4ED8', // Dark Blue
+      '#B45309', // Dark Amber
+      '#047857', // Dark Emerald
+      '#4338CA', // Dark Indigo
+      '#BE185D', // Dark Pink
+      '#7C3AED', // Dark Violet
+      '#C2410C', // Dark Orange
+      '#0F766E', // Dark Teal
+      '#4D7C0F', // Dark Lime
+      '#A21CAF', // Dark Fuchsia
+      '#0E7490', // Dark Cyan
+      '#A16207', // Dark Yellow/Gold
+      '#475569', // Dark Slate
+      '#BE123C', // Dark Rose
+      '#7E22CE'  // Dark Purple
     ];
     return Object.entries(counts).map(([name, value], idx) => ({
       name,

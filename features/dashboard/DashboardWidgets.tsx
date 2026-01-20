@@ -460,11 +460,10 @@ export const DistributionChart: React.FC<PieChartProps> = ({ data, totalValue, t
       <div className="flex flex-wrap justify-center gap-4 text-center mt-2">
          {data.map(source => (
             <div key={source.name} className="flex flex-col items-center">
-               <div className="flex items-center gap-1 mb-1">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: source.color }}></span>
+               <div className="flex items-center gap-1">
+                  <span className="text-xs font-bold" style={{ color: source.color }}>{source.value}</span>
                   <span className="text-[10px] text-gray-400 uppercase truncate max-w-[80px]">{source.name}</span>
                </div>
-               <span className="text-xs font-bold text-sage-700">{source.value}</span>
             </div>
          ))}
       </div>
