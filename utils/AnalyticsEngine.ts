@@ -168,7 +168,28 @@ export class AnalyticsEngine {
       counts[landName] = (counts[landName] || 0) + 1;
     });
 
-    const colors = ['#778873', '#A1BC98', '#D2DCB6', '#E5ECD0', '#F87171'];
+    const colors = [
+      '#778873', // Original Sage
+      '#A1BC98', // Light Sage
+      '#D2DCB6', // Pale Sage
+      '#E5ECD0', // Very Pale Sage
+      '#F87171', // Red
+      '#60A5FA', // Blue
+      '#FBBF24', // Amber
+      '#34D399', // Emerald
+      '#818CF8', // Indigo
+      '#F472B6', // Pink
+      '#A78BFA', // Violet
+      '#FB923C', // Orange
+      '#2DD4BF', // Teal
+      '#A3E635', // Lime
+      '#E879F9', // Fuchsia
+      '#22D3EE', // Cyan
+      '#FACC15', // Yellow
+      '#94A3B8', // Slate
+      '#FB7185', // Rose
+      '#C084FC'  // Purple
+    ];
     return Object.entries(counts).map(([name, value], idx) => ({
       name,
       value,
