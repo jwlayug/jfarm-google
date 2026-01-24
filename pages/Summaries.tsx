@@ -787,9 +787,9 @@ const Summaries: React.FC = () => {
                 <button
                   onClick={handleLandDownload}
                   disabled={isGeneratingLandReport}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
                 >
-                  {isGeneratingLandReport ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+                  {isGeneratingLandReport ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
                   <span className="sm:hidden lg:inline">Land Report (Word)</span>
                 </button>
               )}
@@ -798,9 +798,9 @@ const Summaries: React.FC = () => {
                 <button
                   onClick={handleDriverDownload}
                   disabled={isGeneratingDriverReport}
-                  className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
                 >
-                  {isGeneratingDriverReport ? <Loader2 size={16} className="animate-spin" /> : <DollarSign size={16} />}
+                  {isGeneratingDriverReport ? <Loader2 size={12} className="animate-spin" /> : <DollarSign size={12} />}
                   <span className="sm:hidden lg:inline">Report</span>
                 </button>
               )}
@@ -810,40 +810,40 @@ const Summaries: React.FC = () => {
                   <button
                     onClick={handleAttendanceDownloadHorizontal}
                     disabled={isGeneratingAttendanceReportH}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
                   >
-                    {isGeneratingAttendanceReportH ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
+                    {isGeneratingAttendanceReportH ? <Loader2 size={12} className="animate-spin" /> : <Calendar size={12} />}
                     <span className="sm:hidden lg:inline">Attendance (H)</span>
                   </button>
                   <button
                     onClick={handleAttendanceDownloadVertical}
                     disabled={isGeneratingAttendanceReportV}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
                   >
-                    {isGeneratingAttendanceReportV ? <Loader2 size={16} className="animate-spin" /> : <Calendar size={16} />}
+                    {isGeneratingAttendanceReportV ? <Loader2 size={12} className="animate-spin" /> : <Calendar size={12} />}
                     <span className="sm:hidden lg:inline">Attendance (V)</span>
                   </button>
                   <button
                     onClick={handleAttendanceDownloadExcel}
                     disabled={isGeneratingExcel}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
                   >
-                    {isGeneratingExcel ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
+                    {isGeneratingExcel ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
                     <span className="sm:hidden lg:inline">Attendance (Excel)</span>
                   </button>
                   <button
                     onClick={handleEmployeeJsonDownload}
                     disabled={isGeneratingJson}
-                    className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50"
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
                   >
-                    {isGeneratingJson ? <Loader2 size={16} className="animate-spin" /> : <FileJson size={16} />}
+                    {isGeneratingJson ? <Loader2 size={12} className="animate-spin" /> : <FileJson size={12} />}
                     <span className="sm:hidden lg:inline">JSON</span>
                   </button>
                 </>
               )}
 
-              <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-bold shadow-sm transition-colors disabled:opacity-50">
-                {isGeneratingReport ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+              <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50">
+                {isGeneratingReport ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
                 <span className="sm:hidden lg:inline">Summary</span>
               </button>
             </div>
