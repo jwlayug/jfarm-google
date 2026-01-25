@@ -283,6 +283,12 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                      content={({ active, payload, label }) => {
                         if (active && payload && payload.length) {
                            const data = payload[0].payload;
+
+                           // Calculate Percentages
+                           const income = data.income || 0;
+                           const expensePct = income > 0 ? ((data.expense / income) * 100) : 0;
+                           const profitPct = income > 0 ? ((data.profit / income) * 100) : 0;
+
                            return (
                               <div className="bg-white p-3 border border-sage-100 shadow-xl rounded-xl text-xs backdrop-blur-sm bg-opacity-95">
                                  <p className="font-bold text-gray-700 mb-2">{label} {view === 'cumulative' && '(Cumulative)'}</p>
@@ -293,16 +299,22 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                                     </p>
                                     <p className="flex justify-between gap-4 text-sage-700 font-medium">
                                        <span>Income:</span>
-                                       <span>₱{data.income.toLocaleString()}</span>
+                                       <span>₱{income.toLocaleString()}</span>
                                     </p>
                                     <p className="flex justify-between gap-4 text-red-500 font-medium">
                                        <span>Expenses:</span>
-                                       <span>₱{data.expense.toLocaleString()}</span>
+                                       <span className="flex items-center gap-1">
+                                          <span>₱{data.expense.toLocaleString()}</span>
+                                          <span className="text-[10px] opacity-75">({expensePct.toFixed(1)}%)</span>
+                                       </span>
                                     </p>
                                     <div className="border-t border-dashed border-gray-200 my-1"></div>
                                     <p className="flex justify-between gap-4 text-gray-800 font-bold">
                                        <span>Profit:</span>
-                                       <span>₱{data.profit.toLocaleString()}</span>
+                                       <span className="flex items-center gap-1">
+                                          <span>₱{data.profit.toLocaleString()}</span>
+                                          <span className="text-[10px] opacity-75">({profitPct.toFixed(1)}%)</span>
+                                       </span>
                                     </p>
                                  </div>
                                  {data.driverNames && view === 'daily' && (
