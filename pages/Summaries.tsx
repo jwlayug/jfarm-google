@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef } from 'react';
 import {
-  Download, Users, Layers, Map,
+  Download, Users, Layers, Map as MapIcon,
   Calendar, Filter, Loader2, CreditCard, DollarSign, FileJson, FileText,
 } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
@@ -216,6 +216,42 @@ const Summaries: React.FC = () => {
       totalGainLoss: acc.totalGainLoss + ((curr.bags || 0) - (curr.tons || 0)) * (curr.sugarcane_price || 0)
     }), { count: 0, tons: 0, molasses: 0, bags: 0, income: 0, expenses: 0, net: 0, totalGainLoss: 0 });
   }, [travelSummaryData]);
+
+  const sugarPriceStats = useMemo(() => {
+    const destMap = new Map<string, { income: number, bags: number }>();
+    let totalIncome = 0;
+    let totalBags = 0;
+
+    travelSummaryData.forEach(t => {
+      const price = t.sugarcane_price || 0;
+      const bags = t.bags || 0;
+
+      // Only consider records with valid bags to avoid weighting issues
+      // If price is 0, we still include it if bags > 0 because it drags down the average (technical zero income)
+      // unless user wants only non-zero prices? Usually average price includes all valid transactions.
+      // Assuming bags > 0 is the criteria for a "transaction".
+      if (bags > 0) {
+        const income = price * bags;
+        totalIncome += income;
+        totalBags += bags;
+
+        const destId = t.destination || 'Unknown';
+        const current = destMap.get(destId) || { income: 0, bags: 0 };
+        current.income += income;
+        current.bags += bags;
+        destMap.set(destId, current);
+      }
+    });
+
+    const overallAvg = totalBags > 0 ? totalIncome / totalBags : 0;
+    const destAvgs = Array.from(destMap.entries()).map(([id, data]) => ({
+      id,
+      name: destinations.find(d => d.id === id)?.name || id,
+      avg: data.bags > 0 ? data.income / data.bags : 0
+    })).sort((a, b) => b.avg - a.avg);
+
+    return { overallAvg, destAvgs };
+  }, [travelSummaryData, destinations]);
 
   // Chart Data for Print View
   const printChartData = useMemo(() => {
@@ -707,7 +743,7 @@ const Summaries: React.FC = () => {
         </div>
         <div className="overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0">
           <div className="bg-white p-1.5 rounded-xl border border-sage-100 shadow-sm inline-flex w-full md:w-auto min-w-max">
-            {[{ id: 'employee', label: 'Employee Summary', icon: Users }, { id: 'group', label: 'Group Summary', icon: Layers }, { id: 'land', label: 'Land Summary', icon: Map }].map((tab) => (
+            {[{ id: 'employee', label: 'Employee Summary', icon: Users }, { id: 'group', label: 'Group Summary', icon: Layers }, { id: 'land', label: 'Land Summary', icon: MapIcon }].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => { setActiveTab(tab.id as TabType); setSearchQuery(''); setCurrentPage(1); }}
@@ -917,13 +953,36 @@ const Summaries: React.FC = () => {
           {(activeTab === 'group' || activeTab === 'land') && (
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                <SummaryCard label="Trips" value={travelAggregates.count} colorClass="bg-blue-50 border-blue-100 text-blue-700" />
-                <SummaryCard label="Tons - Bags" value={`${travelAggregates.tons.toFixed(2)}➝${travelAggregates.bags.toFixed(2)}`} colorClass="bg-yellow-50 border-yellow-100 text-yellow-700" />
-                <SummaryCard label="Molasses" value={travelAggregates.molasses.toFixed(2)} colorClass="bg-orange-50 border-orange-100 text-orange-700" />
-                <SummaryCard label="Income" value={formatCurrency(travelAggregates.income)} colorClass="bg-indigo-50 border-indigo-100 text-indigo-700" />
+                <SummaryCard
+                  label="Income / Trips"
+                  value={formatCurrency(travelAggregates.income)}
+                  subValue={<span className="text-indigo-800 font-semibold text-xs">{travelAggregates.count} Trips</span>}
+                  colorClass="bg-indigo-50 border-indigo-100 text-indigo-700"
+                />
+                <SummaryCard
+                  label="Production (Tons ➝ Bags)"
+                  value={`${travelAggregates.tons.toFixed(2)} ➝ ${travelAggregates.bags.toFixed(2)}`}
+                  subValue={<span className="text-yellow-800 font-semibold text-xs">Molasses: {travelAggregates.molasses.toFixed(2)}</span>}
+                  colorClass="bg-yellow-50 border-yellow-100 text-yellow-700"
+                />
                 <SummaryCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} colorClass="bg-red-50 border-red-100 text-red-700" />
-                <SummaryCard label="Gain/Loss (tons - bags) * sugar price" value={formatCurrency(travelAggregates.totalGainLoss)} colorClass={travelAggregates.totalGainLoss >= 0 ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'} />
+                {/* <SummaryCard label="Gain/Loss (tons - bags) * sugar price" value={formatCurrency(travelAggregates.totalGainLoss)} colorClass={travelAggregates.totalGainLoss >= 0 ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'} /> */}
                 <SummaryCard label="Net" value={formatCurrency(travelAggregates.net)} colorClass={travelAggregates.net >= 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'} />
+                <SummaryCard
+                  label="Avg Sugar Price"
+                  value={formatCurrency(sugarPriceStats.overallAvg)}
+                  colorClass="bg-teal-50 border-teal-100 text-teal-700"
+                  subValue={
+                    <span className="block mt-1 space-y-0.5">
+                      {sugarPriceStats.destAvgs.map(d => (
+                        <span key={d.id} className="block text-[10px] flex justify-between gap-2">
+                          <span className="opacity-80 truncate max-w-[80px]">{d.name}:</span>
+                          <span className="font-mono">{formatCurrency(d.avg)}</span>
+                        </span>
+                      ))}
+                    </span>
+                  }
+                />
               </div>
 
               <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
@@ -944,7 +1003,6 @@ const Summaries: React.FC = () => {
                               <th className="px-6 py-4 text-right text-indigo-600">Income</th>
                               <th className="px-6 py-4 text-right text-red-500">Exp</th>
                               <th className="px-6 py-4 text-right">Net</th>
-                              <th className="px-6 py-4 text-right">Gain/Loss</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-sage-100">
@@ -973,18 +1031,6 @@ const Summaries: React.FC = () => {
                                 <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
                                 <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">{formatCurrency(travel.totalExpenses)}</td>
                                 <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(Math.abs(travel.netIncome))}</td>
-                                <td className="px-6 py-4 text-right font-mono text-xs">
-                                  {(() => {
-                                    const diff = (travel.bags || 0) - (travel.tons || 0);
-                                    const value = diff * (travel.sugarcane_price || 0);
-                                    if (value === 0) return <span className="text-sage-400">-</span>;
-                                    return (
-                                      <span className={value > 0 ? 'text-green-600' : 'text-red-600'}>
-                                        {formatCurrency(Math.abs(value))}
-                                      </span>
-                                    );
-                                  })()}
-                                </td>
                               </tr>
                             ))}
                           </tbody>

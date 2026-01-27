@@ -10,7 +10,7 @@ export const SummaryCard = ({ label, value, colorClass, icon: Icon, subValue }: 
             {Icon && <div className="p-1 rounded-md bg-white/50"><Icon size={12} /></div>}
         </div>
         <p className="text-xl font-bold tracking-tight truncate">{value}</p>
-        {subValue && <p className="text-[9px] mt-0.5 opacity-70 font-medium">{subValue}</p>}
+        {subValue && <div className="text-[9px] mt-0.5 font-medium">{subValue}</div>}
     </div>
 );
 
