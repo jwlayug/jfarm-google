@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { useFarmData } from '../context/FarmContext';
 import { format } from 'date-fns';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
+import MigrateFarmModal from '../components/modals/MigrateFarmModal';
 import UserManagementPanel from '../components/UserManagementPanel';
 
 const COLLECTIONS = [
@@ -47,6 +48,7 @@ const Settings: React.FC = () => {
   // Modals
   const [isDeleteFarmModalOpen, setIsDeleteFarmModalOpen] = useState(false);
   const [isDeleteRootModalOpen, setIsDeleteRootModalOpen] = useState(false);
+  const [isMigrateModalOpen, setIsMigrateModalOpen] = useState(false);
 
   const activeFarmName = farms.find(f => f.id === activeFarmId)?.name || 'ROOT';
 
@@ -611,6 +613,26 @@ const Settings: React.FC = () => {
             </div>
           )}
 
+          {/* Migrate / New Season Card */}
+          {permissions.canCreate && (
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-sage-200 to-transparent -mr-8 -mt-8 rounded-full"></div>
+              <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full mb-4 group-hover:scale-110 transition-transform">
+                <Sprout size={32} />
+              </div>
+              <h3 className="font-bold text-sage-800 mb-2">New Season</h3>
+              <p className="text-xs text-sage-500 mb-6 flex-1">Start a new farm by copying data (Lands, Loans, etc.) from this one.</p>
+
+              <button
+                onClick={() => setIsMigrateModalOpen(true)}
+                disabled={!!loading}
+                className="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                Create Next Season Farm
+              </button>
+            </div>
+          )}
+
           {/* Reset Database Card - Admin Only */}
           {permissions.isAdmin && (
             <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
@@ -706,6 +728,12 @@ const Settings: React.FC = () => {
         title={`Clear Data for ${activeFarmName}`}
         message={`DANGER: This will permanently delete ALL records (employees, travels, etc.) within "${activeFarmName}". The farm itself will remain. This action cannot be undone.`}
         isLoading={loading === 'deleteRoot'}
+      />
+
+      {/* Migration Modal */}
+      <MigrateFarmModal
+        isOpen={isMigrateModalOpen}
+        onClose={() => setIsMigrateModalOpen(false)}
       />
     </div>
   );
