@@ -11,11 +11,26 @@ interface LandModalProps {
 
 const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialData }) => {
   const [name, setName] = useState('');
+  const [isRent, setIsRent] = useState(false);
+  const [rentDuration, setRentDuration] = useState<number>(0);
+  const [rentCost, setRentCost] = useState<number>(0);
+  const [rentYears, setRentYears] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setName(initialData?.name || '');
+      setIsRent(initialData?.isRent || false);
+      setRentDuration(initialData?.rentDuration || 0);
+      setRentCost(initialData?.rentCost || 0);
+      setRentYears(initialData?.rentYears || '');
+    } else {
+      // Reset state when closed for next open
+      setName('');
+      setIsRent(false);
+      setRentDuration(0);
+      setRentCost(0);
+      setRentYears('');
     }
   }, [isOpen, initialData]);
 
@@ -27,7 +42,20 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
 
     setIsLoading(true);
     try {
-      await onSave({ name });
+      await onSave({
+        name,
+        isRent,
+        ...(isRent ? {
+          rentDuration,
+          rentCost,
+          rentYears
+        } : {
+          isRent: false,
+          rentDuration: undefined,
+          rentCost: undefined,
+          rentYears: undefined
+        })
+      });
       onClose();
     } catch (error) {
       console.error("Failed to save land", error);
@@ -60,6 +88,79 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
               className="w-full px-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
             />
           </div>
+
+          <div className="flex items-center gap-2 pt-2">
+            <input
+              type="checkbox"
+              id="isRent"
+              checked={isRent}
+              onChange={(e) => setIsRent(e.target.checked)}
+              className="w-4 h-4 text-sage-600 border-gray-300 rounded focus:ring-sage-500"
+            />
+            <label htmlFor="isRent" className="text-sm font-medium text-sage-700 cursor-pointer select-none">
+              Is Rented?
+            </label>
+          </div>
+
+          {isRent && (
+            <div className="space-y-4 pt-1 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-sage-700 mb-1">Duration (Years)</label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="1"
+                      required={isRent}
+                      value={rentDuration}
+                      onChange={(e) => setRentDuration(Number(e.target.value))}
+                      className="w-full px-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sage-400 text-xs">Yrs</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-sage-700 mb-1">Cost (Per Year/Term)</label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400 text-xs">₱</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required={isRent}
+                      value={rentCost}
+                      onChange={(e) => setRentCost(Number(e.target.value))}
+                      className="w-full pl-7 pr-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Total Calculation Display */}
+              {rentDuration > 0 && rentCost > 0 && (
+                <div className="bg-sage-50 p-2 rounded-lg border border-sage-100 flex justify-between items-center px-3">
+                  <span className="text-xs text-sage-500 font-medium">Total Rent Cost:</span>
+                  <span className="text-sm font-bold text-sage-700">
+                    ₱ {(rentDuration * rentCost).toLocaleString()}
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-sage-700 mb-1">Rent Years</label>
+                <input
+                  type="text"
+                  required={isRent}
+                  value={rentYears}
+                  onChange={(e) => setRentYears(e.target.value)}
+                  placeholder="e.g. 2026-2027, 2027-2028"
+                  className="w-full px-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
+                />
+                <p className="text-xs text-sage-400 mt-1">Specify the covered years (e.g., "2026-2027, 2027-2028")</p>
+              </div>
+            </div>
+          )}
+
 
           <div className="pt-4 flex justify-end gap-3">
             <button

@@ -143,8 +143,25 @@ const Lands: React.FC = () => {
                       <Map size={20} />
                     </div>
                     <div>
-                      <h3 className="font-medium text-sage-800">{land.name}</h3>
-                      <p className="text-xs text-sage-400 font-mono">{land.id}</p>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-medium text-sage-800">{land.name}</h3>
+                        {land.isRent && (
+                          <span className="bg-amber-50 text-amber-600 text-[10px] px-2 py-0.5 rounded-full font-medium border border-amber-100 flex items-center gap-1">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                            RENTED
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col">
+                        <p className="text-xs text-sage-400 font-mono">{land.id}</p>
+                        {land.isRent && (
+                          <p className="text-xs text-sage-500 mt-0.5 flex items-center gap-2">
+                            <span>{land.rentDuration} Yrs ({land.rentYears})</span>
+                            <span className="w-1 h-1 rounded-full bg-sage-300"></span>
+                            <span className="font-medium">Total: ₱{((land.rentDuration || 0) * (land.rentCost || 0)).toLocaleString()}</span>
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
 

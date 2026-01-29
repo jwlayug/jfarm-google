@@ -157,6 +157,10 @@ export interface LandExpense {
 export interface Land {
   id: string;
   name: string;
+  isRent?: boolean;
+  rentDuration?: number;
+  rentCost?: number;
+  rentYears?: string;
 }
 
 export interface Plate {
