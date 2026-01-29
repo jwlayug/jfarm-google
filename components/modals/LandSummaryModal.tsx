@@ -119,7 +119,7 @@ const LandSummaryModal: React.FC<LandSummaryModalProps> = ({ isOpen, onClose, la
                             Summary - {land.name}
                         </h2>
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-sage-100 text-sm">
-                            {(land.size && land.size > 0) && (
+                            {land.size && (
                                 <span className="flex items-center gap-1 bg-sage-700/50 px-2 py-0.5 rounded text-xs border border-sage-500/30">
                                     Size: {land.size}
                                 </span>

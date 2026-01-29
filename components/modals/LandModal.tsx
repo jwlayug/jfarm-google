@@ -11,7 +11,7 @@ interface LandModalProps {
 
 const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialData }) => {
   const [name, setName] = useState('');
-  const [size, setSize] = useState<number>(0);
+  const [size, setSize] = useState<string>('');
   const [isRent, setIsRent] = useState(false);
   const [rentDuration, setRentDuration] = useState<number>(0);
   const [rentCost, setRentCost] = useState<number>(0);
@@ -21,7 +21,7 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
   useEffect(() => {
     if (isOpen) {
       setName(initialData?.name || '');
-      setSize(initialData?.size || 0);
+      setSize(initialData?.size || '');
       setIsRent(initialData?.isRent || false);
       setRentDuration(initialData?.rentDuration || 0);
       setRentCost(initialData?.rentCost || 0);
@@ -29,7 +29,7 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
     } else {
       // Reset state when closed for next open
       setName('');
-      setSize(0);
+      setSize('');
       setIsRent(false);
       setRentDuration(0);
       setRentCost(0);
@@ -97,12 +97,10 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
             <label className="block text-sm font-medium text-sage-700 mb-1">Size</label>
             <div className="relative">
               <input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
                 value={size}
-                onChange={(e) => setSize(Number(e.target.value))}
-                placeholder="0.00"
+                onChange={(e) => setSize(e.target.value)}
+                placeholder="e.g. 5.5 Ha or Lot A"
                 className="w-full px-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
               />
             </div>
