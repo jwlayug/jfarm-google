@@ -154,6 +154,12 @@ const Lands: React.FC = () => {
                       </div>
                       <div className="flex flex-col">
                         <p className="text-xs text-sage-400 font-mono">{land.id}</p>
+                        {/* Land Size Display */}
+                        {land.size && land.size > 0 && (
+                          <p className="text-xs text-sage-600 mt-0.5">
+                            Size: <span className="font-medium">{land.size}</span>
+                          </p>
+                        )}
                         {land.isRent && (
                           <p className="text-xs text-sage-500 mt-0.5 flex items-center gap-2">
                             <span>{land.rentDuration} Yrs ({land.rentYears})</span>

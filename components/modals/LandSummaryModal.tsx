@@ -118,7 +118,26 @@ const LandSummaryModal: React.FC<LandSummaryModalProps> = ({ isOpen, onClose, la
                             <FileText size={20} />
                             Summary - {land.name}
                         </h2>
-                        <p className="text-sage-100 text-sm mt-1">Financial Overview</p>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-sage-100 text-sm">
+                            {(land.size && land.size > 0) && (
+                                <span className="flex items-center gap-1 bg-sage-700/50 px-2 py-0.5 rounded text-xs border border-sage-500/30">
+                                    Size: {land.size}
+                                </span>
+                            )}
+                            {land.isRent && (
+                                <>
+                                    <span className="flex items-center gap-1 bg-amber-500/20 text-amber-100 px-2 py-0.5 rounded text-xs border border-amber-500/30">
+                                        Rented: {land.rentDuration} Yrs ({land.rentYears})
+                                    </span>
+                                    <span className="flex items-center gap-1 bg-amber-500/20 text-amber-100 px-2 py-0.5 rounded text-xs border border-amber-500/30">
+                                        Rent Cost: ₱{((land.rentDuration || 0) * (land.rentCost || 0)).toLocaleString()}
+                                    </span>
+                                </>
+                            )}
+                            {!land.size && !land.isRent && (
+                                <span>Financial Overview</span>
+                            )}
+                        </div>
                     </div>
                     <button onClick={onClose} className="text-sage-200 hover:text-white transition-colors">
                         <X size={20} />

@@ -161,6 +161,7 @@ export interface Land {
   rentDuration?: number;
   rentCost?: number;
   rentYears?: string;
+  size?: number; // Hectares
 }
 
 export interface Plate {

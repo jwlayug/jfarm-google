@@ -11,6 +11,7 @@ interface LandModalProps {
 
 const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialData }) => {
   const [name, setName] = useState('');
+  const [size, setSize] = useState<number>(0);
   const [isRent, setIsRent] = useState(false);
   const [rentDuration, setRentDuration] = useState<number>(0);
   const [rentCost, setRentCost] = useState<number>(0);
@@ -20,6 +21,7 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
   useEffect(() => {
     if (isOpen) {
       setName(initialData?.name || '');
+      setSize(initialData?.size || 0);
       setIsRent(initialData?.isRent || false);
       setRentDuration(initialData?.rentDuration || 0);
       setRentCost(initialData?.rentCost || 0);
@@ -27,6 +29,7 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
     } else {
       // Reset state when closed for next open
       setName('');
+      setSize(0);
       setIsRent(false);
       setRentDuration(0);
       setRentCost(0);
@@ -44,6 +47,7 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
     try {
       await onSave({
         name,
+        size: size || undefined, // Included size in the payload
         isRent,
         ...(isRent ? {
           rentDuration,
@@ -87,6 +91,21 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
               placeholder="e.g. North Field"
               className="w-full px-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-sage-700 mb-1">Size</label>
+            <div className="relative">
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={size}
+                onChange={(e) => setSize(Number(e.target.value))}
+                placeholder="0.00"
+                className="w-full px-3 py-2 border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 focus:border-transparent transition-all text-sage-800 bg-white"
+              />
+            </div>
           </div>
 
           <div className="flex items-center gap-2 pt-2">
