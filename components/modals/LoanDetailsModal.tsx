@@ -4,6 +4,7 @@ import { X, Calendar, Plus, RefreshCw, Edit2, Trash2, DollarSign, FileText, Load
 import { Loan, LoanPayment, LoanUsage } from '../../types';
 import * as LoanService from '../../services/loanService';
 import { useFarmData } from '../../context/FarmContext';
+import DeleteConfirmationModal from './DeleteConfirmationModal';
 
 interface LoanDetailsModalProps {
     isOpen: boolean;
@@ -27,6 +28,12 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
     const [usageDesc, setUsageDesc] = useState('');
     const [usageAmount, setUsageAmount] = useState('');
     const [usageDate, setUsageDate] = useState(new Date().toISOString().split('T')[0]);
+
+    // Delete Confirmation State
+    const [deleteConfirmation, setDeleteConfirmation] = useState<{ isOpen: boolean, usageId: string | null }>({
+        isOpen: false,
+        usageId: null
+    });
 
     if (!isOpen || !loan) return null;
 
@@ -66,6 +73,25 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
             setIsAddingUsage(false);
             setUsageDesc('');
             setUsageAmount('');
+            onUpdate();
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleDeleteUsageClick = (usageId: string) => {
+        setDeleteConfirmation({ isOpen: true, usageId });
+    };
+
+    const handleConfirmDeleteUsage = async () => {
+        if (!deleteConfirmation.usageId || !loan) return;
+
+        setIsLoading(true);
+        try {
+            await LoanService.deleteLoanUsage(loan.id, deleteConfirmation.usageId, activeFarmId);
+            setDeleteConfirmation({ isOpen: false, usageId: null });
             onUpdate();
         } catch (error) {
             console.error(error);
@@ -223,6 +249,15 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
                                                 </div>
                                             </div>
                                             <div className="font-bold text-red-500">-{formatCurrency(u.amount)}</div>
+                                            {!loan.paid && !readOnly && (
+                                                <button
+                                                    onClick={() => handleDeleteUsageClick(u.id)}
+                                                    className="ml-3 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                                                    title="Delete Usage"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            )}
                                         </div>
                                     )) : (
                                         <div className="text-center py-10 text-gray-400 bg-gray-50 rounded-xl border border-dashed border-gray-200">No usage recorded yet</div>
@@ -341,6 +376,16 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
                     </div>
                 </div>
             )}
+
+            {/* Delete Confirmation Modal */}
+            <DeleteConfirmationModal
+                isOpen={deleteConfirmation.isOpen}
+                onClose={() => setDeleteConfirmation({ isOpen: false, usageId: null })}
+                onConfirm={handleConfirmDeleteUsage}
+                title="Delete Usage Log"
+                message="Are you sure you want to delete this usage log? This will also remove the corresponding expense record if one exists. This action cannot be undone."
+                isLoading={isLoading}
+            />
         </>
     );
 };

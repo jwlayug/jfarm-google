@@ -3,6 +3,7 @@ import { Users, Shield, Trash2, Plus, Loader2, Check } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { UserFarmAccess } from '../types';
 import { getAllUserAccess, grantAccess, revokeAccess } from '../services/permissionService';
+import DeleteConfirmationModal from './modals/DeleteConfirmationModal';
 
 const UserManagementPanel: React.FC = () => {
    const { farms } = useFarmData();
@@ -15,6 +16,11 @@ const UserManagementPanel: React.FC = () => {
    const [newEmail, setNewEmail] = useState('');
    const [newFarmId, setNewFarmId] = useState('');
    const [newRole, setNewRole] = useState<'admin' | 'viewer' | 'store_owner'>('viewer');
+
+   const [revokeConfirmation, setRevokeConfirmation] = useState<{ isOpen: boolean, authId: string | null }>({
+      isOpen: false,
+      authId: null
+   });
 
    const fetchUsers = async () => {
       setIsLoading(true);
@@ -56,11 +62,17 @@ const UserManagementPanel: React.FC = () => {
       }
    };
 
-   const handleRevoke = async (id: string) => {
-      if (!window.confirm("Are you sure you want to revoke this access?")) return;
+   const handleRevokeClick = (id: string) => {
+      setRevokeConfirmation({ isOpen: true, authId: id });
+   };
+
+   const handleConfirmRevoke = async () => {
+      if (!revokeConfirmation.authId) return;
+
       try {
-         await revokeAccess(id);
-         setUsers(prev => prev.filter(u => u.id !== id));
+         await revokeAccess(revokeConfirmation.authId);
+         setUsers(prev => prev.filter(u => u.id !== revokeConfirmation.authId));
+         setRevokeConfirmation({ isOpen: false, authId: null });
       } catch (error) {
          alert("Failed to revoke access");
       }
@@ -170,15 +182,15 @@ const UserManagementPanel: React.FC = () => {
                            </td>
                            <td className="px-4 py-3">
                               <span className={`px-2 py-1 rounded-full text-xs font-medium border ${user.role === 'admin' ? 'bg-purple-50 text-purple-600 border-purple-100' :
-                                    user.role === 'store_owner' ? 'bg-orange-50 text-orange-600 border-orange-100' :
-                                       'bg-blue-50 text-blue-600 border-blue-100'
+                                 user.role === 'store_owner' ? 'bg-orange-50 text-orange-600 border-orange-100' :
+                                    'bg-blue-50 text-blue-600 border-blue-100'
                                  }`}>
                                  {user.role === 'store_owner' ? 'Store Owner' : user.role}
                               </span>
                            </td>
                            <td className="px-4 py-3 text-right">
                               <button
-                                 onClick={() => handleRevoke(user.id)}
+                                 onClick={() => handleRevokeClick(user.id)}
                                  className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
                                  title="Revoke Access"
                               >
@@ -196,6 +208,15 @@ const UserManagementPanel: React.FC = () => {
                </table>
             </div>
          )}
+
+
+         <DeleteConfirmationModal
+            isOpen={revokeConfirmation.isOpen}
+            onClose={() => setRevokeConfirmation({ isOpen: false, authId: null })}
+            onConfirm={handleConfirmRevoke}
+            title="Revoke Access"
+            message="Are you sure you want to revoke this user's access? This action cannot be undone."
+         />
       </div>
    );
 };

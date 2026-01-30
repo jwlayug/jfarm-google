@@ -203,6 +203,50 @@ export const addLoanUsage = async (loanId: string, usage: Omit<LoanUsage, 'id' |
   }
 };
 
+// --- DELETE USAGE ---
+export const deleteLoanUsage = async (loanId: string, usageId: string, farmId?: string | null): Promise<void> => {
+  try {
+    const loanRef = getDocRef(COLLECTION_NAME, loanId, farmId);
+    const loanSnap = await getDoc(loanRef);
+
+    if (loanSnap.exists()) {
+      const loanData = loanSnap.data() as Loan;
+      const now = new Date().toISOString();
+
+      // Find the usage to delete
+      const usageToDelete = (loanData.usages || []).find(u => u.id === usageId);
+
+      if (usageToDelete) {
+        // 1. Delete linked expense if it exists
+        if (usageToDelete.otherExpenseId) {
+          try {
+            // We need to find the expense by ID. The ID is stored in otherExpenseId.
+            // However, getDocRef for expenses expects an ID, but we might be in a farm context or root context.
+            // We need to be careful. The helper getDocRef handles farmId context.
+            // Let's assume otherExpenseId is the document ID in the 'expenses' collection (within farm or root).
+            const expenseRef = getDocRef(EXPENSES_COLLECTION, usageToDelete.otherExpenseId, farmId);
+            await deleteDoc(expenseRef);
+          } catch (e) {
+            console.warn("Failed to delete linked expense for usage", e);
+          }
+        }
+
+        // 2. Remove from usages array
+        const updatedUsages = (loanData.usages || []).filter(u => u.id !== usageId);
+
+        // 3. Update loan doc
+        await updateDoc(loanRef, {
+          usages: updatedUsages,
+          updatedAt: now
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Error deleting loan usage: ", error);
+    throw error;
+  }
+};
+
 // --- DELETE ---
 export const deleteLoan = async (id: string, farmId?: string | null): Promise<void> => {
   try {
