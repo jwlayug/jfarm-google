@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Landmark, Plus, Eye, Edit2, Trash2, RefreshCw, Loader2, TrendingUp, CircleDollarSign, Calendar } from 'lucide-react';
+import { Landmark, Plus, Eye, Edit2, Trash2, RefreshCw, Loader2, TrendingUp, CircleDollarSign, Calendar, FileText } from 'lucide-react';
 import { Loan } from '../types';
 import { useFarmData } from '../context/FarmContext';
 import * as LoanService from '../services/loanService';
@@ -7,12 +7,14 @@ import LoanModal from '../components/modals/LoanModal';
 import LoanDetailsModal from '../components/modals/LoanDetailsModal';
 import LoanRenewalModal from '../components/modals/LoanRenewalModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
+import LoanExportModal from '../components/modals/LoanExportModal';
 
 const Loans: React.FC = () => {
   const { loans, isLoading, activeFarmId, permissions } = useFarmData();
 
   // Modal States
   const [activeTab, setActiveTab] = useState<'active' | 'paid'>('active');
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
 
@@ -117,14 +119,24 @@ const Loans: React.FC = () => {
           <h1 className="text-2xl font-bold text-sage-800">Loans</h1>
           <p className="text-sage-500 text-sm">Manage loans and payments</p>
         </div>
-        {permissions.canCreate && (
-          <button
-            onClick={handleAdd}
-            className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium"
-          >
-            <Plus size={18} /> Add Loan
-          </button>
-        )}
+        <div className="flex gap-2">
+          {loans.length > 0 && (
+            <button
+              onClick={() => setIsExportModalOpen(true)}
+              className="bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium"
+            >
+              <FileText size={18} /> Download
+            </button>
+          )}
+          {permissions.canCreate && (
+            <button
+              onClick={handleAdd}
+              className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors shadow-sm font-medium"
+            >
+              <Plus size={18} /> Add Loan
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -355,6 +367,13 @@ const Loans: React.FC = () => {
         title="Delete Loan"
         message="Are you sure you want to delete this loan? This will also delete all related payment and usage records. This action cannot be undone."
         isLoading={isDeleting}
+      />
+
+      <LoanExportModal
+        isOpen={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        loans={loans}
+        farmName={activeFarmId === 'ROOT' ? 'Main Farm' : undefined}
       />
     </div>
   );
