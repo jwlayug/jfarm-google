@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { ArrowUp, ArrowDown, MoreVertical, ExternalLink, Filter, Download, FileText, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, TrendingUp, TrendingDown, AlertCircle, CheckCircle } from 'lucide-react';
 import {
    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-   PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, Brush, LabelList
+   PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, Brush, LabelList, ReferenceDot
 } from 'recharts';
 import { Travel, Debt, Employee, Land } from '../../types';
 
@@ -358,6 +358,53 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({ data }) => {
                      fillOpacity={0.5}
                      travellerWidth={10}
                   />
+                  {view === 'cumulative' && chartData.length > 0 && (() => {
+                     // Calculate final totals for percentages
+                     const finalData = chartData[chartData.length - 1];
+                     const totalIncome = finalData.income || 1;
+                     const totalExpense = finalData.expense || 0;
+                     const profitPct = totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0;
+                     const expensePct = totalIncome > 0 ? (totalExpense / totalIncome) * 100 : 0;
+
+                     // Determine position (approx 75% across)
+                     const index = Math.floor(chartData.length * 0.75);
+                     const point = chartData[index];
+
+                     if (!point) return null;
+
+                     // Calculate Y positions at that specific point to center labels in the bands
+                     const yExpense = point.expense / 2;
+                     const yProfit = point.expense + (point.income - point.expense) / 2;
+
+                     return (
+                        <>
+                           <ReferenceDot
+                              x={point.name}
+                              y={yProfit}
+                              r={0}
+                              label={{
+                                 value: `${profitPct.toFixed(0)}%`,
+                                 position: 'center',
+                                 fill: '#374151', // gray-700
+                                 fontSize: 14,
+                                 fontWeight: 'bold',
+                              }}
+                           />
+                           <ReferenceDot
+                              x={point.name}
+                              y={yExpense}
+                              r={0}
+                              label={{
+                                 value: `${expensePct.toFixed(0)}%`,
+                                 position: 'center',
+                                 fill: '#374151', // gray-700
+                                 fontSize: 14,
+                                 fontWeight: 'bold',
+                              }}
+                           />
+                        </>
+                     );
+                  })()}
                </AreaChart>
             </ResponsiveContainer>
          </div>
