@@ -625,7 +625,56 @@ const Summaries: React.FC = () => {
       addFooterRow('DEST', t => destinations.find(d => d.id === t.destination)?.name || t.destination || '-');
       addFooterRow('LAND', t => lands.find(l => l.id === t.land)?.name || t.land || '-');
       addFooterRow('DRIVER', t => employees.find(e => e.id === t.driver)?.name || '-');
-      addFooterRow('TO', t => t.ticketOwner || '-');
+      addFooterRow('OWNER', t => t.ticketOwner || '-');
+
+      // --- GLOBAL SUMMARY SECTION ---
+      currentRow += 2; // Spacer
+
+      const summaryTitleRow = worksheet.getRow(currentRow);
+      summaryTitleRow.getCell(1).value = "GLOBAL SUMMARY";
+      summaryTitleRow.getCell(1).font = { ...dataFont, bold: true, size: 12 };
+      summaryTitleRow.getCell(1).border = borderStyle;
+      summaryTitleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF556B2F' } }; // Sage Header
+      summaryTitleRow.getCell(1).font = { ...dataFont, bold: true, color: { argb: 'FFFFFFFF' } };
+      currentRow++;
+
+      // Total Tons
+      const grandTotalTons = sortedTravels.reduce((sum, t) => sum + (t.tons || 0), 0);
+      const summaryTonsRow = worksheet.getRow(currentRow);
+      summaryTonsRow.getCell(1).value = "Total Tons:";
+      summaryTonsRow.getCell(1).font = { ...dataFont, bold: true };
+      summaryTonsRow.getCell(1).border = borderStyle;
+      summaryTonsRow.getCell(2).value = grandTotalTons;
+      summaryTonsRow.getCell(2).numFmt = numberFmt;
+      summaryTonsRow.getCell(2).border = borderStyle;
+      currentRow++;
+
+      // Reminders
+      const reminders = sortedTravels
+        .filter(t => t.reminder && t.reminder.trim() !== '')
+        .map(t => {
+          const dateStr = t.date ? new Date(t.date).toLocaleDateString() : 'No Date';
+          return `${dateStr} - ${t.reminder}`;
+        });
+
+      const uniqueReminders = Array.from(new Set(reminders));
+
+      if (uniqueReminders.length > 0) {
+        currentRow++; // Spacer
+        const notesTitleRow = worksheet.getRow(currentRow);
+        notesTitleRow.getCell(1).value = "Reminders/Notes:";
+        notesTitleRow.getCell(1).font = { ...dataFont, bold: true, color: { argb: 'FFFF0000' } }; // Red
+        currentRow++;
+
+        uniqueReminders.forEach(note => {
+          const noteRow = worksheet.getRow(currentRow);
+          noteRow.getCell(1).value = `• ${note}`;
+          noteRow.getCell(1).font = { ...dataFont, italic: true };
+          currentRow++;
+        });
+      }
+
+
 
       // --- COLUMN WIDTHS ---
       worksheet.getColumn(1).width = 25; // Employee
