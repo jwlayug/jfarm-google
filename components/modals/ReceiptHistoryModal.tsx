@@ -13,6 +13,7 @@ interface ReceiptHistoryModalProps {
 const ReceiptHistoryModal: React.FC<ReceiptHistoryModalProps> = ({ isOpen, onClose, receipts, onDelete }) => {
     const [expandedIds, setExpandedIds] = useState<string[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
+    const [paperSize, setPaperSize] = useState<'80mm' | '58mm'>('58mm');
     const ITEMS_PER_PAGE = 6;
 
     // Reset pagination when opened
@@ -32,20 +33,25 @@ const ReceiptHistoryModal: React.FC<ReceiptHistoryModalProps> = ({ isOpen, onClo
             let estimatedHeight = 50;
             estimatedHeight += (receipt.itemsSnapshot?.length || 0) * 6;
 
+            const isSmall = paperSize === '58mm';
+            const docWidth = isSmall ? 58 : 80;
+
+            const startX = isSmall ? 3 : 6;
+            const endX = isSmall ? (58 - 3) : 70;
+            const centerX = isSmall ? (58 / 2) : 38;
+
             const doc = new jsPDF({
                 orientation: 'portrait',
                 unit: 'mm',
-                format: [80, estimatedHeight]
+                format: [docWidth, estimatedHeight]
             });
 
-            const width = 80;
-            const margin = 5;
             let y = 10;
 
             const centerText = (text: string, yPos: number, size = 10, bold = false) => {
                 doc.setFontSize(size);
                 doc.setFont("helvetica", bold ? "bold" : "normal");
-                doc.text(text, width / 2, yPos, { align: 'center' });
+                doc.text(text, centerX, yPos, { align: 'center' });
             };
 
             // Header
@@ -56,15 +62,15 @@ const ReceiptHistoryModal: React.FC<ReceiptHistoryModalProps> = ({ isOpen, onClo
 
             doc.setFontSize(8);
             doc.setFont("helvetica", "normal");
-            doc.text(`Date: ${new Date(receipt.date).toLocaleDateString()}`, margin, y);
-            doc.text(new Date(receipt.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), width - margin, y, { align: 'right' });
+            doc.text(`Date: ${new Date(receipt.date).toLocaleDateString()}`, startX, y);
+            doc.text(new Date(receipt.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), endX, y, { align: 'right' });
             y += 4;
-            doc.text(`ID: ${receipt.receiptNumber || receipt.id.slice(0, 8)}`, margin, y);
+            doc.text(`ID: ${receipt.receiptNumber || receipt.id.slice(0, 8)}`, startX, y);
             y += 4;
 
             // Divider
             doc.setLineWidth(0.1);
-            doc.line(margin, y, width - margin, y);
+            doc.line(startX, y, endX, y);
             y += 5;
 
             // Content
@@ -72,17 +78,30 @@ const ReceiptHistoryModal: React.FC<ReceiptHistoryModalProps> = ({ isOpen, onClo
                 doc.setFontSize(9);
                 receipt.itemsSnapshot.forEach(item => {
                     doc.setFont("helvetica", "normal");
-                    doc.text(`${item.quantity}x ${item.name}`, margin, y);
+
+                    let itemText = `${item.quantity}x ${item.name}`;
+                    // Estimate unit price since we only stored total amount and quantity in snapshot in older versions
+                    // But for new ones we might want to be precise. 
+                    // ideally we should have stored unit price. 
+                    // Based on the history modal logic: amount is the total line amount.
+                    const unitPrice = item.amount / item.quantity;
+
+                    if (item.quantity > 1) {
+                        // Match user's preferred format from EmployeeSummaryTab: (...)
+                        itemText += ` (${unitPrice.toLocaleString()})`;
+                    }
+
+                    doc.text(itemText, startX, y);
 
                     doc.setFont("helvetica", "bold");
-                    doc.text(`P${item.amount.toLocaleString()}`, width - margin, y, { align: 'right' });
+                    doc.text(`P${item.amount.toLocaleString()}`, endX, y, { align: 'right' });
                     y += 6;
                 });
             }
 
             // Divider
             (doc as any).setLineDash([1, 1], 0);
-            doc.line(margin, y, width - margin, y);
+            doc.line(startX, y, endX, y);
             (doc as any).setLineDash([], 0);
             y += 4;
 
@@ -90,8 +109,8 @@ const ReceiptHistoryModal: React.FC<ReceiptHistoryModalProps> = ({ isOpen, onClo
             y += 2;
             doc.setFontSize(12);
             doc.setFont("helvetica", "bold");
-            doc.text("GRAND TOTAL", margin, y);
-            doc.text(`P${receipt.totalAmount.toLocaleString()}`, width - margin, y, { align: 'right' });
+            doc.text("GRAND TOTAL", startX, y);
+            doc.text(`P${receipt.totalAmount.toLocaleString()}`, endX, y, { align: 'right' });
             y += 8;
 
             centerText("Thank you!", y, 9, false);
@@ -106,10 +125,20 @@ const ReceiptHistoryModal: React.FC<ReceiptHistoryModalProps> = ({ isOpen, onClo
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
             <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col animate-in zoom-in-95 duration-200">
                 <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                        <FileText className="text-sage-600" />
-                        Receipt History
-                    </h2>
+                    <div className="flex items-center gap-4">
+                        <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <FileText className="text-sage-600" />
+                            Receipt History
+                        </h2>
+                        <select
+                            value={paperSize}
+                            onChange={(e) => setPaperSize(e.target.value as '80mm' | '58mm')}
+                            className="text-xs border border-gray-200 rounded-md px-2 py-1 bg-gray-50 text-gray-600 font-medium focus:outline-none focus:ring-1 focus:ring-sage-500"
+                        >
+                            <option value="80mm">80mm Paper</option>
+                            <option value="58mm">58mm Paper</option>
+                        </select>
+                    </div>
                     <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
                         <X size={20} className="text-gray-500" />
                     </button>

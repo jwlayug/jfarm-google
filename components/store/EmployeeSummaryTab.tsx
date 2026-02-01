@@ -29,6 +29,7 @@ const EmployeeSummaryTab: React.FC = () => {
     const [isReceiptHistoryOpen, setIsReceiptHistoryOpen] = useState(false);
     const [receiptToDelete, setReceiptToDelete] = useState<string | null>(null);
     const [currentPage, setCurrentPage] = useState(1);
+    const [paperSize, setPaperSize] = useState<'80mm' | '58mm'>('58mm');
     const ITEMS_PER_PAGE = 6;
 
     // Reset pagination when filter or selection changes
@@ -171,22 +172,32 @@ const EmployeeSummaryTab: React.FC = () => {
             estimatedHeight += tx.items.length * 6;
         });
 
-        // Initialize for Thermal Printer (80mm width)
+        // Initialize for Thermal Printer
+        // 58mm: 58mm width, 3mm margin (Safe ~52mm)
+        // 80mm: 80mm width. Standard printable is ~72mm.
+        // User reports content too far left at 2mm. Moving Right.
+        // Try: Left 6mm, Right limit 70mm, Center 38mm.
+
+        const isSmall = paperSize === '58mm';
+        const docWidth = isSmall ? 58 : 80;
+
+        const startX = isSmall ? 3 : 6;
+        const endX = isSmall ? (58 - 3) : 70;
+        const centerX = isSmall ? (58 / 2) : 38;
+
         const doc = new jsPDF({
             orientation: 'portrait',
             unit: 'mm',
-            format: [80, estimatedHeight]
+            format: [docWidth, estimatedHeight]
         });
 
-        const width = 80;
-        const margin = 5;
         let y = 10;
 
         // Helper for centered text
         const centerText = (text: string, yPos: number, size = 10, bold = false) => {
             doc.setFontSize(size);
             doc.setFont("helvetica", bold ? "bold" : "normal");
-            doc.text(text, width / 2, yPos, { align: 'center' });
+            doc.text(text, centerX, yPos, { align: 'center' });
         };
 
         // Header
@@ -197,40 +208,56 @@ const EmployeeSummaryTab: React.FC = () => {
 
         doc.setFontSize(8);
         doc.setFont("helvetica", "normal");
-        doc.text(`Date: ${new Date().toLocaleDateString()}`, margin, y);
-        doc.text(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), width - margin, y, { align: 'right' });
+        doc.text(`Date: ${new Date().toLocaleDateString()}`, startX, y);
+        doc.text(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), endX, y, { align: 'right' });
         y += 4;
 
         // Divider
         doc.setLineWidth(0.1);
-        doc.line(margin, y, width - margin, y);
+        doc.line(startX, y, endX, y);
         y += 5;
 
         // Content
         selectedTx.forEach((tx) => {
             doc.setFontSize(9);
             doc.setFont("helvetica", "bold");
-            doc.text(tx.employeeName, margin, y);
+            doc.text(tx.employeeName, startX, y);
 
             const dateStr = new Date(tx.date).toLocaleDateString();
             doc.setFontSize(8);
             doc.setFont("helvetica", "normal");
-            doc.text(dateStr, width - margin, y, { align: 'right' });
+            doc.text(dateStr, endX, y, { align: 'right' });
             y += 4;
 
             doc.setFontSize(9);
             tx.items.forEach(item => {
-                doc.text(`${item.quantity}x ${item.name}`, margin, y);
+                const itemTotal = item.priceAtPurchase * item.quantity;
+                doc.setFont("helvetica", "normal");
+
+                let itemText = `${item.quantity}x ${item.name}`;
+                if (item.quantity > 1) {
+                    itemText += ` (${item.priceAtPurchase})`;
+                }
+
+                doc.text(itemText, startX, y);
+                doc.text(`P${itemTotal.toLocaleString()}`, endX, y, { align: 'right' });
                 y += 4;
             });
 
-            doc.setFont("helvetica", "bold");
-            doc.text(`P${tx.totalAmount.toLocaleString()}`, width - margin, y, { align: 'right' });
-            y += 2;
+            // Subtotal for this transaction
+            if (selectedTx.length > 1) {
+                y += 1;
+                doc.setFontSize(8);
+                doc.setFont("helvetica", "bold");
+                doc.text(`Sub: P${tx.totalAmount.toLocaleString()}`, endX, y, { align: 'right' });
+                y += 4;
+            } else {
+                y += 2;
+            }
 
             // Dashed separator
             (doc as any).setLineDash([1, 1], 0);
-            doc.line(margin, y + 2, width - margin, y + 2);
+            doc.line(startX, y + 2, endX, y + 2);
             (doc as any).setLineDash([], 0);
             y += 6;
         });
@@ -239,9 +266,9 @@ const EmployeeSummaryTab: React.FC = () => {
         y += 2;
         doc.setFontSize(12);
         doc.setFont("helvetica", "bold");
-        doc.text("GRAND TOTAL", margin, y);
+        doc.text("GRAND TOTAL", startX, y);
         const total = selectedTx.reduce((sum, tx) => sum + tx.totalAmount, 0);
-        doc.text(`P${total.toLocaleString()}`, width - margin, y, { align: 'right' });
+        doc.text(`P${total.toLocaleString()}`, endX, y, { align: 'right' });
         y += 8;
 
         centerText("Thank you!", y, 9, false);
@@ -516,13 +543,23 @@ const EmployeeSummaryTab: React.FC = () => {
                                     </label>
 
                                     {selectedTxIds.length > 0 && (
-                                        <button
-                                            onClick={generateReceipt}
-                                            className="px-4 py-1.5 text-sm font-bold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-md shadow-sm transition-colors flex items-center gap-2"
-                                        >
-                                            <FileText size={16} />
-                                            Receipt ({selectedTxIds.length})
-                                        </button>
+                                        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-md px-1 shadow-sm">
+                                            <select
+                                                value={paperSize}
+                                                onChange={(e) => setPaperSize(e.target.value as '80mm' | '58mm')}
+                                                className="text-xs border-none focus:ring-0 text-gray-600 font-medium py-1 pl-1 pr-6 bg-transparent"
+                                            >
+                                                <option value="80mm">80mm</option>
+                                                <option value="58mm">58mm</option>
+                                            </select>
+                                            <button
+                                                onClick={generateReceipt}
+                                                className="px-3 py-1 text-sm font-bold text-gray-700 hover:text-sage-600 hover:bg-gray-50 rounded-md transition-colors flex items-center gap-2"
+                                            >
+                                                <FileText size={16} />
+                                                Receipt
+                                            </button>
+                                        </div>
                                     )}
 
                                     <button
