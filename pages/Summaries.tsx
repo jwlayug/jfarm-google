@@ -622,7 +622,7 @@ const Summaries: React.FC = () => {
         currentRow++;
       };
 
-      addFooterRow('DEST', t => destinations.find(d => d.id === t.destination)?.name || t.destination || '-');
+      addFooterRow('DESTINATION', t => destinations.find(d => d.id === t.destination)?.name || t.destination || '-');
       addFooterRow('LAND', t => lands.find(l => l.id === t.land)?.name || t.land || '-');
       addFooterRow('DRIVER', t => employees.find(e => e.id === t.driver)?.name || '-');
       addFooterRow('OWNER', t => t.ticketOwner || '-');
