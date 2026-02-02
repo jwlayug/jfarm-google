@@ -47,7 +47,7 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
     try {
       await onSave({
         name,
-        size: size || undefined, // Included size in the payload
+        size: size || null,
         isRent,
         ...(isRent ? {
           rentDuration,
@@ -55,11 +55,11 @@ const LandModal: React.FC<LandModalProps> = ({ isOpen, onClose, onSave, initialD
           rentYears
         } : {
           isRent: false,
-          rentDuration: undefined,
-          rentCost: undefined,
-          rentYears: undefined
+          rentDuration: null,
+          rentCost: null,
+          rentYears: null
         })
-      });
+      } as any);
       onClose();
     } catch (error) {
       console.error("Failed to save land", error);
