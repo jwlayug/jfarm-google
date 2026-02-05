@@ -269,6 +269,19 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 }}
               />
             )}
+            {permissions.canEdit && (
+              <SidebarItem
+                icon={FileText}
+                label="Word Converter"
+                active={isActive('/word-converter')}
+                onClick={() => {
+                  navigate('/word-converter');
+                  if (window.innerWidth < 1024) {
+                    setIsOpen(false);
+                  }
+                }}
+              />
+            )}
             <SidebarItem
               icon={LogOut}
               label="Logout"

@@ -53,6 +53,69 @@ export class GeminiService {
       return `I encountered an error. Details: ${error.message || 'Unknown error'}`;
     }
   }
+
+  async imageToExcel(imageBase64: string, mimeType: string = "image/jpeg"): Promise<string> {
+    try {
+      if (!this.apiKey) {
+        throw new Error("Configuration Error: API Key is missing.");
+      }
+
+      // Use the flash model which is good for multimodal tasks
+      const model = this.genAI.getGenerativeModel({
+        model: "gemini-2.5-flash",
+        systemInstruction: "You are a data extraction assistant. Your job is to convert images of tables into machine-readable JSON."
+      });
+
+      const prompt = `
+        Analyze this image and extract the tabular data found within it, INCLUDING FORMATTING.
+        Return the data strictly as a JSON array of arrays, where EACH CELL is an OBJECT.
+        
+        Required JSON Structure:
+        [
+          [
+            { "value": "Header1", "style": { "bold": true, "fill": "#CCCCCC", "color": "#000000", "align": "center" } },
+            ...
+          ],
+          ...
+        ]
+
+        Style Properties to Extract (approximate matching):
+        - bold: boolean
+        - fill: hex color string (e.g. "#FF0000") or null if white/transparent
+        - color: hex color string (font color)
+        - align: "left", "center", or "right"
+
+        Rules:
+        1. Extract ALL rows and columns.
+        2. Infer headers if missing.
+        3. Do NOT include any markdown formatting (like \`\`\`json). Return raw JSON only.
+        4. Handle merged cells by repeating the value and style.
+      `;
+
+      // Remove header if present in base64 string (e.g., "data:image/jpeg;base64,...")
+      const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+
+      const imagePart = {
+        inlineData: {
+          data: base64Data,
+          mimeType: mimeType
+        }
+      };
+
+      const result = await model.generateContent([prompt, imagePart]);
+      const response = await result.response;
+      let text = response.text();
+
+      // Cleanup if model adds markdown despite instructions
+      text = text.replace(/```json/g, "").replace(/```/g, "").trim();
+
+      return text;
+
+    } catch (error: any) {
+      console.error("AI Service Image Error:", error);
+      throw new Error(`Failed to process image: ${error.message}`);
+    }
+  }
 }
 
 export const geminiService = new GeminiService();

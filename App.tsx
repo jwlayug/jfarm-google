@@ -27,6 +27,7 @@ import Combine from './pages/Combine';
 import CalendarPage from './pages/Calendar';
 import Work from './pages/Work';
 import Store from './pages/Store';
+import WordConverter from './pages/WordConverter';
 
 // Inner App Component to use Context
 const MainApp = () => {
@@ -101,6 +102,7 @@ const MainApp = () => {
 
             {/* Admin Only Combine Route? Or General? Let's make it admin for now as it uses raw data dumps */}
             <Route path="/combine" element={<AdminRoute><Combine /></AdminRoute>} />
+            <Route path="/word-converter" element={<AdminRoute><WordConverter /></AdminRoute>} />
 
             {/* Fallback Route */}
             <Route path="*" element={<Navigate to="/" replace />} />
