@@ -39,10 +39,31 @@ const WorkPage: React.FC = () => {
     const [isActionLoading, setIsActionLoading] = useState(false);
 
     // --- Data Filtering ---
+    // Calculate max date for each work type to sort groups by recency
+    const worksByType = works.reduce((acc, work) => {
+        const date = new Date(work.date).getTime();
+        if (!acc[work.type] || date > acc[work.type]) {
+            acc[work.type] = date;
+        }
+        return acc;
+    }, {} as Record<string, number>);
+
     const filteredWorks = works.filter(w =>
         w.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
         w.date.includes(searchQuery)
-    );
+    ).sort((a, b) => {
+        // 1. Sort by Group's Latest Date (Descending)
+        const maxDateA = worksByType[a.type] || 0;
+        const maxDateB = worksByType[b.type] || 0;
+        if (maxDateA !== maxDateB) return maxDateB - maxDateA;
+
+        // 2. Sort by Type Name (Alphabetical) works as tie-breaker for groups with same max date
+        if (a.type < b.type) return -1;
+        if (a.type > b.type) return 1;
+
+        // 3. Sort by Date within the group (Descending)
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
 
     const filteredEmployees = workEmployees.filter(e =>
         e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -529,82 +550,94 @@ const WorkPage: React.FC = () => {
                                 </thead>
                                 <tbody className="divide-y divide-sage-100">
                                     {currentItems.length > 0 ? (
-                                        currentItems.map((item: any) => (
-                                            <tr key={item.id} className="hover:bg-sage-50 transition-colors group">
-                                                {activeTab === 'works' ? (
-                                                    <>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-2 text-sage-800">
-                                                                <Calendar size={14} className="text-sage-400" />
-                                                                <span className="font-medium text-sm">{item.date}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-2 text-sage-800">
-                                                                <Briefcase size={14} className="text-sage-400" />
-                                                                <span className="font-medium text-sm">{item.type}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-sage-700 font-mono">
-                                                            ₱{item.wage.toLocaleString()}
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-2 text-sage-600">
-                                                                <User size={14} className="text-sage-400" />
-                                                                <span className="text-sm">{item.attendance?.length || 0} Present</span>
-                                                            </div>
-                                                        </td>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="w-8 h-8 bg-sage-200 rounded-full flex items-center justify-center text-sage-700 shrink-0">
-                                                                    <User size={16} />
-                                                                </div>
-                                                                <span className="font-medium text-sage-800 text-sm">{item.name}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <span className={`px-2 py-1 rounded text-xs font-medium capitalize
-                                                            ${item.type === 'regular' ? 'bg-blue-50 text-blue-600' :
-                                                                    item.type === 'irregular' ? 'bg-amber-50 text-amber-600' :
-                                                                        'bg-red-50 text-red-600'}`}>
+                                        currentItems.map((item: any, index: number) => {
+                                            const showGroupHeader = activeTab === 'works' && (index === 0 || item.type !== currentItems[index - 1].type);
+                                            return (
+                                                <React.Fragment key={item.id}>
+                                                    {showGroupHeader && (
+                                                        <tr className="bg-sage-100/50">
+                                                            <td colSpan={permissions.canEdit ? 5 : 4} className="px-6 py-2 font-bold text-sage-800 text-sm uppercase tracking-wider border-y border-sage-200">
                                                                 {item.type}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-sage-500 text-xs font-mono">{item.id}</td>
-                                                    </>
-                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                    <tr className="hover:bg-sage-50 transition-colors group">
+                                                        {activeTab === 'works' ? (
+                                                            <>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="flex items-center gap-2 text-sage-800">
+                                                                        <Calendar size={14} className="text-sage-400" />
+                                                                        <span className="font-medium text-sm">{item.date}</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="flex items-center gap-2 text-sage-800">
+                                                                        <Briefcase size={14} className="text-sage-400" />
+                                                                        <span className="font-medium text-sm">{item.type}</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-sage-700 font-mono">
+                                                                    ₱{item.wage.toLocaleString()}
+                                                                </td>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="flex items-center gap-2 text-sage-600">
+                                                                        <User size={14} className="text-sage-400" />
+                                                                        <span className="text-sm">{item.attendance?.length || 0} Present</span>
+                                                                    </div>
+                                                                </td>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <td className="px-6 py-4">
+                                                                    <div className="flex items-center gap-3">
+                                                                        <div className="w-8 h-8 bg-sage-200 rounded-full flex items-center justify-center text-sage-700 shrink-0">
+                                                                            <User size={16} />
+                                                                        </div>
+                                                                        <span className="font-medium text-sage-800 text-sm">{item.name}</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-4">
+                                                                    <span className={`px-2 py-1 rounded text-xs font-medium capitalize
+                                                            ${item.type === 'regular' ? 'bg-blue-50 text-blue-600' :
+                                                                            item.type === 'irregular' ? 'bg-amber-50 text-amber-600' :
+                                                                                'bg-red-50 text-red-600'}`}>
+                                                                        {item.type}
+                                                                    </span>
+                                                                </td>
+                                                                <td className="px-6 py-4 text-sage-500 text-xs font-mono">{item.id}</td>
+                                                            </>
+                                                        )}
 
-                                                {permissions.canEdit && (
-                                                    <td className="px-6 py-4 text-right">
-                                                        <div className="flex items-center justify-end gap-2">
-                                                            <button
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    activeTab === 'works' ? handleEditWork(item) : handleEditEmp(item);
-                                                                }}
-                                                                className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded-lg transition-colors"
-                                                            >
-                                                                <Edit2 size={16} />
-                                                            </button>
-                                                            {permissions.canDelete && (
-                                                                <button
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleDeleteClick(item.id, activeTab === 'works' ? 'work' : 'employee');
-                                                                    }}
-                                                                    className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                                                >
-                                                                    <Trash2 size={16} />
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </td>
-                                                )}
-                                            </tr>
-                                        ))
+                                                        {permissions.canEdit && (
+                                                            <td className="px-6 py-4 text-right">
+                                                                <div className="flex items-center justify-end gap-2">
+                                                                    <button
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            activeTab === 'works' ? handleEditWork(item) : handleEditEmp(item);
+                                                                        }}
+                                                                        className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded-lg transition-colors"
+                                                                    >
+                                                                        <Edit2 size={16} />
+                                                                    </button>
+                                                                    {permissions.canDelete && (
+                                                                        <button
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleDeleteClick(item.id, activeTab === 'works' ? 'work' : 'employee');
+                                                                            }}
+                                                                            className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                                        >
+                                                                            <Trash2 size={16} />
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </td>
+                                                        )}
+                                                    </tr>
+                                                </React.Fragment>
+                                            );
+                                        })
                                     ) : (
                                         <tr>
                                             <td colSpan={permissions.canEdit ? (activeTab === 'works' ? 5 : 4) : (activeTab === 'works' ? 4 : 3)} className="px-6 py-12 text-center text-sage-400">
