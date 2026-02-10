@@ -151,7 +151,27 @@ const WorkModal: React.FC<WorkModalProps> = ({ isOpen, onClose, onSave, initialD
                             </h3>
 
                             <div className="bg-sage-50 p-4 rounded-lg border border-sage-100">
-                                <div className="text-xs font-bold text-sage-500 uppercase mb-2">Active Employees</div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <div className="text-xs font-bold text-sage-500 uppercase">Active Employees</div>
+                                    <label className="flex items-center gap-2 cursor-pointer group">
+                                        <input
+                                            type="checkbox"
+                                            checked={activeEmployees.length > 0 && activeEmployees.every(e => attendance.has(e.id))}
+                                            onChange={() => {
+                                                const allSelected = activeEmployees.length > 0 && activeEmployees.every(e => attendance.has(e.id));
+                                                const newAttendance = new Set(attendance);
+                                                if (allSelected) {
+                                                    activeEmployees.forEach(e => newAttendance.delete(e.id));
+                                                } else {
+                                                    activeEmployees.forEach(e => newAttendance.add(e.id));
+                                                }
+                                                setAttendance(newAttendance);
+                                            }}
+                                            className="w-3.5 h-3.5 text-sage-600 rounded focus:ring-sage-500 border-sage-300 group-hover:border-sage-400 transition-colors"
+                                        />
+                                        <span className="text-xs text-sage-600 font-medium group-hover:text-sage-800 transition-colors">Select All</span>
+                                    </label>
+                                </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                                     {activeEmployees.length > 0 ? activeEmployees.map(emp => (
                                         <label key={emp.id} className={`flex items-center gap-3 p-3 bg-white rounded border cursor-pointer transition-colors ${attendance.has(emp.id) ? 'border-sage-500 bg-sage-50' : 'border-sage-200 hover:border-sage-400'}`}>

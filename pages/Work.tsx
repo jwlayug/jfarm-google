@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, MoreHorizontal, User, Trash2, Edit2, Loader2, ChevronUp, ChevronDown, Briefcase, Calendar, DollarSign } from 'lucide-react';
+import { Plus, MoreHorizontal, User, Trash2, Edit2, Loader2, ChevronUp, ChevronDown, Briefcase, Calendar, DollarSign, Download } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
+import { Workbook } from 'exceljs';
+import { saveAs } from 'file-saver';
 import { Work, WorkEmployee } from '../types';
 import WorkEmployeeModal from '../components/modals/WorkEmployeeModal';
 import WorkModal from '../components/modals/WorkModal';
@@ -200,6 +202,129 @@ const WorkPage: React.FC = () => {
         }
     };
 
+    const handleDownloadAttendance = async () => {
+        if (!summaryData) return;
+
+        const workbook = new Workbook();
+        const worksheet = workbook.addWorksheet('Attendance Summary');
+
+        // --- Title and Metadata ---
+        worksheet.mergeCells('A1:D1');
+        const titleCell = worksheet.getCell('A1');
+        titleCell.value = 'WORK ATTENDANCE SUMMARY';
+        titleCell.font = { name: 'Arial', size: 16, bold: true, color: { argb: 'FF2F3E2E' } }; // Sage Dark
+        titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+        titleCell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFEBEDEA' } // Sage Light
+        };
+
+        const today = new Date();
+        worksheet.mergeCells('A2:D2');
+        const dateCell = worksheet.getCell('A2');
+        dateCell.value = `Generated on: ${today.toLocaleDateString()} ${today.toLocaleTimeString()}`;
+        dateCell.font = { name: 'Arial', size: 10, italic: true, color: { argb: 'FF555555' } };
+        dateCell.alignment = { horizontal: 'center', vertical: 'middle' };
+
+        // Add a blank row
+        worksheet.addRow([]);
+
+        // --- Table Headers ---
+        const headerRow = worksheet.addRow(['Employee Name', 'Type', 'Days Worked', 'Total Earnings']);
+        headerRow.height = 25;
+
+        headerRow.eachCell((cell) => {
+            cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } }; // White Text
+            cell.fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF556B2F' } // Sage Green (approx #556B2F)
+            };
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            cell.border = {
+                top: { style: 'thin' },
+                left: { style: 'thin' },
+                bottom: { style: 'medium' },
+                right: { style: 'thin' }
+            };
+        });
+
+        // --- Data Rows ---
+        let totalEarnings = 0;
+        summaryData.employeeSummaries.forEach((emp, index) => {
+            const row = worksheet.addRow([
+                emp.name,
+                emp.type.toUpperCase(),
+                emp.days,
+                emp.earnings
+            ]);
+
+            totalEarnings += emp.earnings;
+
+            // Zebra Stripping
+            if (index % 2 !== 0) {
+                row.eachCell({ includeEmpty: true }, (cell) => {
+                    cell.fill = {
+                        type: 'pattern',
+                        pattern: 'solid',
+                        fgColor: { argb: 'FFF9FAF9' } // Very light sage/white
+                    };
+                });
+            }
+
+            // Cell Styles
+            row.getCell(1).alignment = { horizontal: 'left', vertical: 'middle', indent: 1 }; // Name
+            row.getCell(2).alignment = { horizontal: 'center', vertical: 'middle' }; // Type
+            row.getCell(3).alignment = { horizontal: 'center', vertical: 'middle' }; // Days
+            row.getCell(4).alignment = { horizontal: 'right', vertical: 'middle' }; // Earnings
+            row.getCell(4).numFmt = '₱#,##0.00';
+
+            // Borders
+            row.eachCell({ includeEmpty: true }, (cell) => {
+                cell.border = {
+                    top: { style: 'thin', color: { argb: 'FFD3D3D3' } },
+                    left: { style: 'thin', color: { argb: 'FFD3D3D3' } },
+                    bottom: { style: 'thin', color: { argb: 'FFD3D3D3' } },
+                    right: { style: 'thin', color: { argb: 'FFD3D3D3' } }
+                };
+            });
+        });
+
+        // --- Totals Row ---
+        const totalRow = worksheet.addRow(['', 'TOTAL', '', totalEarnings]);
+        totalRow.height = 30;
+
+        totalRow.getCell(2).font = { bold: true };
+        totalRow.getCell(2).alignment = { horizontal: 'right', vertical: 'middle' };
+
+        const totalAmountCell = totalRow.getCell(4);
+        totalAmountCell.font = { bold: true, size: 12, color: { argb: 'FF2F3E2E' } };
+        totalAmountCell.numFmt = '₱#,##0.00';
+        totalAmountCell.alignment = { horizontal: 'right', vertical: 'middle' };
+        totalAmountCell.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FFE0E8E0' } // Lighter Sage
+        };
+        // Top border for total
+        totalRow.getCell(4).border = {
+            top: { style: 'double' },
+            bottom: { style: 'thick' }
+        };
+
+        // --- Column Widths ---
+        worksheet.getColumn(1).width = 35; // Name
+        worksheet.getColumn(2).width = 15; // Type
+        worksheet.getColumn(3).width = 15; // Days
+        worksheet.getColumn(4).width = 25; // Earnings
+
+        // Generate buffer
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        saveAs(blob, `Attendance_Summary_${new Date().toISOString().split('T')[0]}.xlsx`);
+    };
+
     return (
         <div className="space-y-6" onClick={() => setActiveMenuId(null)}>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -254,6 +379,15 @@ const WorkPage: React.FC = () => {
                             selectedWorkIds={selectedWorkIds}
                             onChange={setSelectedWorkIds}
                         />
+                    </div>
+                    <div className="ml-auto">
+                        <button
+                            onClick={handleDownloadAttendance}
+                            className="flex items-center gap-2 px-3 py-1.5 bg-sage-100 text-sage-700 rounded-lg hover:bg-sage-200 transition-colors text-sm font-medium"
+                        >
+                            <Download size={16} />
+                            Download Attendance
+                        </button>
                     </div>
                 </div>
             )}
