@@ -534,7 +534,7 @@ const WorkPage: React.FC = () => {
                                         {activeTab === 'works' ? (
                                             <>
                                                 <th className="px-6 py-4">Date</th>
-                                                <th className="px-6 py-4">Work Type</th>
+                                                <th className="px-6 py-4">Group</th>
                                                 <th className="px-6 py-4">Wage</th>
                                                 <th className="px-6 py-4">Attendance</th>
                                             </>
