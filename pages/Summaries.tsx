@@ -509,9 +509,9 @@ const Summaries: React.FC = () => {
           // TONS row will be after all employees + spacer.
           // Let's calculate the TONS_ROW index relative to current.
           // Wait, simple algebra: TONS_ROW index is constant.
-          // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer)
-          // Actually, let's pre-calculate TONS_ROW index used in formulas.
-          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 2; // e.g. 2 + 10 + 2 = 14
+          // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer) + 1(WAGE ROW)
+          // TONS_ROW_IDX = START_ROW + relevantEmployees.length + 3; 
+          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 3;
 
           if (isPresent && group && t.tons !== undefined) {
             const pot = group.wage;
@@ -557,6 +557,28 @@ const Summaries: React.FC = () => {
       });
 
       // --- SPACER ROW ---
+      currentRow++;
+
+      // --- WAGE ROW ---
+      const wageRow = worksheet.getRow(currentRow);
+      // Label for the first column
+      const wageLabel = wageRow.getCell(1);
+      wageLabel.value = "GROUP WAGE";
+      wageLabel.font = { ...dataFont, bold: true, size: 9 }; // Match footer size/style
+      wageLabel.alignment = rightAlign; // Match footer alignment
+      wageLabel.border = borderStyle;
+      wageLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } }; // Match footer style
+
+      sortedTravels.forEach((t, i) => {
+        const cell = wageRow.getCell(i + 2);
+        const group = groups.find(g => g.id === t.groupId);
+        cell.value = group ? group.wage : 0;
+        cell.numFmt = numberFmt;
+        cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } }; // Blue text
+        cell.alignment = centerAlign;
+        cell.border = borderStyle;
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } }; // Light Blue background
+      });
       currentRow++;
 
       // --- FOOTER ROWS (TONS, DEST, LAND, DRIVER, TO) ---
