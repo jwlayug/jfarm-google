@@ -51,8 +51,9 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
 
    const otherExpenses = travel.expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
 
-   // Total Expenses = Wages + Driver Tip + Driver Wage Left + Other
-   const totalExpenses = wageExpense + driverTip + driverWageLeft + otherExpenses;
+   // Total Expenses = Wages + Driver Tip + Driver Wage Left + Other + Additional Pot
+   const additionalPotMoney = travel.additionalPotMoney || 0;
+   const totalExpenses = wageExpense + driverTip + driverWageLeft + otherExpenses + additionalPotMoney;
 
    const netIncome = totalIncome - totalExpenses;
 
@@ -175,6 +176,12 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
                            <span className="text-gray-600">Wages ({travel.tons}t × {formatCurrency(groupWageRate)})</span>
                            <span className="font-medium text-red-700">-{formatCurrency(wageExpense)}</span>
                         </div>
+                        {travel.additionalPotMoney && (
+                           <div className="flex justify-between pl-4 text-xs">
+                              <span className="text-gray-500">Additional Pot Money</span>
+                              <span className="text-red-600">-{formatCurrency(travel.additionalPotMoney)}</span>
+                           </div>
+                        )}
                         <div className="flex justify-between">
                            <span className="text-gray-600">Driver Tip</span>
                            <span className="font-medium text-red-700">-{formatCurrency(driverTip)}</span>

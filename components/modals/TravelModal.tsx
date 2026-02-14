@@ -45,6 +45,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const [sugarcanePrice, setSugarcanePrice] = useState<string>('0');
   const [molasses, setMolasses] = useState<string>('0');
   const [molassesPrice, setMolassesPrice] = useState<string>('0');
+  const [additionalPotMoney, setAdditionalPotMoney] = useState<string>('0');
   const [reminder, setReminder] = useState('');
 
   // Attendance: Map employeeId -> boolean
@@ -69,6 +70,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setSugarcanePrice((initialData.sugarcane_price || 0).toString());
         setMolasses((initialData.molasses || 0).toString());
         setMolassesPrice((initialData.molasses_price || 0).toString());
+        setAdditionalPotMoney((initialData.additionalPotMoney || 0).toString());
         setReminder(initialData.reminder || '');
 
         // Map array to object
@@ -98,6 +100,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setSugarcanePrice('0');
         setMolasses('0');
         setMolassesPrice('0');
+        setAdditionalPotMoney('0');
         setReminder('');
 
         // Default all group members to Present (true)
@@ -181,6 +184,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         sugarcane_price: parseFloat(sugarcanePrice) || 0,
         molasses: parseFloat(molasses) || 0,
         molasses_price: parseFloat(molassesPrice) || 0,
+        additionalPotMoney: parseFloat(additionalPotMoney) || 0,
         groupId: group.id,
         attendance: attendanceArray,
         expenses: expenses.map(e => ({ ...e, amount: parseFloat(e.amount) || 0 })),
@@ -358,6 +362,15 @@ const TravelModal: React.FC<TravelModalProps> = ({
                     type="number" step="0.01" value={molassesPrice}
                     onFocus={(e) => e.target.select()}
                     onChange={e => setMolassesPrice(handleNumberInput(e.target.value))}
+                    className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-sage-600 mb-1">Add'l Pot Money (₱)</label>
+                  <input
+                    type="number" step="0.01" value={additionalPotMoney}
+                    onFocus={(e) => e.target.select()}
+                    onChange={e => setAdditionalPotMoney(handleNumberInput(e.target.value))}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>

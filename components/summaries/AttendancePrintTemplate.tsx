@@ -125,7 +125,8 @@ export const AttendancePrintTemplate = forwardRef<HTMLDivElement, AttendancePrin
                                     // Driver logic
                                 } else if (isPresent && group) {
                                     // Calculate POT
-                                    const pot = (travel.tons || 0) * group.wage;
+                                    const basePot = (travel.tons || 0) * group.wage;
+                                    const pot = basePot + (travel.additionalPotMoney || 0);
 
                                     // Calculate Headcount for this travel (only Staff)
                                     const presentStaffCount = travel.attendance?.filter(a => {
@@ -185,7 +186,9 @@ export const AttendancePrintTemplate = forwardRef<HTMLDivElement, AttendancePrin
                             if (att?.present) {
                                 const group = groups.find(g => g.id === t.groupId);
                                 if (group) {
-                                    const pot = (t.tons || 0) * group.wage;
+                                    const basePot = (t.tons || 0) * group.wage;
+                                    const pot = basePot + (t.additionalPotMoney || 0);
+
                                     const staffCount = t.attendance?.filter(a => {
                                         const m = employees.find(e => e.id === a.employeeId);
                                         return a.present && m?.type === 'Staff';

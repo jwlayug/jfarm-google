@@ -24,7 +24,11 @@ export const calculateEmployeeWage = (travel: Travel, employeeId: string, groups
   if (!attendance || !attendance.present) return 0;
   const presentCount = getEmployeePresentCount(travel);
   if (presentCount === 0) return 0;
-  return (group.wage * (travel.tons || 0)) / presentCount;
+
+  const basePot = group.wage * (travel.tons || 0);
+  const totalPot = basePot + (travel.additionalPotMoney || 0);
+
+  return totalPot / presentCount;
 };
 
 export const getEmployeeTravels = (employeeId: string, groupId: string | null, travels: Travel[]) =>

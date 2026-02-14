@@ -509,23 +509,39 @@ const Summaries: React.FC = () => {
           // TONS row will be after all employees + spacer.
           // Let's calculate the TONS_ROW index relative to current.
           // Wait, simple algebra: TONS_ROW index is constant.
-          // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer) + 1(WAGE ROW)
-          // TONS_ROW_IDX = START_ROW + relevantEmployees.length + 3; 
-          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 3;
+          // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer) + 1(WAGE ROW) + 1(ADD POT ROW)
+          // TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4; 
+          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4;
 
           if (isPresent && group && t.tons !== undefined) {
-            const pot = group.wage;
+            const basePot = group.wage;
+            const pot = basePot + (t.additionalPotMoney || 0); // Note: group.wage is rate, need to verify formula
+
+            // Wait, existing code: const pot = group.wage; 
+            // The formula used later is: ROUND(TONS_CELL * FACTOR, 2)
+            // Where factor = pot / presentStaffCount
+            // So Effective Wage = TONS * (Wage / Count) = (TONS * Wage) / Count.
+            // But with Additional Pot, the formula is: ((TONS * Wage) + AddPot) / Count.
+            // This is NOT purely multiplicative of TONS anymore! `AddPot` is a flat addition, not per-ton.
+
+            // The current Excel formula is: =ROUND(TONS_CELL * FACTOR, 2)
+            // This structure implies "Wage Per Ton".
+            // Since we have a flat addition, we cannot use a simple "Factor multiplied by Tons" formula for the whole thing.
+            // We need to change the Excel formula to: =ROUND(((TONS_CELL * GROUP_WAGE) + ADD_POT) / COUNT, 2)
+
             const presentStaffCount = t.attendance?.filter(a => {
               const m = employees.find(e => e.id === a.employeeId);
               return a.present && m?.type === 'Staff';
             }).length || 1;
 
-            const factor = pot / presentStaffCount;
-
-            // Formula: =ROUND(TONS_CELL * FACTOR, 2)
             const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
+            const wage = group.wage;
+            const addPot = t.additionalPotMoney || 0;
+            const count = presentStaffCount;
 
-            cell.value = { formula: `ROUND(${tonsCellRef}*${factor.toFixed(6)}, 2)` };
+            // New Formula: ((TONS * Wage) + AddPot) / Count
+            // Simplified parens: (TONS * Wage + AddPot) / Count
+            cell.value = { formula: `ROUND((${tonsCellRef}*${wage}+${addPot})/${count}, 2)` };
             cell.numFmt = currencyFmt;
           } else {
             cell.value = '-';
@@ -578,6 +594,26 @@ const Summaries: React.FC = () => {
         cell.alignment = centerAlign;
         cell.border = borderStyle;
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } }; // Light Blue background
+      });
+      currentRow++;
+
+      // --- ADDITIONAL POT MONEY ROW ---
+      const addPotRow = worksheet.getRow(currentRow);
+      const addPotLabel = addPotRow.getCell(1);
+      addPotLabel.value = "ADD'L POT";
+      addPotLabel.font = { ...dataFont, bold: true, size: 9 };
+      addPotLabel.alignment = rightAlign;
+      addPotLabel.border = borderStyle;
+      addPotLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+
+      sortedTravels.forEach((t, i) => {
+        const cell = addPotRow.getCell(i + 2);
+        cell.value = t.additionalPotMoney || 0;
+        cell.numFmt = currencyFmt;
+        cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } };
+        cell.alignment = centerAlign;
+        cell.border = borderStyle;
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
       });
       currentRow++;
 
@@ -696,8 +732,6 @@ const Summaries: React.FC = () => {
         });
       }
 
-
-
       // --- COLUMN WIDTHS ---
       worksheet.getColumn(1).width = 25; // Employee
       for (let i = 0; i < sortedTravels.length; i++) {
@@ -715,9 +749,9 @@ const Summaries: React.FC = () => {
       anchor.click();
       window.URL.revokeObjectURL(url);
 
-    } catch (e) {
+    } catch (e: any) {
       console.error("Failed to generate Excel", e);
-      alert("Failed to generate Excel.");
+      alert(`Failed to generate Excel: ${e.message || e}`);
     } finally {
       setIsGeneratingExcel(false);
     }

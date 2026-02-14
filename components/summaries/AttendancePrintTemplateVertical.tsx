@@ -98,7 +98,9 @@ export const AttendancePrintTemplateVertical = forwardRef<HTMLDivElement, Attend
                                 if (isDriver) {
                                     // wrapper
                                 } else if (isPresent && group) {
-                                    const pot = (travel.tons || 0) * group.wage;
+                                    const basePot = (travel.tons || 0) * group.wage;
+                                    const pot = basePot + (travel.additionalPotMoney || 0);
+
                                     const presentStaffCount = travel.attendance?.filter(a => {
                                         const member = employees.find(e => e.id === a.employeeId);
                                         return a.present && member?.type === 'Staff';
@@ -168,7 +170,8 @@ export const AttendancePrintTemplateVertical = forwardRef<HTMLDivElement, Attend
                                         if (att?.present) {
                                             const group = groups.find(g => g.id === t.groupId);
                                             if (group) {
-                                                const pot = (t.tons || 0) * group.wage;
+                                                const basePot = (t.tons || 0) * group.wage;
+                                                const pot = basePot + (t.additionalPotMoney || 0);
                                                 const staffCount = t.attendance?.filter(a => {
                                                     const m = employees.find(e => e.id === a.employeeId);
                                                     return a.present && m?.type === 'Staff';
