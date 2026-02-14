@@ -384,21 +384,25 @@ const Combine: React.FC = () => {
                     const group = groups.find(g => g.id === t.groupId);
 
                     // Pre-calculate TONS_ROW index used in formulas.
-                    const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 2;
+                    // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer) + 1(WAGE ROW) + 1(ADD POT ROW)
+                    const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4;
 
                     if (isPresent && group && t.tons !== undefined) {
-                        const pot = group.wage;
+                        const basePot = group.wage;
+                        const addPot = t.additionalPotMoney || 0;
+
                         const presentStaffCount = t.attendance?.filter(a => {
                             const m = employees.find(e => e.id === a.employeeId);
                             return a.present && m?.type === 'Staff';
                         }).length || 1;
 
-                        const factor = pot / presentStaffCount;
-
-                        // Formula: =ROUND(TONS_CELL * FACTOR, 2)
+                        // Formula: =ROUND(((TONS_CELL * Wage) + AddPot) / Count, 2)
                         const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
+                        const wage = group.wage || 0;
+                        const count = presentStaffCount;
 
-                        cell.value = { formula: `ROUND(${tonsCellRef}*${factor.toFixed(6)}, 2)` };
+                        // Simplified parens: (TONS * Wage + AddPot) / Count
+                        cell.value = { formula: `ROUND((${tonsCellRef}*${wage}+${addPot})/${count}, 2)` };
                         cell.numFmt = currencyFmt;
                     } else {
                         cell.value = '-';
@@ -428,8 +432,48 @@ const Combine: React.FC = () => {
 
                 currentRow++;
             });
-
             // --- SPACER ROW ---
+            currentRow++;
+
+            // --- WAGE ROW ---
+            const wageRow = worksheet.getRow(currentRow);
+            const wageLabel = wageRow.getCell(1);
+            wageLabel.value = "GROUP WAGE";
+            wageLabel.font = { ...dataFont, bold: true, size: 9 };
+            wageLabel.alignment = rightAlign;
+            wageLabel.border = borderStyle;
+            wageLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+
+            sortedTravels.forEach((t, i) => {
+                const cell = wageRow.getCell(i + 2);
+                const group = groups.find(g => g.id === t.groupId);
+                cell.value = group ? (group.wage || 0) : 0;
+                cell.numFmt = numberFmt;
+                cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } };
+                cell.alignment = centerAlign;
+                cell.border = borderStyle;
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+            });
+            currentRow++;
+
+            // --- ADDITIONAL POT MONEY ROW ---
+            const addPotRow = worksheet.getRow(currentRow);
+            const addPotLabel = addPotRow.getCell(1);
+            addPotLabel.value = "ADD'L POT";
+            addPotLabel.font = { ...dataFont, bold: true, size: 9 };
+            addPotLabel.alignment = rightAlign;
+            addPotLabel.border = borderStyle;
+            addPotLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+
+            sortedTravels.forEach((t, i) => {
+                const cell = addPotRow.getCell(i + 2);
+                cell.value = t.additionalPotMoney || 0;
+                cell.numFmt = currencyFmt;
+                cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } };
+                cell.alignment = centerAlign;
+                cell.border = borderStyle;
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+            });
             currentRow++;
 
             // --- FOOTER ROWS (TONS, DEST, LAND, DRIVER, TO) ---
@@ -516,9 +560,9 @@ const Combine: React.FC = () => {
             anchor.click();
             window.URL.revokeObjectURL(url);
 
-        } catch (e) {
+        } catch (e: any) {
             console.error("Failed to generate combined Excel", e);
-            alert("Failed to generate combined Excel.");
+            alert(`Failed to generate combined Excel: ${e.message || e}`);
         } finally {
             setIsDownloadingExcel(false);
         }
