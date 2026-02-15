@@ -525,6 +525,7 @@ const Summaries: React.FC = () => {
             const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
             const wageCellRef = worksheet.getCell(WAGE_ROW_IDX, colIdx).address;
             const addPotCellRef = worksheet.getCell(ADD_POT_ROW_IDX, colIdx).address;
+            const wage = t.wage !== undefined ? t.wage : (group.wage || 0);
             const count = presentStaffCount;
 
             // Updated Formula: ((TONS * Wage_Cell) + AddPot_Cell) / Count
@@ -576,7 +577,7 @@ const Summaries: React.FC = () => {
       sortedTravels.forEach((t, i) => {
         const cell = wageRow.getCell(i + 2);
         const group = groups.find(g => g.id === t.groupId);
-        cell.value = group ? group.wage : 0;
+        cell.value = t.wage !== undefined ? t.wage : (group?.wage || 0);
         cell.numFmt = numberFmt;
         cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } }; // Blue text
         cell.alignment = centerAlign;

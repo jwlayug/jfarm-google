@@ -388,7 +388,7 @@ const Combine: React.FC = () => {
                     const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4;
 
                     if (isPresent && group && t.tons !== undefined) {
-                        const basePot = group.wage;
+                        const wage = t.wage !== undefined ? t.wage : (group.wage || 0);
                         const addPot = t.additionalPotMoney || 0;
 
                         const presentStaffCount = t.attendance?.filter(a => {
@@ -398,7 +398,6 @@ const Combine: React.FC = () => {
 
                         // Formula: =ROUND(((TONS_CELL * Wage) + AddPot) / Count, 2)
                         const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
-                        const wage = group.wage || 0;
                         const count = presentStaffCount;
 
                         // Simplified parens: (TONS * Wage + AddPot) / Count
@@ -447,7 +446,7 @@ const Combine: React.FC = () => {
             sortedTravels.forEach((t, i) => {
                 const cell = wageRow.getCell(i + 2);
                 const group = groups.find(g => g.id === t.groupId);
-                cell.value = group ? (group.wage || 0) : 0;
+                cell.value = t.wage !== undefined ? t.wage : (group?.wage || 0);
                 cell.numFmt = numberFmt;
                 cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } };
                 cell.alignment = centerAlign;

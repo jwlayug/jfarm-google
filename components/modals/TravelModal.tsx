@@ -46,6 +46,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const [molasses, setMolasses] = useState<string>('0');
   const [molassesPrice, setMolassesPrice] = useState<string>('0');
   const [additionalPotMoney, setAdditionalPotMoney] = useState<string>('0');
+  const [wage, setWage] = useState<string>('0');
   const [reminder, setReminder] = useState('');
 
   // Attendance: Map employeeId -> boolean
@@ -71,6 +72,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setMolasses((initialData.molasses || 0).toString());
         setMolassesPrice((initialData.molasses_price || 0).toString());
         setAdditionalPotMoney((initialData.additionalPotMoney || 0).toString());
+        setWage((initialData.wage || group.wage || 0).toString());
         setReminder(initialData.reminder || '');
 
         // Map array to object
@@ -101,6 +103,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setMolasses('0');
         setMolassesPrice('0');
         setAdditionalPotMoney('0');
+        setWage((group.wage || 0).toString());
         setReminder('');
 
         // Default all group members to Present (true)
@@ -185,6 +188,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         molasses: parseFloat(molasses) || 0,
         molasses_price: parseFloat(molassesPrice) || 0,
         additionalPotMoney: parseFloat(additionalPotMoney) || 0,
+        wage: parseFloat(wage) || 0,
         groupId: group.id,
         attendance: attendanceArray,
         expenses: expenses.map(e => ({ ...e, amount: parseFloat(e.amount) || 0 })),
@@ -371,6 +375,15 @@ const TravelModal: React.FC<TravelModalProps> = ({
                     type="number" step="0.01" value={additionalPotMoney}
                     onFocus={(e) => e.target.select()}
                     onChange={e => setAdditionalPotMoney(handleNumberInput(e.target.value))}
+                    className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-sage-600 mb-1">Wage Rate (₱)</label>
+                  <input
+                    type="number" step="0.01" value={wage}
+                    onFocus={(e) => e.target.select()}
+                    onChange={e => setWage(handleNumberInput(e.target.value))}
                     className="w-full px-3 py-2 border border-sage-200 rounded-lg text-sm bg-white text-sage-800 focus:ring-2 focus:ring-sage-400 focus:outline-none"
                   />
                 </div>

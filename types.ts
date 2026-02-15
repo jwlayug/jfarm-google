@@ -103,6 +103,7 @@ export interface Travel {
   netIncome?: number;
   reminder?: string;
   additionalPotMoney?: number;
+  wage?: number;
 }
 
 export interface Work {
