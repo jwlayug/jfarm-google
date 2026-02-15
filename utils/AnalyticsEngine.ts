@@ -17,7 +17,7 @@ export class AnalyticsEngine {
     // Expenses
     const group = groups.find(g => g.id === travel.groupId);
     const wageRate = group?.wage || 0;
-    const wageExpense = (travel.tons || 0) * wageRate;
+    const wageExpense = ((travel.tons || 0) * wageRate) + (travel.additionalPotMoney || 0);
     const otherExpenses = travel.expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
 
     // Driver Cost Logic
@@ -233,7 +233,7 @@ export class AnalyticsEngine {
             // Recalculate shared wage pot
             const group = groups.find(g => g.id === travel.groupId);
             if (group) {
-              const pot = (travel.tons || 0) * group.wage;
+              const pot = ((travel.tons || 0) * group.wage) + (travel.additionalPotMoney || 0);
               const staffCount = travel.attendance.filter(a => {
                 const member = employees.find(e => e.id === a.employeeId);
                 return a.present && member?.type === 'Staff';
@@ -285,7 +285,7 @@ export class AnalyticsEngine {
 
     travels.forEach(t => {
       const g = groups.find(grp => grp.id === t.groupId);
-      wages += (t.tons || 0) * (g?.wage || 0);
+      wages += ((t.tons || 0) * (g?.wage || 0)) + (t.additionalPotMoney || 0);
 
       // Calculate Driver Pay (Base or Tip, whichever is effectively the cost)
       const driverRec = drivers.find(d => d.employeeId === t.driver);

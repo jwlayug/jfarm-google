@@ -511,37 +511,25 @@ const Summaries: React.FC = () => {
           // Wait, simple algebra: TONS_ROW index is constant.
           // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer) + 1(WAGE ROW) + 1(ADD POT ROW)
           // TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4; 
+          // Define Row Indices
+          const WAGE_ROW_IDX = START_ROW + relevantEmployees.length + 2;
+          const ADD_POT_ROW_IDX = START_ROW + relevantEmployees.length + 3;
           const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4;
 
           if (isPresent && group && t.tons !== undefined) {
-            const basePot = group.wage;
-            const pot = basePot + (t.additionalPotMoney || 0); // Note: group.wage is rate, need to verify formula
-
-            // Wait, existing code: const pot = group.wage; 
-            // The formula used later is: ROUND(TONS_CELL * FACTOR, 2)
-            // Where factor = pot / presentStaffCount
-            // So Effective Wage = TONS * (Wage / Count) = (TONS * Wage) / Count.
-            // But with Additional Pot, the formula is: ((TONS * Wage) + AddPot) / Count.
-            // This is NOT purely multiplicative of TONS anymore! `AddPot` is a flat addition, not per-ton.
-
-            // The current Excel formula is: =ROUND(TONS_CELL * FACTOR, 2)
-            // This structure implies "Wage Per Ton".
-            // Since we have a flat addition, we cannot use a simple "Factor multiplied by Tons" formula for the whole thing.
-            // We need to change the Excel formula to: =ROUND(((TONS_CELL * GROUP_WAGE) + ADD_POT) / COUNT, 2)
-
             const presentStaffCount = t.attendance?.filter(a => {
               const m = employees.find(e => e.id === a.employeeId);
               return a.present && m?.type === 'Staff';
             }).length || 1;
 
             const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
-            const wage = group.wage;
-            const addPot = t.additionalPotMoney || 0;
+            const wageCellRef = worksheet.getCell(WAGE_ROW_IDX, colIdx).address;
+            const addPotCellRef = worksheet.getCell(ADD_POT_ROW_IDX, colIdx).address;
             const count = presentStaffCount;
 
-            // New Formula: ((TONS * Wage) + AddPot) / Count
-            // Simplified parens: (TONS * Wage + AddPot) / Count
-            cell.value = { formula: `ROUND((${tonsCellRef}*${wage}+${addPot})/${count}, 2)` };
+            // Updated Formula: ((TONS * Wage_Cell) + AddPot_Cell) / Count
+            cell.value = { formula: `ROUND((${tonsCellRef}*${wageCellRef}+${addPotCellRef})/${count}, 2)` };
+            cell.numFmt = currencyFmt;
             cell.numFmt = currencyFmt;
           } else {
             cell.value = '-';
