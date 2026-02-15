@@ -21,7 +21,7 @@ export class AnalyticsEngine {
     const otherExpenses = travel.expenses?.reduce((sum, e) => sum + e.amount, 0) || 0;
 
     // Driver Cost Logic
-    // Total cost is the Base Wage. 
+    // Total cost is the Base Wage..
     // If Tip > Base Wage, then the cost is the Tip (assuming Tip replaces wage in that edge case, or effectively owner pays the higher amount).
     // Standard logic based on user request: Driver Wage Left = Base - Tip.
     // So Total Driver Cost = Tip + (Base - Tip) = Base.
