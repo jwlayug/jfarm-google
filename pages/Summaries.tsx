@@ -86,6 +86,18 @@ const Summaries: React.FC = () => {
   const getPlateName = (id: string) => plates.find(p => p.id === id)?.name || id;
   const getDestName = (id: string) => destinations.find(d => d.id === id)?.name || id;
 
+  const getDayOfWeek = (dateStr?: string, nameStr?: string) => {
+    try {
+      const d = dateStr ? new Date(dateStr) : (nameStr ? new Date(nameStr) : null);
+      if (d && !isNaN(d.getTime())) {
+        return d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Singapore' });
+      }
+    } catch (e) {
+      return '';
+    }
+    return '';
+  };
+
   const formatCurrency = (amount: number) =>
     `₱${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -1108,7 +1120,7 @@ const Summaries: React.FC = () => {
                               >
                                 {activeTab === 'land' && <td className="px-6 py-4 text-xs text-sage-600">{getLandName(travel.land)}</td>}
                                 <td className="px-6 py-4 text-xs text-sage-600">
-                                  <div>{travel.name} ➝ {travel.ticket}</div>
+                                  <div>{travel.name} ➝ {getDayOfWeek(travel.date, travel.name)}</div>
                                   {travel.ticketOwner && <div className="text-[10px] text-sage-400">Owner: {travel.ticketOwner}</div>}
                                 </td>
                                 <td className="px-6 py-4 text-xs text-sage-600">
@@ -1164,7 +1176,8 @@ const Summaries: React.FC = () => {
           getLandName,
           getPlateName,
           getDestName,
-          getEmployeeName
+          getEmployeeName,
+          getDayOfWeek
         }}
       />
 

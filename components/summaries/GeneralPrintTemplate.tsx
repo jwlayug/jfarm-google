@@ -18,6 +18,7 @@ interface GeneralPrintTemplateProps {
         getPlateName: (id: string) => string;
         getDestName: (id: string) => string;
         getEmployeeName: (id: string) => string;
+        getDayOfWeek: (dateStr?: string, nameStr?: string) => string;
     };
 }
 
@@ -31,7 +32,7 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
     printChartData,
     helpers
 }, ref) => {
-    const { formatCurrency, getBagsColor, getLandName, getPlateName, getDestName, getEmployeeName } = helpers;
+    const { formatCurrency, getBagsColor, getLandName, getPlateName, getDestName, getEmployeeName, getDayOfWeek } = helpers;
 
     return (
         <div
@@ -173,7 +174,7 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                                     )}
                                     <td className="px-3 py-1.5">
                                         <div className="text-slate-800 ">{t.name}</div>
-                                        <div className="text-[9px] text-slate-500">{t.ticket} ➝ {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
+                                        <div className="text-[9px] text-slate-500">{getDayOfWeek(t.date, t.name)} ➝ {getPlateName(t.plateNumber)} ➝ {getDestName(t.destination)}</div>
                                         {t.sugarcane_price !== undefined && <div className="text-[9px] text-slate-400">Sugarcane Price: {formatCurrency(t.sugarcane_price)}</div>}
                                     </td>
                                     <td className="px-3 py-1.5 text-right text-slate-700">
