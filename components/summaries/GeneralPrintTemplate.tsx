@@ -70,7 +70,7 @@ export const GeneralPrintTemplate = forwardRef<HTMLDivElement, GeneralPrintTempl
                     </div>
                 )}
 
-                {/* --- Financial Summary Cards (For Group/Land) --- */}
+                {/* --- Financial Summary Cards (For Group/Land) --- ....*/}
                 {(activeTab === 'group' || activeTab === 'land') && (
                     <>
                         <div className="grid grid-cols-4 gap-2 items-stretch">

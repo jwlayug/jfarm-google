@@ -3,6 +3,7 @@ import { X, Copy, Loader2, AlertTriangle, CheckSquare, Square } from 'lucide-rea
 import { useFarmData } from '../../context/FarmContext';
 import { writeBatch, doc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { addFarm } from '../../services/farmService';
 
 interface MigrateFarmModalProps {
     isOpen: boolean;
@@ -87,8 +88,7 @@ const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) 
             // But context implementation wrapper returns Promise<void>.
             // I will use the `addFarm` service directly here to get the ID.
 
-            // 2. Import service directly to get ID
-            const { addFarm } = await import('../../services/farmService');
+            // 2. Call service directly to get ID
             const newFarm = await addFarm(newFarmName);
             const newFarmId = newFarm.id;
 
