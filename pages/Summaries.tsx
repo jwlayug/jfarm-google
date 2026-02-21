@@ -526,7 +526,8 @@ const Summaries: React.FC = () => {
           // Define Row Indices
           const WAGE_ROW_IDX = START_ROW + relevantEmployees.length + 2;
           const ADD_POT_ROW_IDX = START_ROW + relevantEmployees.length + 3;
-          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4;
+          const DIV_POT_ROW_IDX = START_ROW + relevantEmployees.length + 4;
+          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 5;
 
           if (isPresent && group && t.tons !== undefined) {
             const presentStaffCount = t.attendance?.filter(a => {
@@ -615,6 +616,31 @@ const Summaries: React.FC = () => {
         cell.alignment = centerAlign;
         cell.border = borderStyle;
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+      });
+      currentRow++;
+
+      // --- DIVIDED POT MONEY ROW ---
+      const divPotRow = worksheet.getRow(currentRow);
+      const divPotLabel = divPotRow.getCell(1);
+      divPotLabel.value = "DIVIDED POT";
+      divPotLabel.font = { ...dataFont, bold: true, size: 9 };
+      divPotLabel.alignment = rightAlign;
+      divPotLabel.border = borderStyle;
+      divPotLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+
+      sortedTravels.forEach((t, i) => {
+        const cell = divPotRow.getCell(i + 2);
+        const presentStaffCount = t.attendance?.filter(a => {
+          const m = employees.find(e => e.id === a.employeeId);
+          return a.present && m?.type === 'Staff';
+        }).length || 1;
+
+        cell.value = (t.additionalPotMoney || 0) / presentStaffCount;
+        cell.numFmt = currencyFmt;
+        cell.font = { ...dataFont, bold: true, color: { argb: 'FF047857' } }; // Emerald 700
+        cell.alignment = centerAlign;
+        cell.border = borderStyle;
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } }; // Emerald 100
       });
       currentRow++;
 
