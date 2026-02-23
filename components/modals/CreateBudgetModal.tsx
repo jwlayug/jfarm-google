@@ -8,14 +8,54 @@ interface CreateBudgetModalProps {
     onClose: () => void;
 }
 
+const getGMT8Parts = () => {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric', month: 'numeric', day: 'numeric',
+        hour: 'numeric', minute: 'numeric', second: 'numeric',
+        hour12: false
+    });
+    const parts = formatter.formatToParts(new Date());
+    const data: Record<string, string> = {};
+    for (const part of parts) {
+        if (part.type !== 'literal') {
+            data[part.type] = part.value;
+        }
+    }
+    return data;
+};
+
+const getTodayGMT8 = () => {
+    const data = getGMT8Parts();
+    return `${data.year}-${data.month.padStart(2, '0')}-${data.day.padStart(2, '0')}`;
+};
+
+const getGMT8ISOString = () => {
+    const data = getGMT8Parts();
+    const hr = data.hour === '24' ? '00' : data.hour.padStart(2, '0');
+    return `${data.year}-${data.month.padStart(2, '0')}-${data.day.padStart(2, '0')}T${hr}:${data.minute.padStart(2, '0')}:${data.second.padStart(2, '0')}+08:00`;
+};
+
+const getEndOfWeekGMT8 = () => {
+    const data = getGMT8Parts();
+    const d = new Date(Date.UTC(Number(data.year), Number(data.month) - 1, Number(data.day)));
+    const day = d.getUTCDay();
+    const daysToSunday = day === 0 ? 0 : 7 - day;
+    d.setUTCDate(d.getUTCDate() + daysToSunday);
+    const year = d.getUTCFullYear();
+    const month = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const date = String(d.getUTCDate()).padStart(2, '0');
+    return `${year}-${month}-${date}`;
+};
+
 export default function CreateBudgetModal({ isOpen, onClose }: CreateBudgetModalProps) {
     const { activeFarmId } = useFarmData();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
         amount: '',
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+        startDate: getTodayGMT8(),
+        endDate: getEndOfWeekGMT8(),
     });
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -29,15 +69,15 @@ export default function CreateBudgetModal({ isOpen, onClose }: CreateBudgetModal
                 amount: Number(formData.amount),
                 startDate: formData.startDate,
                 endDate: formData.endDate,
-                createdAt: new Date().toISOString(),
+                createdAt: getGMT8ISOString(),
             });
             onClose();
             // Reset form
             setFormData({
                 name: '',
                 amount: '',
-                startDate: new Date().toISOString().split('T')[0],
-                endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)).toISOString().split('T')[0],
+                startDate: getTodayGMT8(),
+                endDate: getEndOfWeekGMT8(),
             });
         } catch (error) {
             console.error("Error creating budget:", error);
