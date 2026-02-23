@@ -334,30 +334,41 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                                 {relatedUsages.map((usage) => (
                                     <div key={usage.id} className="flex flex-col md:flex-row md:items-center justify-between p-4 rounded-xl bg-white border border-sage-100 shadow-sm hover:shadow-md transition-shadow group gap-3 md:gap-0">
                                         {editingUsageId === usage.id ? (
-                                            <div className="w-full flex flex-col md:flex-row gap-3">
-                                                <input
-                                                    type="text"
-                                                    className="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-sage-500 text-sm"
-                                                    value={editUsageData.description}
-                                                    onChange={e => setEditUsageData({ ...editUsageData, description: e.target.value })}
-                                                    placeholder="Description"
-                                                />
-                                                <input
-                                                    type="number"
-                                                    className="w-full md:w-32 px-3 py-1.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-sage-500 text-sm"
-                                                    value={editUsageData.amount}
-                                                    onChange={e => setEditUsageData({ ...editUsageData, amount: e.target.value })}
-                                                    placeholder="Amount"
-                                                />
-                                                <input
-                                                    type="date"
-                                                    className="w-full md:w-40 px-3 py-1.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-sage-500 text-sm"
-                                                    value={editUsageData.usageDate}
-                                                    onChange={e => setEditUsageData({ ...editUsageData, usageDate: e.target.value })}
-                                                />
-                                                <div className="flex gap-2">
-                                                    <button onClick={() => setEditingUsageId(null)} className="px-3 py-1.5 text-sm text-sage-600 bg-sage-50 hover:bg-sage-100 rounded-lg whitespace-nowrap">Cancel</button>
-                                                    <button onClick={() => handleUpdateUsage(usage.id)} disabled={isSubmitting} className="px-3 py-1.5 text-sm bg-sage-600 text-white rounded-lg hover:bg-sage-700 whitespace-nowrap flex items-center gap-1"><Save size={14} /> Save</button>
+                                            <div className="w-full flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+                                                <div className="w-full md:flex-1">
+                                                    <label className="text-[10px] font-medium text-sage-500 uppercase tracking-wider md:hidden mb-1 block">Description</label>
+                                                    <input
+                                                        type="text"
+                                                        className="w-full px-3 py-2 md:py-1.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-sage-500 text-sm"
+                                                        value={editUsageData.description}
+                                                        onChange={e => setEditUsageData({ ...editUsageData, description: e.target.value })}
+                                                        placeholder="Description"
+                                                    />
+                                                </div>
+                                                <div className="flex gap-3 w-full md:w-auto flex-col sm:flex-row">
+                                                    <div className="flex-1 sm:w-1/2 md:w-32">
+                                                        <label className="text-[10px] font-medium text-sage-500 uppercase tracking-wider md:hidden mb-1 block">Amount</label>
+                                                        <input
+                                                            type="number"
+                                                            className="w-full px-3 py-2 md:py-1.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-sage-500 text-sm"
+                                                            value={editUsageData.amount}
+                                                            onChange={e => setEditUsageData({ ...editUsageData, amount: e.target.value })}
+                                                            placeholder="Amount"
+                                                        />
+                                                    </div>
+                                                    <div className="flex-1 sm:w-1/2 md:w-40">
+                                                        <label className="text-[10px] font-medium text-sage-500 uppercase tracking-wider md:hidden mb-1 block">Date</label>
+                                                        <input
+                                                            type="date"
+                                                            className="w-full px-3 py-2 md:py-1.5 rounded-lg border border-gray-200 focus:ring-2 focus:ring-sage-500 text-sm"
+                                                            value={editUsageData.usageDate}
+                                                            onChange={e => setEditUsageData({ ...editUsageData, usageDate: e.target.value })}
+                                                        />
+                                                    </div>
+                                                </div>
+                                                <div className="flex gap-2 w-full md:w-auto pt-2 md:pt-0 mt-1 md:mt-0">
+                                                    <button onClick={() => setEditingUsageId(null)} className="flex-1 md:flex-none px-3 py-2 md:py-1.5 text-sm text-sage-600 bg-sage-50 hover:bg-sage-100 rounded-lg whitespace-nowrap justify-center flex items-center transition-colors">Cancel</button>
+                                                    <button onClick={() => handleUpdateUsage(usage.id)} disabled={isSubmitting} className="flex-1 md:flex-none px-3 py-2 md:py-1.5 text-sm bg-sage-600 text-white rounded-lg hover:bg-sage-700 whitespace-nowrap flex items-center justify-center gap-1 transition-colors"><Save size={14} /> Save</button>
                                                 </div>
                                             </div>
                                         ) : (
