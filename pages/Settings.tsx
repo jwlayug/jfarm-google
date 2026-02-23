@@ -25,7 +25,9 @@ const COLLECTIONS = [
   'landExpenses',
   'storeItems',
   'storePurchases',
-  'storeReceipts'
+  'storeReceipts',
+  'budgets',
+  'budgetUsages'
 ];
 
 const Settings: React.FC = () => {
@@ -33,7 +35,8 @@ const Settings: React.FC = () => {
     activeFarmId, farms, removeFarm, isLoading: isDataLoading,
     employees, groups, travels, lands, plates, destinations,
     drivers, debts, expenses, loans, works, workEmployees, computations, permissions,
-    landExpenses, storeItems, storePurchases, storeReceipts
+    landExpenses, storeItems, storePurchases, storeReceipts,
+    budgets, budgetUsages
   } = useFarmData();
 
   // State
@@ -87,7 +90,9 @@ const Settings: React.FC = () => {
       landExpenses,
       storeItems,
       storePurchases,
-      storeReceipts
+      storeReceipts,
+      budgets,
+      budgetUsages
     };
   };
 

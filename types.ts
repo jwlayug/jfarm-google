@@ -324,3 +324,23 @@ export interface StoreReceipt {
   }[];
   createdAt: string;
 }
+
+// --- Budgeting Types ---
+
+export interface Budget {
+  id: string;
+  name?: string;
+  amount: number;
+  startDate: string; // ISO Date YYYY-MM-DD
+  endDate: string; // ISO Date YYYY-MM-DD
+  createdAt: string;
+}
+
+export interface BudgetUsage {
+  id: string;
+  budgetId: string;
+  description: string;
+  amount: number;
+  usageDate: string; // ISO Date YYYY-MM-DD
+  createdAt: string;
+}

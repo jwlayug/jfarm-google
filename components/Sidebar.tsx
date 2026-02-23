@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   LayoutDashboard, Users, Layers, Car, CreditCard, Map,
   Hash, Navigation, Receipt, Landmark, FileText, Settings,
-  Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag
+  Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag, Wallet2
 } from 'lucide-react';
 
 import { auth } from '../lib/firebase';
@@ -68,7 +68,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     // Admin Only
     ...(permissions.canEdit ? [
       { label: 'Expenses', icon: Receipt, path: '/expenses' },
-      { label: 'Loans', icon: Landmark, path: '/loans' }
+      { label: 'Loans', icon: Landmark, path: '/loans' },
+      { label: 'Budgeting', icon: Wallet2, path: '/budgeting' }
     ] : []),
     { label: 'Settings', icon: Settings, path: '/settings' },
   ];

@@ -22,6 +22,7 @@ import Expenses from './pages/Expenses';
 import Loans from './pages/Loans';
 import Summaries from './pages/Summaries';
 import Settings from './pages/Settings';
+import Budgeting from './pages/Budgeting';
 import Calculator from './pages/Calculator';
 import Combine from './pages/Combine';
 import CalendarPage from './pages/Calendar';
@@ -91,6 +92,7 @@ const MainApp = () => {
             {/* Protected Routes */}
             <Route path="/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
             <Route path="/loans" element={<AdminRoute><Loans /></AdminRoute>} />
+            <Route path="/budgeting" element={<AdminRoute><Budgeting /></AdminRoute>} />
 
             <Route path="/work" element={<AdminRoute><Work /></AdminRoute>} />
             <Route path="/store" element={<StoreRoute><Store /></StoreRoute>} />
