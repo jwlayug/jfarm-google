@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
 import { useFarmData } from '../../context/FarmContext';
 import { Budget, BudgetUsage } from '../../types';
-import { X, Wallet2, Calendar, AlertCircle, Plus, CheckCircle2, ChevronDown, Trash2, ShieldAlert, Edit2, Save } from 'lucide-react';
+import { X, Wallet2, Calendar, AlertCircle, Plus, CheckCircle2, ChevronDown, Trash2, ShieldAlert, Edit2, Save, Download, Loader2 } from 'lucide-react';
 import { addBudgetUsage, deleteBudgetUsage, deleteBudget, updateBudgetUsage } from '../../services/budgetService';
 import EditBudgetModal from './EditBudgetModal';
+import ExcelJS from 'exceljs';
 
 interface BudgetDetailsModalProps {
     isOpen: boolean;
@@ -17,6 +18,7 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isDeletingBudget, setIsDeletingBudget] = useState(false);
     const [deleteId, setDeleteId] = useState<string | null>(null);
+    const [isGeneratingExcel, setIsGeneratingExcel] = useState(false);
 
     // Edit states
     const [isEditBudgetOpen, setIsEditBudgetOpen] = useState(false);
@@ -118,6 +120,98 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
             alert("Failed to update usage.");
         } finally {
             setIsSubmitting(false);
+        }
+    };
+
+    const handleDownloadExcel = async () => {
+        setIsGeneratingExcel(true);
+        try {
+            const workbook = new ExcelJS.Workbook();
+            const worksheet = workbook.addWorksheet('Usages', {
+                views: [{ showGridLines: false }]
+            });
+
+            const headerFill: ExcelJS.Fill = {
+                type: 'pattern',
+                pattern: 'solid',
+                fgColor: { argb: 'FF556B2F' } // Sage-like
+            };
+            const headerFont: Partial<ExcelJS.Font> = {
+                name: 'Calibri',
+                size: 11,
+                bold: true,
+                color: { argb: 'FFFFFFFF' }
+            };
+            const dataFont: Partial<ExcelJS.Font> = {
+                name: 'Calibri',
+                size: 11
+            };
+            const borderStyle: Partial<ExcelJS.Borders> = {
+                top: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+                left: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+                bottom: { style: 'thin', color: { argb: 'FFCCCCCC' } },
+                right: { style: 'thin', color: { argb: 'FFCCCCCC' } }
+            };
+
+            worksheet.columns = [
+                { header: 'Date', key: 'date', width: 15 },
+                { header: 'Description', key: 'description', width: 40 },
+                { header: 'Amount', key: 'amount', width: 20 },
+            ];
+
+            const headerRow = worksheet.getRow(1);
+            headerRow.eachCell((cell) => {
+                cell.fill = headerFill;
+                cell.font = headerFont;
+                cell.border = borderStyle;
+            });
+
+            relatedUsages.forEach((usage, index) => {
+                const row = worksheet.addRow({
+                    date: new Date(usage.usageDate).toLocaleDateString(),
+                    description: usage.description,
+                    amount: usage.amount
+                });
+
+                row.eachCell((cell, colNumber) => {
+                    cell.font = dataFont;
+                    cell.border = borderStyle;
+                    if (colNumber === 3) {
+                        cell.numFmt = '₱#,##0.00';
+                    }
+                    if (index % 2 === 1) {
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
+                    }
+                });
+            });
+
+            const totalRow = worksheet.addRow({
+                date: '',
+                description: 'Total Used',
+                amount: totalUsed
+            });
+            totalRow.eachCell((cell, colNumber) => {
+                cell.font = { ...dataFont, bold: true };
+                cell.border = borderStyle;
+                if (colNumber === 3) {
+                    cell.numFmt = '₱#,##0.00';
+                }
+            });
+            totalRow.getCell(2).alignment = { horizontal: 'right' };
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = window.URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = `Budget_Usages_${budget.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`;
+            anchor.click();
+            window.URL.revokeObjectURL(url);
+        } catch (error) {
+            console.error("Failed to generate Excel list", error);
+            alert("Failed to generate Excel file.");
+        } finally {
+            setIsGeneratingExcel(false);
         }
     };
 
@@ -322,12 +416,25 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
 
                     {/* Usages List */}
                     <div className="p-6">
-                        <h3 className="font-bold text-sage-900 mb-4 flex items-center gap-2">
-                            Usage History
-                            <span className="text-xs px-2 py-0.5 bg-sage-100 text-sage-600 rounded-full font-medium">
-                                {relatedUsages.length}
-                            </span>
-                        </h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="font-bold text-sage-900 flex items-center gap-2">
+                                Usage History
+                                <span className="text-xs px-2 py-0.5 bg-sage-100 text-sage-600 rounded-full font-medium">
+                                    {relatedUsages.length}
+                                </span>
+                            </h3>
+                            {relatedUsages.length > 0 && (
+                                <button
+                                    onClick={handleDownloadExcel}
+                                    disabled={isGeneratingExcel}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-sage-600 bg-sage-50 hover:bg-sage-100 border border-sage-200 rounded-lg transition-colors disabled:opacity-50"
+                                    title="Download Excel"
+                                >
+                                    {isGeneratingExcel ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                                    Excel
+                                </button>
+                            )}
+                        </div>
 
                         {relatedUsages.length > 0 ? (
                             <div className="space-y-3">
