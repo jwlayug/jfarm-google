@@ -334,6 +334,8 @@ export interface Budget {
   startDate: string; // ISO Date YYYY-MM-DD
   endDate: string; // ISO Date YYYY-MM-DD
   createdAt: string;
+  isClosed?: boolean;
+  surplus?: number;
 }
 
 export interface BudgetUsage {

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useFarmData } from '../../context/FarmContext';
 import { Budget, BudgetUsage } from '../../types';
 import { X, Wallet2, Calendar, AlertCircle, Plus, CheckCircle2, ChevronDown, Trash2, ShieldAlert, Edit2, Save, Download, Loader2 } from 'lucide-react';
-import { addBudgetUsage, deleteBudgetUsage, deleteBudget, updateBudgetUsage } from '../../services/budgetService';
+import { addBudgetUsage, deleteBudgetUsage, deleteBudget, updateBudgetUsage, updateBudget } from '../../services/budgetService';
 import EditBudgetModal from './EditBudgetModal';
 import ExcelJS from 'exceljs';
 
@@ -19,6 +19,9 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
     const [isDeletingBudget, setIsDeletingBudget] = useState(false);
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [isGeneratingExcel, setIsGeneratingExcel] = useState(false);
+    const [isClosingBudget, setIsClosingBudget] = useState(false);
+    const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     // Edit states
     const [isEditBudgetOpen, setIsEditBudgetOpen] = useState(false);
@@ -215,13 +218,13 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
         }
     };
 
-    const handleDeleteBudget = async () => {
+    const handleDeleteBudget = () => {
         if (!activeFarmId || !permissions.canDelete) return;
+        setShowDeleteConfirm(true);
+    };
 
-        const confirm = window.confirm(
-            `Are you EXTREMELY sure you want to delete '${budget.name}'?\n\nThis will instantly delete this budget AND all ${relatedUsages.length} usage records permanently. This action CANNOT be undone.`
-        );
-        if (!confirm) return;
+    const confirmDeleteBudget = async () => {
+        if (!activeFarmId || !permissions.canDelete) return;
 
         setIsDeletingBudget(true);
         try {
@@ -231,12 +234,35 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
             }
             // Delete the budget itself
             await deleteBudget(activeFarmId, budget.id);
+            setShowDeleteConfirm(false);
             onClose(); // Close modal immediately
         } catch (error) {
             console.error("Error deleting budget:", error);
             alert("Failed to delete the complete budget.");
         } finally {
             setIsDeletingBudget(false);
+        }
+    };
+
+    const handleCloseBudget = () => {
+        setShowCloseConfirm(true);
+    };
+
+    const confirmCloseBudget = async () => {
+        if (!activeFarmId || !permissions.canEdit) return;
+
+        setIsClosingBudget(true);
+        try {
+            await updateBudget(activeFarmId, budget.id, {
+                isClosed: true,
+                surplus: remaining
+            });
+            setShowCloseConfirm(false);
+        } catch (error) {
+            console.error("Error closing budget:", error);
+            alert("Failed to close budget.");
+        } finally {
+            setIsClosingBudget(false);
         }
     };
 
@@ -252,7 +278,12 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                             <h2 className="text-2xl font-bold text-sage-900 tracking-tight">
                                 {budget.name || 'Unnamed Budget'}
                             </h2>
-                            {isExhausted ? (
+                            {budget.isClosed ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                                    <CheckCircle2 size={12} />
+                                    Closed
+                                </span>
+                            ) : isExhausted ? (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200">
                                     <AlertCircle size={12} />
                                     Zero Balance
@@ -269,11 +300,22 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                             {new Date(budget.startDate).toLocaleDateString()} to {new Date(budget.endDate).toLocaleDateString()}
                         </div>
                     </div>
-                    <div className="flex items-center gap-2 self-end md:self-auto">
+                    <div className="flex flex-wrap items-center justify-end gap-2 self-end md:self-auto max-w-full">
+                        {!budget.isClosed && permissions.canEdit && (
+                            <button
+                                onClick={handleCloseBudget}
+                                disabled={isClosingBudget}
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-600 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
+                                title="Close Budget"
+                            >
+                                <CheckCircle2 size={14} />
+                                {isClosingBudget ? 'Closing...' : 'Close'}
+                            </button>
+                        )}
                         {permissions.canEdit && (
                             <button
                                 onClick={() => setIsEditBudgetOpen(true)}
-                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-sage-600 bg-sage-50 hover:bg-sage-100 border border-sage-200 rounded-lg transition-colors"
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-sage-600 bg-sage-50 hover:bg-sage-100 border border-sage-200 rounded-lg transition-colors whitespace-nowrap"
                                 title="Edit Budget Details"
                             >
                                 <Edit2 size={14} />
@@ -284,7 +326,7 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                             <button
                                 onClick={handleDeleteBudget}
                                 disabled={isDeletingBudget}
-                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50"
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50 whitespace-nowrap"
                                 title="Delete Entire Budget"
                             >
                                 <ShieldAlert size={14} />
@@ -293,7 +335,7 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                         )}
                         <button
                             onClick={onClose}
-                            className="text-sage-400 hover:text-sage-600 hover:bg-sage-100 p-2 rounded-full transition-colors"
+                            className="text-sage-400 hover:text-sage-600 hover:bg-sage-100 p-2 rounded-full transition-colors shrink-0 ml-1"
                         >
                             <X size={20} />
                         </button>
@@ -315,9 +357,11 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                         </p>
                     </div>
                     <div className="md:border-l border-sage-100 md:pl-4">
-                        <p className="text-xs font-semibold text-sage-500 uppercase tracking-widest mb-1">Remaining</p>
-                        <p className={`text-xl font-bold ${isExhausted ? 'text-red-600' : 'text-emerald-600'}`}>
-                            ₱{remaining.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        <p className="text-xs font-semibold text-sage-500 uppercase tracking-widest mb-1">
+                            {budget.isClosed ? 'Saved Surplus' : 'Remaining'}
+                        </p>
+                        <p className={`text-xl font-bold ${budget.isClosed ? 'text-amber-600' : isExhausted ? 'text-red-600' : 'text-emerald-600'}`}>
+                            ₱{(budget.isClosed && budget.surplus !== undefined ? budget.surplus : remaining).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>
                     </div>
 
@@ -338,7 +382,7 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                 {/* Usages Section */}
                 <div className="flex-1 overflow-y-auto w-full">
                     {/* Add Usage Form (Expandable) */}
-                    {permissions.canEdit && (
+                    {permissions.canEdit && !budget.isClosed && (
                         <div className="p-6 border-b border-sage-100 bg-sage-50/30">
                             {!isAddingUsage ? (
                                 <button
@@ -493,7 +537,7 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                                                     <span className="font-bold text-sage-900">
                                                         - ₱{usage.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                     </span>
-                                                    {permissions.canEdit && (
+                                                    {!budget.isClosed && permissions.canEdit && (
                                                         <div className="flex gap-1 md:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity">
                                                             <button
                                                                 onClick={() => {
@@ -541,6 +585,102 @@ export default function BudgetDetailsModal({ isOpen, onClose, budget }: BudgetDe
                     onClose={() => setIsEditBudgetOpen(false)}
                     budget={budget}
                 />
+            )}
+
+            {/* Custom Close Confirmation Modal */}
+            {showCloseConfirm && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="flex gap-4">
+                            <div className="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                                <CheckCircle2 className="text-amber-600" size={24} />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-900 mb-1">Close Budget?</h3>
+                                <p className="text-sm text-gray-500 leading-relaxed">
+                                    The remaining balance of <span className="font-bold text-gray-900">₱{remaining.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span> will be saved exactly as it is as your surplus.
+                                </p>
+                                <p className="text-sm text-gray-500 leading-relaxed mt-2 p-2 bg-amber-50 rounded-lg border border-amber-100 italic">
+                                    Note: Once closed, you won't be able to log or edit any more usage records for this budget.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-100">
+                            <button
+                                onClick={() => setShowCloseConfirm(false)}
+                                disabled={isClosingBudget}
+                                className="px-4 py-2.5 text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={confirmCloseBudget}
+                                disabled={isClosingBudget}
+                                className="px-5 py-2.5 text-sm font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-xl transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
+                            >
+                                {isClosingBudget ? (
+                                    <>
+                                        <Loader2 size={16} className="animate-spin" />
+                                        Closing...
+                                    </>
+                                ) : (
+                                    <>
+                                        <CheckCircle2 size={16} />
+                                        Confirm Close
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Custom Delete Confirmation Modal */}
+            {showDeleteConfirm && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+                    <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6 overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="flex gap-4">
+                            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                                <ShieldAlert className="text-red-600" size={24} />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-900 mb-1">Delete Budget?</h3>
+                                <p className="text-sm text-gray-500 leading-relaxed">
+                                    Are you EXTREMELY sure you want to delete <span className="font-bold text-gray-900">'{budget.name}'</span>?
+                                </p>
+                                <p className="text-sm text-gray-500 leading-relaxed mt-2 p-3 bg-red-50 rounded-lg border border-red-100 text-red-800 font-medium">
+                                    This will instantly delete this budget AND all {relatedUsages.length} usage records permanently. This action CANNOT be undone.
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-gray-100">
+                            <button
+                                onClick={() => setShowDeleteConfirm(false)}
+                                disabled={isDeletingBudget}
+                                className="px-4 py-2.5 text-sm font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={confirmDeleteBudget}
+                                disabled={isDeletingBudget}
+                                className="px-5 py-2.5 text-sm font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors flex items-center gap-2 shadow-sm disabled:opacity-50"
+                            >
+                                {isDeletingBudget ? (
+                                    <>
+                                        <Loader2 size={16} className="animate-spin" />
+                                        Deleting...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Trash2 size={16} />
+                                        Delete Permanently
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useFarmData } from '../context/FarmContext';
-import { Plus, Search, Calendar, DollarSign, Wallet2, ChevronLeft, ChevronRight, AlertCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, Search, Calendar, DollarSign, Wallet2, ChevronLeft, ChevronRight, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, PiggyBank } from 'lucide-react';
 import CreateBudgetModal from '../components/modals/CreateBudgetModal';
 import BudgetDetailsModal from '../components/modals/BudgetDetailsModal';
 import { Budget } from '../types';
@@ -62,9 +62,13 @@ export default function Budgeting() {
         return enhancedBudgets.reduce((acc, curr) => {
             acc.totalBudgeted += curr.amount;
             acc.totalUsed += curr.totalUsed;
-            acc.totalRemaining += curr.remaining;
+            if (curr.isClosed && curr.surplus !== undefined) {
+                acc.totalSurplus += curr.surplus;
+            } else {
+                acc.totalRemaining += curr.remaining;
+            }
             return acc;
-        }, { totalBudgeted: 0, totalUsed: 0, totalRemaining: 0 });
+        }, { totalBudgeted: 0, totalUsed: 0, totalRemaining: 0, totalSurplus: 0 });
     }, [enhancedBudgets]);
 
     const handlePageChange = (newPage: number) => {
@@ -115,7 +119,7 @@ export default function Budgeting() {
             </div>
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 <div className="bg-white p-5 lg:p-6 rounded-2xl shadow-sm border border-sage-100 flex items-center gap-4 hover:shadow-md transition-shadow">
                     <div className="p-3 lg:p-4 bg-sage-50 text-sage-600 rounded-xl">
                         <DollarSign size={24} className="lg:w-7 lg:h-7" />
@@ -149,6 +153,17 @@ export default function Budgeting() {
                         </h3>
                     </div>
                 </div>
+                <div className="bg-white p-5 lg:p-6 rounded-2xl shadow-sm border border-sage-100 flex items-center gap-4 hover:shadow-md transition-shadow">
+                    <div className="p-3 lg:p-4 bg-amber-50 text-amber-600 rounded-xl">
+                        <PiggyBank size={24} className="lg:w-7 lg:h-7" />
+                    </div>
+                    <div>
+                        <p className="text-xs lg:text-sm font-medium text-sage-500 uppercase tracking-wider">Total Surplus</p>
+                        <h3 className="text-xl lg:text-2xl font-bold text-amber-600 mt-1">
+                            ₱{summary.totalSurplus.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </h3>
+                    </div>
+                </div>
             </div>
 
             {/* Budget List */}
@@ -170,7 +185,12 @@ export default function Budgeting() {
                                         <h3 className="font-bold text-sage-900 text-base lg:text-lg">
                                             {budget.name || 'Unnamed Budget'}
                                         </h3>
-                                        {budget.isExhausted ? (
+                                        {budget.isClosed ? (
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200">
+                                                <CheckCircle2 size={12} />
+                                                Closed
+                                            </span>
+                                        ) : budget.isExhausted ? (
                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 border border-red-200 shadow-sm">
                                                 <AlertCircle size={12} />
                                                 Zero Balance
@@ -199,15 +219,16 @@ export default function Budgeting() {
                                         <span className="md:hidden">Total: </span>
                                         ₱{budget.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </div>
-                                    <div className={`font-bold text-lg md:text-xl ${budget.isExhausted ? 'text-red-600' : 'text-emerald-600'}`}>
-                                        <span className="md:hidden text-sm font-normal text-sage-500 mr-2">Remaining:</span>
-                                        ₱{budget.remaining.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    <div className={`font-bold text-lg md:text-xl ${budget.isClosed ? 'text-amber-600' : budget.isExhausted ? 'text-red-600' : 'text-emerald-600'}`}>
+                                        <span className="md:hidden text-sm font-normal text-sage-500 mr-2">{budget.isClosed ? 'Surplus:' : 'Remaining:'}</span>
+                                        <span className="hidden md:inline text-sm font-normal text-sage-500 mr-2">{budget.isClosed ? 'Surplus:' : 'Remaining:'}</span>
+                                        ₱{(budget.isClosed && budget.surplus !== undefined ? budget.surplus : budget.remaining).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </div>
 
                                     {/* Progress Bar */}
                                     <div className="hidden md:flex w-32 h-1.5 bg-gray-100 rounded-full mt-2 overflow-hidden">
                                         <div
-                                            className={`h-full rounded-full ${budget.isExhausted ? 'bg-red-500' : budget.usagePercentage > 75 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                                            className={`h-full rounded-full ${budget.isClosed ? 'bg-amber-400' : budget.isExhausted ? 'bg-red-500' : budget.usagePercentage > 75 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                                             style={{ width: `${Math.min(100, budget.usagePercentage)}%` }}
                                         />
                                     </div>
