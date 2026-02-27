@@ -34,6 +34,10 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
         isOpen: false,
         usageId: null
     });
+    const [deletePaymentConfirmation, setDeletePaymentConfirmation] = useState<{ isOpen: boolean, paymentId: string | null }>({
+        isOpen: false,
+        paymentId: null
+    });
 
     if (!isOpen || !loan) return null;
 
@@ -92,6 +96,25 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
         try {
             await LoanService.deleteLoanUsage(loan.id, deleteConfirmation.usageId, activeFarmId);
             setDeleteConfirmation({ isOpen: false, usageId: null });
+            onUpdate();
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleDeletePaymentClick = (paymentId: string) => {
+        setDeletePaymentConfirmation({ isOpen: true, paymentId });
+    };
+
+    const handleConfirmDeletePayment = async () => {
+        if (!deletePaymentConfirmation.paymentId || !loan) return;
+
+        setIsLoading(true);
+        try {
+            await LoanService.deleteLoanPayment(loan.id, deletePaymentConfirmation.paymentId, activeFarmId);
+            setDeletePaymentConfirmation({ isOpen: false, paymentId: null });
             onUpdate();
         } catch (error) {
             console.error(error);
@@ -215,7 +238,18 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
                                                     <div className="text-xs text-gray-400">{p.paymentDate}</div>
                                                 </div>
                                             </div>
-                                            <div className="font-bold text-green-600">{formatCurrency(p.amount)}</div>
+                                            <div className="flex items-center">
+                                                <div className="font-bold text-green-600">{formatCurrency(p.amount)}</div>
+                                                {!loan.paid && !readOnly && (
+                                                    <button
+                                                        onClick={() => handleDeletePaymentClick(p.id)}
+                                                        className="ml-3 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors"
+                                                        title="Delete Payment"
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     )) : (
                                         <div className="text-center py-10 text-gray-400 bg-gray-50 rounded-xl border border-dashed border-gray-200">No payments yet</div>
@@ -384,6 +418,16 @@ const LoanDetailsModal: React.FC<LoanDetailsModalProps> = ({ isOpen, onClose, lo
                 onConfirm={handleConfirmDeleteUsage}
                 title="Delete Usage Log"
                 message="Are you sure you want to delete this usage log? This will also remove the corresponding expense record if one exists. This action cannot be undone."
+                isLoading={isLoading}
+            />
+
+            {/* Delete Payment Confirmation Modal */}
+            <DeleteConfirmationModal
+                isOpen={deletePaymentConfirmation.isOpen}
+                onClose={() => setDeletePaymentConfirmation({ isOpen: false, paymentId: null })}
+                onConfirm={handleConfirmDeletePayment}
+                title="Delete Payment Log"
+                message="Are you sure you want to delete this payment log? This will also remove the corresponding expense/payment record if one exists. This action cannot be undone."
                 isLoading={isLoading}
             />
         </>

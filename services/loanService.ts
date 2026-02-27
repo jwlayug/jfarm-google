@@ -247,6 +247,56 @@ export const deleteLoanUsage = async (loanId: string, usageId: string, farmId?: 
   }
 };
 
+// --- DELETE PAYMENT ---
+export const deleteLoanPayment = async (loanId: string, paymentId: string, farmId?: string | null): Promise<void> => {
+  try {
+    const loanRef = getDocRef(COLLECTION_NAME, loanId, farmId);
+    const loanSnap = await getDoc(loanRef);
+
+    if (loanSnap.exists()) {
+      const loanData = loanSnap.data() as Loan;
+      const now = new Date().toISOString();
+
+      // Find the payment to delete
+      const paymentToDelete = (loanData.payments || []).find(p => p.id === paymentId);
+
+      if (paymentToDelete) {
+        // 1. Delete linked expense if it exists
+        if (paymentToDelete.otherExpenseId) {
+          try {
+            const expenseRef = getDocRef(EXPENSES_COLLECTION, paymentToDelete.otherExpenseId, farmId);
+            await deleteDoc(expenseRef);
+          } catch (e) {
+            console.warn("Failed to delete linked expense for payment", e);
+          }
+        }
+
+        // 2. Remove from payments array
+        const updatedPayments = (loanData.payments || []).filter(p => p.id !== paymentId);
+
+        // 3. Update totals
+        const newTotalPaidCurrent = (loanData.totalPaidCurrent || 0) - paymentToDelete.amount;
+        const newTotalPaidLifetime = (loanData.totalPaidLifetime || 0) - paymentToDelete.amount;
+        const newRemainingBalance = (loanData.totalAmount) - newTotalPaidCurrent;
+        const isPaid = newRemainingBalance <= 0;
+
+        // 4. Update loan doc
+        await updateDoc(loanRef, {
+          payments: updatedPayments,
+          totalPaidCurrent: Math.max(0, newTotalPaidCurrent),
+          totalPaidLifetime: Math.max(0, newTotalPaidLifetime),
+          remainingBalance: Math.max(0, newRemainingBalance),
+          paid: isPaid,
+          updatedAt: now
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Error deleting loan payment: ", error);
+    throw error;
+  }
+};
+
 // --- DELETE ---
 export const deleteLoan = async (id: string, farmId?: string | null): Promise<void> => {
   try {
