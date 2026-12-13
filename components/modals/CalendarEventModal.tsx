@@ -321,7 +321,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                 </div>
                             ) : (
                                 <div className="grid grid-cols-2 gap-3">
-                                    {latestTravel.bags && (
+                                    {latestTravel.bags != null && (
                                         <StatCard
                                             icon={Package}
                                             label="Bags"
@@ -329,7 +329,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                             colorClass="bg-orange-50 text-orange-600"
                                         />
                                     )}
-                                    {latestTravel.sugarcane_price && (
+                                    {latestTravel.sugarcane_price != null && (
                                         <StatCard
                                             icon={Coins}
                                             label="Sugarcane Price"
@@ -337,7 +337,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                             colorClass="bg-yellow-50 text-yellow-600"
                                         />
                                     )}
-                                    {latestTravel.molasses && (
+                                    {latestTravel.molasses != null && (
                                         <StatCard
                                             icon={Droplets}
                                             label="Molasses"
@@ -345,7 +345,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                             colorClass="bg-purple-50 text-purple-600"
                                         />
                                     )}
-                                    {latestTravel.molasses_price && (
+                                    {latestTravel.molasses_price != null && (
                                         <StatCard
                                             icon={Coins}
                                             label="Molasses Price"
