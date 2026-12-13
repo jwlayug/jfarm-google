@@ -494,12 +494,12 @@ const Summaries: React.FC = () => {
       const DATA_START_ROW = currentRow; // 1-based index for formulas
       const EMP_START_ROW = currentRow;
 
-      relevantEmployees.forEach(emp => {
+      relevantEmployees.forEach((emp, empIdx) => {
         const row = worksheet.getRow(currentRow);
 
         // Col 1: Name
         const nameCell = row.getCell(1);
-        nameCell.value = emp.name;
+        nameCell.value = `${empIdx + 1}. ${emp.name}`;
         nameCell.font = { ...dataFont, bold: true };
         nameCell.alignment = leftAlign;
         nameCell.border = borderStyle;
