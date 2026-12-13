@@ -176,7 +176,7 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
                            <span className="text-gray-600">Wages ({travel.tons}t × {formatCurrency(groupWageRate)})</span>
                            <span className="font-medium text-red-700">-{formatCurrency(wageExpense)}</span>
                         </div>
-                        {travel.additionalPotMoney && (
+                        {travel.additionalPotMoney != null && (
                            <div className="flex justify-between pl-4 text-xs">
                               <span className="text-gray-500">Additional Pot Money</span>
                               <span className="text-red-600">-{formatCurrency(travel.additionalPotMoney)}</span>
