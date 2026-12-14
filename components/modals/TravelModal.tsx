@@ -209,7 +209,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const driverOptions = employees.filter(e => e.type === 'Driver');
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
       <div className="bg-white rounded-xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="bg-sage-600 px-6 py-4 flex justify-between items-center shrink-0">

@@ -90,7 +90,6 @@ const Groups: React.FC = () => {
 
   const handleEditTravelFromList = (travel: Travel) => {
     if (!permissions.canEdit) return;
-    setIsTravelListOpen(false);
     setEditingTravel(travel);
     setIsTravelModalOpen(true);
   };
