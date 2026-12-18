@@ -1,6 +1,5 @@
-
-import React, { useState } from 'react';
-import { X, Briefcase, TrendingUp, TrendingDown, Users, ArrowLeft, CheckCircle2, XCircle, ChevronRight, Receipt, Scale } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Briefcase, TrendingUp, TrendingDown, Users, ArrowLeft, CheckCircle2, XCircle, ChevronRight } from 'lucide-react';
 import { Travel, Group, Employee, Driver } from '../../types';
 
 interface TravelSummaryModalProps {
@@ -23,6 +22,13 @@ const TravelSummaryModal: React.FC<TravelSummaryModalProps> = ({
    const [activeTab, setActiveTab] = useState<'employee' | 'travel'>('employee');
    const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
    const [selectedTravelId, setSelectedTravelId] = useState<string | null>(null);
+
+   useEffect(() => {
+      if (!isOpen) {
+         setSelectedEmployeeId(null);
+         setSelectedTravelId(null);
+      }
+   }, [isOpen]);
 
    // Helper: Get Employee Name
    const getEmployeeName = (id: string) => employees.find(e => e.id === id)?.name || id;
@@ -80,7 +86,7 @@ const TravelSummaryModal: React.FC<TravelSummaryModalProps> = ({
       // Driver Wage Left (Base - Tip)
       const driverWageLeft = Math.max(0, driverBaseWage - driverTip);
 
-      // Total Expenses now includes Driver Wage Left (as it's a cost to the farm owner)
+      // Total Expenses includes Driver Wage Left
       const totalExpenses = totalWagePot + driverTip + driverWageLeft + otherExp;
 
       const netIncome = totalIncome - totalExpenses;
@@ -160,54 +166,57 @@ const TravelSummaryModal: React.FC<TravelSummaryModalProps> = ({
             <div className="flex items-center gap-3 pb-4 border-b border-sage-100 shrink-0">
                <button
                   onClick={() => setSelectedEmployeeId(null)}
-                  className="p-2 hover:bg-sage-100 rounded-full text-sage-500 transition-colors"
+                  className="p-2 hover:bg-sage-100 rounded-xl text-sage-500 hover:text-sage-800 transition-colors"
                >
-                  <ArrowLeft size={20} />
+                  <ArrowLeft size={18} />
                </button>
-               <div>
-                  <h3 className="text-lg font-bold text-sage-800">{empName}</h3>
-                  <p className="text-xs text-sage-500">Attendance History</p>
+               <div className="min-w-0">
+                  <h3 className="text-base font-bold text-sage-900 truncate">{empName}</h3>
+                  <p className="text-xs text-sage-400">Attendance History</p>
                </div>
-               <div className="ml-auto text-right">
-                  <p className="text-xs text-sage-400 uppercase">Total Earned</p>
-                  <p className="text-xl font-bold text-green-600">{formatCurrency(empTotal)}</p>
+               <div className="ml-auto text-right shrink-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-sage-400">Total Earned</p>
+                  <p className="text-lg font-bold text-emerald-700 font-mono tabular-nums">{formatCurrency(empTotal)}</p>
                </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-3 pr-2">
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1">
                {travels.map((travel, idx) => {
                   const metrics = getTravelMetrics(travel);
                   const isPresent = travel.attendance?.find(a => a.employeeId === selectedEmployeeId)?.present || false;
                   const wageEarned = isPresent ? metrics.wagePerStaff : 0;
 
                   return (
-                     <div key={travel.id} className={`p-4 rounded-lg border flex items-center justify-between transition-colors
-                      ${isPresent ? 'bg-white border-sage-200' : 'bg-gray-50 border-gray-100 opacity-70'}
-                  `}>
-                        <div className="flex items-center gap-4">
-                           <div className="text-xs text-gray-400 font-mono w-6">{idx + 1}</div>
-                           <div>
-                              <div className="font-bold text-sage-800">{travel.name}</div>
-                              <div className="text-xs text-gray-500 flex gap-2">
-                                 {travel.ticket && <span className="bg-blue-50 text-blue-600 px-1.5 rounded text-[10px]">{travel.ticket}</span>}
+                     <div
+                        key={travel.id}
+                        className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                           isPresent ? 'bg-white border-sage-200/70' : 'bg-sage-50/50 border-sage-100 opacity-70'
+                        }`}
+                     >
+                        <div className="flex items-center gap-3 min-w-0">
+                           <span className="text-xs text-sage-400 font-mono w-5 tabular-nums">{idx + 1}</span>
+                           <div className="min-w-0">
+                              <div className="font-semibold text-sm text-sage-900 truncate">{travel.name}</div>
+                              <div className="text-[11px] text-sage-400 flex items-center gap-2 mt-0.5 tabular-nums">
+                                 {travel.ticket && <span className="font-mono">#{travel.ticket}</span>}
                                  <span>{travel.tons} tons</span>
                               </div>
                            </div>
                         </div>
 
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-3 shrink-0">
                            {isPresent ? (
-                              <span className="flex items-center gap-1 text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">
-                                 <CheckCircle2 size={12} /> Present
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                                 <CheckCircle2 size={11} /> Present
                               </span>
                            ) : (
-                              <span className="flex items-center gap-1 text-xs font-bold text-red-400 bg-red-50 px-2 py-1 rounded-full">
-                                 <XCircle size={12} /> Absent
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500 bg-rose-50 px-2.5 py-0.5 rounded-full">
+                                 <XCircle size={11} /> Absent
                               </span>
                            )}
 
-                           <div className="w-24 text-right font-bold text-sage-700">
-                              {isPresent ? formatCurrency(wageEarned) : '-'}
+                           <div className="w-24 text-right font-mono text-sm font-semibold text-sage-800 tabular-nums">
+                              {isPresent ? formatCurrency(wageEarned) : '—'}
                            </div>
                         </div>
                      </div>
@@ -226,110 +235,116 @@ const TravelSummaryModal: React.FC<TravelSummaryModalProps> = ({
       const metrics = getTravelMetrics(travel);
 
       return (
-         <div className="space-y-6 h-full flex flex-col">
+         <div className="space-y-5 h-full flex flex-col">
             <div className="flex items-center gap-3 pb-4 border-b border-sage-100 shrink-0">
                <button
                   onClick={() => setSelectedTravelId(null)}
-                  className="p-2 hover:bg-sage-100 rounded-full text-sage-500 transition-colors"
+                  className="p-2 hover:bg-sage-100 rounded-xl text-sage-500 hover:text-sage-800 transition-colors"
                >
-                  <ArrowLeft size={20} />
+                  <ArrowLeft size={18} />
                </button>
-               <div>
-                  <h3 className="text-lg font-bold text-sage-800">{travel.name}</h3>
-                  <p className="text-xs text-sage-500">
-                     {travel.ticket ? `Ticket: ${travel.ticket}` : 'No Ticket'}
-                     {travel.ticketOwner ? ` • Owner: ${travel.ticketOwner}` : ''}
-                     {' • '}{travel.tons} tons
+               <div className="min-w-0">
+                  <h3 className="text-base font-bold text-sage-900 truncate">{travel.name}</h3>
+                  <p className="text-xs text-sage-400 truncate tabular-nums">
+                     {travel.ticket ? `Ticket #${travel.ticket}` : 'No Ticket'}
+                     {travel.ticketOwner ? ` · Owner: ${travel.ticketOwner}` : ''}
+                     {` · ${travel.tons} tons`}
                   </p>
                </div>
-               <div className="ml-auto text-right">
-                  <p className="text-xs text-sage-400 uppercase">Net Income</p>
-                  <p className={`text-xl font-bold ${metrics.netIncome >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+               <div className="ml-auto text-right shrink-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-sage-400">Net Income</p>
+                  <p className={`text-lg font-bold font-mono tabular-nums ${metrics.netIncome >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                      {formatCurrency(metrics.netIncome)}
                   </p>
                </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-6 pr-2">
+            <div className="flex-1 overflow-y-auto space-y-4 pr-1">
                {/* Income Breakdown */}
-               <div className="bg-green-50 p-4 rounded-xl border border-green-100">
-                  <h4 className="text-sm font-bold text-green-800 mb-3 flex items-center gap-2"><TrendingUp size={16} /> Income Computation</h4>
-                  <div className="space-y-2 text-sm">
-                     <div className="flex justify-between items-center bg-white p-2 rounded border border-green-100">
-                        <span className="text-gray-600">Sugarcane ({travel.bags} bags × {formatCurrency(travel.sugarcane_price || 0)})</span>
-                        <span className="font-medium text-green-700">{formatCurrency(metrics.sugarIncome)}</span>
+               <div className="bg-white p-4 rounded-2xl border border-sage-200/70">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-sage-500 mb-3 flex items-center gap-2">
+                     <TrendingUp size={14} className="text-emerald-600" /> Income Computation
+                  </h4>
+                  <div className="space-y-2 text-xs">
+                     <div className="flex justify-between items-center py-1">
+                        <span className="text-sage-600">Sugarcane ({travel.bags} bags × {formatCurrency(travel.sugarcane_price || 0)})</span>
+                        <span className="font-mono font-semibold text-emerald-700 tabular-nums">{formatCurrency(metrics.sugarIncome)}</span>
                      </div>
-                     <div className="flex justify-between items-center bg-white p-2 rounded border border-green-100">
-                        <span className="text-gray-600">Molasses ({travel.molasses} × {formatCurrency(travel.molasses_price || 0)})</span>
-                        <span className="font-medium text-green-700">{formatCurrency(metrics.molassesIncome)}</span>
+                     <div className="flex justify-between items-center py-1">
+                        <span className="text-sage-600">Molasses ({travel.molasses} × {formatCurrency(travel.molasses_price || 0)})</span>
+                        <span className="font-mono font-semibold text-emerald-700 tabular-nums">{formatCurrency(metrics.molassesIncome)}</span>
                      </div>
-                     <div className="border-t border-green-200 pt-2 mt-1 flex justify-between font-bold text-green-900 px-2">
+                     <div className="border-t border-sage-100 pt-2.5 flex justify-between items-center font-bold text-sm text-sage-900">
                         <span>Total Income</span>
-                        <span>{formatCurrency(metrics.totalIncome)}</span>
+                        <span className="font-mono text-emerald-700 tabular-nums">{formatCurrency(metrics.totalIncome)}</span>
                      </div>
                   </div>
                </div>
 
                {/* Expenses Breakdown */}
-               <div className="bg-red-50 p-4 rounded-xl border border-red-100">
-                  <h4 className="text-sm font-bold text-red-800 mb-3 flex items-center gap-2"><TrendingDown size={16} /> Expense Computation</h4>
-                  <div className="space-y-2 text-sm">
-                     <div className="flex justify-between items-center bg-white p-2 rounded border border-red-100">
-                        <div className="flex flex-col">
-                           <span className="text-gray-600 font-medium">Staff Wages</span>
-                           <span className="text-[10px] text-gray-400">{travel.tons} tons × {formatCurrency(group.wage)} wage rate</span>
+               <div className="bg-white p-4 rounded-2xl border border-sage-200/70">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-sage-500 mb-3 flex items-center gap-2">
+                     <TrendingDown size={14} className="text-rose-500" /> Expense Computation
+                  </h4>
+                  <div className="space-y-2 text-xs">
+                     <div className="flex justify-between items-center py-1">
+                        <div>
+                           <span className="text-sage-700 font-medium">Staff Wages</span>
+                           <span className="block text-[11px] text-sage-400 tabular-nums">{travel.tons} tons × {formatCurrency(group.wage)} rate</span>
                         </div>
-                        <span className="font-medium text-red-700">{formatCurrency(metrics.totalWagePot)}</span>
+                        <span className="font-mono font-semibold text-rose-600 tabular-nums">{formatCurrency(metrics.totalWagePot)}</span>
                      </div>
-                     <div className="flex justify-between items-center bg-white p-2 rounded border border-red-100">
-                        <span className="text-gray-600">Driver Tip</span>
-                        <span className="font-medium text-red-700">{formatCurrency(metrics.driverTip)}</span>
+                     <div className="flex justify-between items-center py-1">
+                        <span className="text-sage-600">Driver Tip</span>
+                        <span className="font-mono font-semibold text-rose-600 tabular-nums">{formatCurrency(metrics.driverTip)}</span>
                      </div>
-                     <div className="flex justify-between items-center bg-white p-2 rounded border border-red-100">
-                        <span className="text-gray-600">Driver Wage Left</span>
-                        <span className="font-medium text-green-700">{formatCurrency(metrics.driverWageLeft)}</span>
+                     <div className="flex justify-between items-center py-1">
+                        <span className="text-sage-600">Driver Wage Left</span>
+                        <span className="font-mono font-semibold text-emerald-700 tabular-nums">{formatCurrency(metrics.driverWageLeft)}</span>
                      </div>
-                     {travel.expenses && travel.expenses.length > 0 && (
-                        <div className="space-y-1">
-                           {travel.expenses.map((exp, i) => (
-                              <div key={i} className="flex justify-between items-center bg-white p-2 rounded border border-red-100">
-                                 <span className="text-gray-600">{exp.name}</span>
-                                 <span className="font-medium text-red-700">{formatCurrency(exp.amount)}</span>
-                              </div>
-                           ))}
+                     {travel.expenses && travel.expenses.length > 0 && travel.expenses.map((exp, i) => (
+                        <div key={i} className="flex justify-between items-center py-1">
+                           <span className="text-sage-600">{exp.name}</span>
+                           <span className="font-mono font-semibold text-rose-600 tabular-nums">{formatCurrency(exp.amount)}</span>
                         </div>
-                     )}
-                     <div className="border-t border-red-200 pt-2 mt-1 flex justify-between font-bold text-red-900 px-2">
+                     ))}
+                     <div className="border-t border-sage-100 pt-2.5 flex justify-between items-center font-bold text-sm text-sage-900">
                         <span>Total Expenses</span>
-                        <span>-{formatCurrency(metrics.totalExpenses)}</span>
+                        <span className="font-mono text-rose-600 tabular-nums">-{formatCurrency(metrics.totalExpenses)}</span>
                      </div>
                   </div>
                </div>
 
                {/* Wage Distribution Info */}
-               <div className="bg-sage-50 p-4 rounded-xl border border-sage-100">
-                  <h4 className="text-sm font-bold text-sage-800 mb-3 flex items-center gap-2"><Users size={16} /> Wage Breakdown</h4>
-                  <div className="grid grid-cols-2 gap-4 mb-4">
-                     <div className="bg-white p-3 rounded-lg border border-sage-200 text-center">
-                        <p className="text-xs text-sage-400 uppercase mb-1">Active Staff</p>
-                        <p className="font-bold text-sage-700 text-lg">{metrics.staffCount}</p>
+               <div className="bg-white p-4 rounded-2xl border border-sage-200/70 space-y-3">
+                  <h4 className="text-xs font-semibold uppercase tracking-wider text-sage-500 flex items-center gap-2">
+                     <Users size={14} className="text-sage-600" /> Wage Breakdown
+                  </h4>
+                  <div className="grid grid-cols-2 gap-3">
+                     <div className="bg-sage-50/70 p-3 rounded-xl border border-sage-100 text-center">
+                        <p className="text-[10px] font-semibold text-sage-400 uppercase tracking-wider mb-0.5">Active Staff</p>
+                        <p className="font-bold text-sage-900 text-base tabular-nums">{metrics.staffCount}</p>
                      </div>
-                     <div className="bg-white p-3 rounded-lg border border-sage-200 text-center">
-                        <p className="text-xs text-sage-400 uppercase mb-1">Wage Per Person</p>
-                        <p className="font-bold text-sage-700 text-lg">{formatCurrency(metrics.wagePerStaff)}</p>
+                     <div className="bg-sage-50/70 p-3 rounded-xl border border-sage-100 text-center">
+                        <p className="text-[10px] font-semibold text-sage-400 uppercase tracking-wider mb-0.5">Wage Per Person</p>
+                        <p className="font-bold text-sage-900 text-base font-mono tabular-nums">{formatCurrency(metrics.wagePerStaff)}</p>
                      </div>
                   </div>
 
-                  <div className="bg-white rounded-lg border border-sage-200 overflow-hidden">
-                     <div className="bg-sage-100 px-3 py-2 text-xs font-bold text-sage-600 uppercase">Present Staff</div>
-                     <div className="divide-y divide-sage-50 max-h-32 overflow-y-auto">
+                  <div className="rounded-xl border border-sage-100 overflow-hidden">
+                     <div className="bg-sage-50/70 px-3 py-2 text-[11px] font-semibold text-sage-500 uppercase tracking-wider border-b border-sage-100">
+                        Present Staff
+                     </div>
+                     <div className="divide-y divide-sage-100/80 max-h-36 overflow-y-auto">
                         {metrics.staffAttendance.map(att => (
-                           <div key={att.employeeId} className="flex justify-between items-center px-3 py-2 text-sm">
-                              <span className="text-gray-700">{getEmployeeName(att.employeeId)}</span>
-                              <span className="text-green-600 font-medium">{formatCurrency(metrics.wagePerStaff)}</span>
+                           <div key={att.employeeId} className="flex justify-between items-center px-3 py-2 text-xs">
+                              <span className="text-sage-800 font-medium">{getEmployeeName(att.employeeId)}</span>
+                              <span className="text-emerald-700 font-mono font-semibold tabular-nums">{formatCurrency(metrics.wagePerStaff)}</span>
                            </div>
                         ))}
-                        {metrics.staffAttendance.length === 0 && <div className="p-3 text-center text-gray-400 text-xs">No staff present</div>}
+                        {metrics.staffAttendance.length === 0 && (
+                           <div className="p-3 text-center text-sage-400 text-xs">No staff present</div>
+                        )}
                      </div>
                   </div>
                </div>
@@ -339,89 +354,104 @@ const TravelSummaryModal: React.FC<TravelSummaryModalProps> = ({
    };
 
    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-         <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col h-[85vh]">
+      <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
+         <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col h-[85vh] border border-sage-100">
 
             {/* Header */}
-            <div className="bg-sage-700 px-6 py-4 flex justify-between items-center shrink-0">
-               <div>
-                  <h2 className="text-white font-bold text-lg">Group Summary</h2>
-                  <p className="text-sage-200 text-xs">{group.name} • {travels.length} Travels Recorded</p>
+            <div className="px-6 py-4 border-b border-sage-100 bg-sage-50/40 flex justify-between items-center shrink-0">
+               <div className="min-w-0">
+                  <h2 className="text-sage-900 font-bold text-lg tracking-tight">Group Summary</h2>
+                  <p className="text-sage-500 text-xs mt-0.5 truncate">
+                     {group.name} · {travels.length} {travels.length === 1 ? 'travel' : 'travels'} recorded
+                  </p>
                </div>
-               <button onClick={onClose} className="text-sage-200 hover:text-white transition-colors">
-                  <X size={20} />
+               <button
+                  onClick={onClose}
+                  className="p-2 rounded-xl text-sage-400 hover:text-sage-700 hover:bg-sage-100 transition-colors"
+               >
+                  <X size={18} />
                </button>
             </div>
 
             {/* Tabs (Hide if viewing detail) */}
             {!selectedEmployeeId && !selectedTravelId && (
-               <div className="flex border-b border-sage-100 shrink-0">
-                  <button
-                     onClick={() => setActiveTab('employee')}
-                     className={`flex-1 py-4 text-sm font-medium flex items-center justify-center gap-2 transition-colors
-                ${activeTab === 'employee' ? 'text-sage-700 border-b-2 border-sage-600 bg-sage-50' : 'text-gray-500 hover:text-sage-600'}
-              `}
-                  >
-                     <Users size={16} /> Employee Summary
-                  </button>
-                  <button
-                     onClick={() => setActiveTab('travel')}
-                     className={`flex-1 py-4 text-sm font-medium flex items-center justify-center gap-2 transition-colors
-                ${activeTab === 'travel' ? 'text-sage-700 border-b-2 border-sage-600 bg-sage-50' : 'text-gray-500 hover:text-sage-600'}
-              `}
-                  >
-                     <Briefcase size={16} /> Travel Summary
-                  </button>
+               <div className="px-6 py-3 border-b border-sage-100 bg-white shrink-0">
+                  <div className="inline-flex w-full bg-sage-100/70 p-1 rounded-xl border border-sage-200/50">
+                     <button
+                        onClick={() => setActiveTab('employee')}
+                        className={`flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all ${
+                           activeTab === 'employee'
+                              ? 'bg-white text-sage-900 shadow-sm'
+                              : 'text-sage-500 hover:text-sage-800'
+                        }`}
+                     >
+                        <Users size={14} /> Employee Summary
+                     </button>
+                     <button
+                        onClick={() => setActiveTab('travel')}
+                        className={`flex-1 py-1.5 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-all ${
+                           activeTab === 'travel'
+                              ? 'bg-white text-sage-900 shadow-sm'
+                              : 'text-sage-500 hover:text-sage-800'
+                        }`}
+                     >
+                        <Briefcase size={14} /> Travel Summary
+                     </button>
+                  </div>
                </div>
             )}
 
             {/* Content */}
-            <div className="p-6 overflow-y-auto flex-1 bg-white">
+            <div className="p-6 overflow-y-auto flex-1 bg-sage-50/30">
 
                {/* TAB: Employee Summary */}
                {activeTab === 'employee' && (
                   selectedEmployeeId ? renderEmployeeDetail() : (
-                     <div className="space-y-6">
-                        <div className="bg-sage-50 p-5 rounded-xl border border-sage-100 flex justify-between items-center">
+                     <div className="space-y-5">
+                        <div className="bg-white p-5 rounded-2xl border border-sage-200/70 flex justify-between items-center">
                            <div>
-                              <p className="text-xs text-sage-500 uppercase font-bold mb-1">Total Wages Distributed</p>
-                              <p className="text-3xl font-bold text-sage-800">{formatCurrency(totalWagesPaid)}</p>
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-sage-400 mb-1">Total Wages Distributed</p>
+                              <p className="text-2xl font-bold text-sage-900 font-mono tabular-nums">{formatCurrency(totalWagesPaid)}</p>
                            </div>
                            <div className="text-right">
-                              <p className="text-xs text-sage-400 uppercase mb-1">Active Staff</p>
-                              <p className="text-xl font-bold text-sage-600">{employeeList.length}</p>
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-sage-400 mb-1">Active Staff</p>
+                              <p className="text-xl font-bold text-sage-700 tabular-nums">{employeeList.length}</p>
                            </div>
                         </div>
 
-                        <div>
-                           <div className="flex justify-between items-center mb-3 border-b border-sage-100 pb-2">
-                              <h3 className="text-sm font-bold text-sage-700">Staff Earnings Breakdown</h3>
-                              <span className="text-xs text-sage-400">Click row for details</span>
+                        <div className="space-y-2.5">
+                           <div className="flex justify-between items-center px-1">
+                              <h3 className="text-xs font-semibold uppercase tracking-wider text-sage-400">Staff Earnings Breakdown</h3>
+                              <span className="text-[11px] text-sage-400">Click row for details</span>
                            </div>
 
-                           <div className="space-y-2">
+                           <div className="bg-white rounded-2xl border border-sage-200/70 divide-y divide-sage-100/80 overflow-hidden">
                               {employeeList.length > 0 ? employeeList.map(emp => (
                                  <div
                                     key={emp.id}
                                     onClick={() => setSelectedEmployeeId(emp.id)}
-                                    className="flex justify-between items-center p-3 bg-white border border-sage-100 rounded-lg shadow-sm hover:bg-sage-50 hover:border-sage-300 hover:shadow-md transition-all cursor-pointer group"
+                                    className="flex justify-between items-center px-4 py-3 hover:bg-sage-50/60 transition-colors cursor-pointer group"
                                  >
-                                    <div className="flex items-center gap-3">
-                                       <div className="w-8 h-8 rounded-full bg-sage-100 flex items-center justify-center text-sage-600 font-bold text-xs group-hover:bg-sage-200 transition-colors">
+                                    <div className="flex items-center gap-3 min-w-0">
+                                       <div className="w-8 h-8 rounded-full bg-sage-100 flex items-center justify-center text-sage-700 font-bold text-xs shrink-0">
                                           {emp.name.charAt(0)}
                                        </div>
-                                       <div>
-                                          <p className="text-sm font-medium text-sage-800 group-hover:text-sage-900">{emp.name}</p>
-                                          <p className="text-[10px] text-sage-400">Present in {emp.count} / {travels.length} travels</p>
+                                       <div className="min-w-0">
+                                          <p className="text-sm font-semibold text-sage-900 truncate">{emp.name}</p>
+                                          <p className="text-[11px] text-sage-400 tabular-nums">
+                                             Present in {emp.count} / {travels.length} travels
+                                          </p>
                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-3">
-                                       <span className="font-bold text-green-600">{formatCurrency(emp.amount)}</span>
-                                       <ArrowLeft size={16} className="text-sage-300 rotate-180 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    <div className="flex items-center gap-2.5 shrink-0">
+                                       <span className="font-mono text-sm font-semibold text-emerald-700 tabular-nums">
+                                          {formatCurrency(emp.amount)}
+                                       </span>
+                                       <ChevronRight size={15} className="text-sage-300 group-hover:text-sage-600 transition-colors" />
                                     </div>
                                  </div>
                               )) : (
-                                 <p className="text-sm text-gray-400 italic text-center py-4">No staff earnings recorded.</p>
+                                 <p className="text-xs text-sage-400 italic text-center py-8">No staff earnings recorded.</p>
                               )}
                            </div>
                         </div>
@@ -432,101 +462,101 @@ const TravelSummaryModal: React.FC<TravelSummaryModalProps> = ({
                {/* TAB: Travel Summary */}
                {activeTab === 'travel' && (
                   selectedTravelId ? renderTravelDetail() : (
-                     <div className="space-y-6">
+                     <div className="space-y-5">
                         {/* Net Income Card */}
-                        <div className={`p-5 rounded-xl border shadow-sm text-center
-                  ${netIncome >= 0 ? 'bg-green-50 border-green-100' : 'bg-red-50 border-red-100'}
-                `}>
-                           <p className={`text-sm font-bold uppercase mb-1 ${netIncome >= 0 ? 'text-green-600' : 'text-red-500'}`}>Total Net Income</p>
-                           <p className={`text-4xl font-bold ${netIncome >= 0 ? 'text-green-700' : 'text-red-700'}`}>{formatCurrency(netIncome)}</p>
-                           <p className="text-xs text-gray-500 mt-2">Across {travels.length} travels</p>
+                        <div className="bg-white p-5 rounded-2xl border border-sage-200/70 text-center">
+                           <p className="text-[11px] font-semibold uppercase tracking-wider text-sage-400 mb-1">Total Net Income</p>
+                           <p className={`text-3xl font-bold font-mono tabular-nums ${netIncome >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                              {formatCurrency(netIncome)}
+                           </p>
+                           <p className="text-xs text-sage-400 mt-1 tabular-nums">Across {travels.length} travels</p>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                            {/* Income Section */}
-                           <div className="bg-white p-4 rounded-xl border border-sage-100 shadow-sm">
-                              <h3 className="flex items-center gap-2 text-sm font-bold text-sage-700 mb-4">
-                                 <TrendingUp size={16} className="text-green-500" /> Income Sources
+                           <div className="bg-white p-4 rounded-2xl border border-sage-200/70">
+                              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-500 mb-3.5">
+                                 <TrendingUp size={14} className="text-emerald-600" /> Income Sources
                               </h3>
-                              <div className="space-y-3 text-sm">
+                              <div className="space-y-2.5 text-xs">
                                  <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Sugarcane Sales</span>
-                                    <span className="font-medium text-sage-800">{formatCurrency(totalSugarcaneIncome)}</span>
+                                    <span className="text-sage-600">Sugarcane Sales</span>
+                                    <span className="font-mono font-semibold text-sage-800 tabular-nums">{formatCurrency(totalSugarcaneIncome)}</span>
                                  </div>
                                  <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Molasses Sales</span>
-                                    <span className="font-medium text-sage-800">{formatCurrency(totalMolassesIncome)}</span>
+                                    <span className="text-sage-600">Molasses Sales</span>
+                                    <span className="font-mono font-semibold text-sage-800 tabular-nums">{formatCurrency(totalMolassesIncome)}</span>
                                  </div>
-                                 <div className="h-px bg-sage-100 my-2"></div>
-                                 <div className="flex justify-between items-center font-bold text-lg">
+                                 <div className="h-px bg-sage-100 my-1"></div>
+                                 <div className="flex justify-between items-center font-bold text-sm text-sage-900">
                                     <span>Total Income</span>
-                                    <span className="text-green-600">{formatCurrency(totalIncome)}</span>
+                                    <span className="font-mono text-emerald-700 tabular-nums">{formatCurrency(totalIncome)}</span>
                                  </div>
                               </div>
                            </div>
 
                            {/* Expense Section */}
-                           <div className="bg-white p-4 rounded-xl border border-sage-100 shadow-sm">
-                              <h3 className="flex items-center gap-2 text-sm font-bold text-sage-700 mb-4">
-                                 <TrendingDown size={16} className="text-red-500" /> Expense Breakdown
+                           <div className="bg-white p-4 rounded-2xl border border-sage-200/70">
+                              <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage-500 mb-3.5">
+                                 <TrendingDown size={14} className="text-rose-500" /> Expense Breakdown
                               </h3>
-                              <div className="space-y-3 text-sm">
+                              <div className="space-y-2.5 text-xs">
                                  <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Staff Wages</span>
-                                    <span className="font-medium text-red-500">-{formatCurrency(totalWagesPaid)}</span>
+                                    <span className="text-sage-600">Staff Wages</span>
+                                    <span className="font-mono font-semibold text-rose-600 tabular-nums">-{formatCurrency(totalWagesPaid)}</span>
                                  </div>
                                  <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Driver Tips</span>
-                                    <span className="font-medium text-red-500">-{formatCurrency(totalDriverTips)}</span>
+                                    <span className="text-sage-600">Driver Tips</span>
+                                    <span className="font-mono font-semibold text-rose-600 tabular-nums">-{formatCurrency(totalDriverTips)}</span>
                                  </div>
                                  <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Driver Wage Left</span>
-                                    <span className="font-medium text-green-700">{formatCurrency(totalDriverWageLeft)}</span>
+                                    <span className="text-sage-600">Driver Wage Left</span>
+                                    <span className="font-mono font-semibold text-emerald-700 tabular-nums">{formatCurrency(totalDriverWageLeft)}</span>
                                  </div>
                                  <div className="flex justify-between items-center">
-                                    <span className="text-gray-600">Other Expenses</span>
-                                    <span className="font-medium text-red-500">-{formatCurrency(totalOtherExpenses)}</span>
+                                    <span className="text-sage-600">Other Expenses</span>
+                                    <span className="font-mono font-semibold text-rose-600 tabular-nums">-{formatCurrency(totalOtherExpenses)}</span>
                                  </div>
-                                 <div className="h-px bg-sage-100 my-2"></div>
-                                 <div className="flex justify-between items-center font-bold text-lg">
+                                 <div className="h-px bg-sage-100 my-1"></div>
+                                 <div className="flex justify-between items-center font-bold text-sm text-sage-900">
                                     <span>Total Expenses</span>
-                                    <span className="text-red-600">-{formatCurrency(totalExpenses)}</span>
+                                    <span className="font-mono text-rose-600 tabular-nums">-{formatCurrency(totalExpenses)}</span>
                                  </div>
                               </div>
                            </div>
                         </div>
 
                         {/* Travel List */}
-                        <div className="pt-4 border-t border-sage-100">
-                           <div className="flex justify-between items-center mb-3">
-                              <h3 className="text-sm font-bold text-sage-700">Travel Log Breakdown</h3>
-                              <span className="text-xs text-sage-400">Click row for computation</span>
+                        <div className="space-y-2.5">
+                           <div className="flex justify-between items-center px-1">
+                              <h3 className="text-xs font-semibold uppercase tracking-wider text-sage-400">Travel Log Breakdown</h3>
+                              <span className="text-[11px] text-sage-400">Click row for computation</span>
                            </div>
-                           <div className="space-y-2">
+                           <div className="bg-white rounded-2xl border border-sage-200/70 divide-y divide-sage-100/80 overflow-hidden">
                               {travels.map((travel, idx) => {
                                  const metrics = getTravelMetrics(travel);
                                  return (
                                     <div
                                        key={travel.id}
                                        onClick={() => setSelectedTravelId(travel.id)}
-                                       className="bg-white p-3 rounded-lg border border-sage-100 hover:shadow-md hover:border-sage-300 transition-all cursor-pointer flex justify-between items-center group"
+                                       className="px-4 py-3 hover:bg-sage-50/60 transition-colors cursor-pointer flex justify-between items-center gap-3 group"
                                     >
-                                       <div className="flex items-center gap-3">
-                                          <span className="text-xs font-mono text-sage-300 w-6">#{idx + 1}</span>
-                                          <div>
-                                             <p className="text-sm font-bold text-sage-800">{travel.name}</p>
-                                             <p className="text-[10px] text-sage-400">
-                                                {travel.ticket ? `Ticket: ${travel.ticket} • ` : ''}
-                                                {travel.ticketOwner ? `Owner: ${travel.ticketOwner} • ` : ''}
+                                       <div className="flex items-center gap-3 min-w-0">
+                                          <span className="text-xs font-mono text-sage-400 w-6 tabular-nums">#{idx + 1}</span>
+                                          <div className="min-w-0">
+                                             <p className="text-sm font-semibold text-sage-900 truncate">{travel.name}</p>
+                                             <p className="text-[11px] text-sage-400 truncate tabular-nums">
+                                                {travel.ticket ? `Ticket #${travel.ticket} · ` : ''}
+                                                {travel.ticketOwner ? `Owner: ${travel.ticketOwner} · ` : ''}
                                                 {travel.tons} tons
                                              </p>
                                           </div>
                                        </div>
-                                       <div className="flex items-center gap-3">
-                                          <span className={`text-sm font-bold ${metrics.netIncome >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                                       <div className="flex items-center gap-2.5 shrink-0">
+                                          <span className={`text-sm font-mono font-semibold tabular-nums ${metrics.netIncome >= 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
                                              {formatCurrency(metrics.netIncome)}
                                           </span>
-                                          <ChevronRight size={16} className="text-sage-300 group-hover:text-sage-600 transition-colors" />
+                                          <ChevronRight size={15} className="text-sage-300 group-hover:text-sage-600 transition-colors" />
                                        </div>
                                     </div>
                                  );
