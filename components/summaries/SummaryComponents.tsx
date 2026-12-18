@@ -3,32 +3,57 @@ import { Sprout } from 'lucide-react';
 
 // --- UI COMPONENTS ---
 
-export const SummaryCard = ({ label, value, colorClass, icon: Icon, subValue }: any) => (
-    <div className={`p-3 rounded-xl shadow-sm border transition-all duration-200 ${colorClass}`}>
-        <div className="flex justify-between items-start mb-1">
-            <p className="text-[9px] font-bold uppercase tracking-wider opacity-70 truncate">{label}</p>
-            {Icon && <div className="p-1 rounded-md bg-white/50"><Icon size={12} /></div>}
+export const SummaryCard = ({ label, value, colorClass = 'text-sage-900', icon: Icon, iconBgClass = 'bg-sage-50 text-sage-600', subValue }: any) => (
+    <div className="bg-white p-4 rounded-2xl border border-sage-200/70 transition-colors hover:border-sage-300/80 flex flex-col justify-between">
+        <div className="flex justify-between items-start gap-2 mb-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-sage-400 truncate">{label}</p>
+            {Icon && (
+                <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${iconBgClass}`}>
+                    <Icon size={14} />
+                </div>
+            )}
         </div>
-        <p className="text-xl font-bold tracking-tight truncate">{value}</p>
-        {subValue && <div className="text-[9px] mt-0.5 font-medium">{subValue}</div>}
+        <div>
+            <p className={`text-xl font-bold tracking-tight tabular-nums truncate ${colorClass}`}>{value}</p>
+            {subValue && <div className="text-[11px] mt-1 text-sage-500 font-medium">{subValue}</div>}
+        </div>
     </div>
 );
 
-export const PaginationControls = ({ totalItems, totalPages, indexOfFirstItem, indexOfLastItem, currentPage, setCurrentPage }: any) => (
-    <div className="p-4 border-t border-sage-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-sage-500">
-        <div>Showing {totalItems > 0 ? indexOfFirstItem + 1 : 0} to {Math.min(indexOfLastItem, totalItems)} of {totalItems} entries</div>
-        <div className="flex gap-1">
+export const PaginationControls = ({ totalItems, totalPages, indexOfFirstItem, indexOfLastItem, currentPage, setCurrentPage, entriesPerPage, setEntriesPerPage }: any) => (
+    <div className="px-5 py-3.5 border-t border-sage-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-sage-500 bg-sage-50/30">
+        <div className="flex items-center gap-3">
+            <span className="tabular-nums">
+                Showing {totalItems > 0 ? indexOfFirstItem + 1 : 0}–{Math.min(indexOfLastItem, totalItems)} of {totalItems}
+            </span>
+            {setEntriesPerPage && (
+                <select
+                    value={entriesPerPage}
+                    onChange={(e) => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
+                    className="bg-white border border-sage-200/80 rounded-lg px-2 py-1 text-xs text-sage-700 focus:outline-none focus:border-sage-400"
+                    aria-label="Rows per page"
+                >
+                    <option value={10}>10 / page</option>
+                    <option value={25}>25 / page</option>
+                    <option value={50}>50 / page</option>
+                </select>
+            )}
+        </div>
+        <div className="flex items-center gap-1.5">
             <button
                 onClick={() => setCurrentPage((p: number) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1 border border-sage-200 rounded hover:bg-sage-50 text-xs disabled:opacity-50"
+                disabled={currentPage <= 1}
+                className="px-3 py-1.5 bg-white border border-sage-200/80 rounded-lg hover:bg-sage-50 text-xs font-medium text-sage-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
                 Previous
             </button>
+            <span className="px-2 tabular-nums text-sage-400">
+                {totalPages > 0 ? `${currentPage} / ${totalPages}` : '0 / 0'}
+            </span>
             <button
                 onClick={() => setCurrentPage((p: number) => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages || totalPages === 0}
-                className="px-3 py-1 border border-sage-200 rounded hover:bg-sage-50 text-xs disabled:opacity-50"
+                disabled={currentPage >= totalPages || totalPages === 0}
+                className="px-3 py-1.5 bg-white border border-sage-200/80 rounded-lg hover:bg-sage-50 text-xs font-medium text-sage-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
                 Next
             </button>

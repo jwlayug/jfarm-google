@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Download, Users, Layers, Map as MapIcon,
   Calendar, Filter, Loader2, CreditCard, DollarSign, FileJson, FileText,
+  Search, ChevronDown, RotateCcw, TrendingUp, TrendingDown, Scale, Package
 } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
@@ -46,6 +47,18 @@ const Summaries: React.FC = () => {
   const [isGeneratingJson, setIsGeneratingJson] = useState(false);
   const [isGeneratingExcel, setIsGeneratingExcel] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target as Node)) {
+        setIsExportMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   // Filters
   const [selectedTravelIds, setSelectedTravelIds] = useState<string[]>([]); // Empty = All Selected
@@ -199,8 +212,20 @@ const Summaries: React.FC = () => {
   }, [filteredTravels, groups, drivers]);
 
   const travelSummaryData = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return travelsWithFinancials
-      .filter(t => t.name.toLowerCase().includes(searchQuery.toLowerCase()))
+      .filter(t => {
+        if (!q) return true;
+        return (
+          t.name.toLowerCase().includes(q) ||
+          getLandName(t.land).toLowerCase().includes(q) ||
+          getDestName(t.destination).toLowerCase().includes(q) ||
+          getPlateName(t.plateNumber).toLowerCase().includes(q) ||
+          getEmployeeName(t.driver).toLowerCase().includes(q) ||
+          (t.ticket && t.ticket.toLowerCase().includes(q)) ||
+          (t.ticketOwner && t.ticketOwner.toLowerCase().includes(q))
+        );
+      })
       .sort((a, b) => {
         const getDate = (name: string, date?: string) => {
           // 1. Try parsing the Name as user names travels by date (e.g. "November 17, 2025")
@@ -214,7 +239,7 @@ const Summaries: React.FC = () => {
         // Sort Descending (Latest First)
         return getDate(b.name, b.date) - getDate(a.name, a.date);
       });
-  }, [travelsWithFinancials, searchQuery]);
+  }, [travelsWithFinancials, searchQuery, lands, destinations, plates, employees]);
 
   const travelAggregates = useMemo(() => {
     return travelSummaryData.reduce((acc, curr) => ({
@@ -865,69 +890,257 @@ const Summaries: React.FC = () => {
 
 
 
+  const isAnyExporting =
+    isGeneratingReport ||
+    isGeneratingLandReport ||
+    isGeneratingAttendanceReportH ||
+    isGeneratingAttendanceReportV ||
+    isGeneratingDriverReport ||
+    isGeneratingJson ||
+    isGeneratingExcel;
+
+  const hasActiveFilters =
+    selectedTravelIds.length > 0 ||
+    searchQuery.trim().length > 0 ||
+    (activeTab === 'land' &&
+      (selectedLandIds.length > 0 ||
+        selectedDestIds.length > 0 ||
+        selectedDriverIds.length > 0 ||
+        selectedTicketOwners.length > 0));
+
+  const handleResetFilters = () => {
+    setSelectedTravelIds([]);
+    setSelectedLandIds([]);
+    setSelectedDestIds([]);
+    setSelectedDriverIds([]);
+    setSelectedTicketOwners([]);
+    setSearchQuery('');
+    setCurrentPage(1);
+  };
+
+  const exportOptions = [
+    ...(activeTab === 'employee'
+      ? [
+          {
+            id: 'excel',
+            label: 'Attendance Sheet',
+            description: 'Formula-ready spreadsheet',
+            format: 'XLSX',
+            icon: FileText,
+            loading: isGeneratingExcel,
+            onClick: handleAttendanceDownloadExcel,
+          },
+          {
+            id: 'att-h',
+            label: 'Attendance Landscape',
+            description: 'Wide multi-trip layout',
+            format: 'PDF',
+            icon: Calendar,
+            loading: isGeneratingAttendanceReportH,
+            onClick: handleAttendanceDownloadHorizontal,
+          },
+          {
+            id: 'att-v',
+            label: 'Attendance Portrait',
+            description: 'Vertical itemized sheet',
+            format: 'PDF',
+            icon: Calendar,
+            loading: isGeneratingAttendanceReportV,
+            onClick: handleAttendanceDownloadVertical,
+          },
+          {
+            id: 'json',
+            label: 'Data Snapshot',
+            description: 'Raw filtered records',
+            format: 'JSON',
+            icon: FileJson,
+            loading: isGeneratingJson,
+            onClick: handleEmployeeJsonDownload,
+          },
+        ]
+      : []),
+    ...(activeTab === 'land'
+      ? [
+          {
+            id: 'land-word',
+            label: 'Land Report',
+            description: 'Formatted document by land',
+            format: 'DOCX',
+            icon: FileText,
+            loading: isGeneratingLandReport,
+            onClick: handleLandDownload,
+          },
+          {
+            id: 'driver-pdf',
+            label: 'Driver & Trucking Report',
+            description: 'Custom trucking & wage rates',
+            format: 'PDF',
+            icon: DollarSign,
+            loading: isGeneratingDriverReport,
+            onClick: handleDriverDownload,
+          },
+        ]
+      : []),
+    {
+      id: 'summary-png',
+      label: 'Summary Snapshot',
+      description: 'Printable image of current tab',
+      format: 'PNG',
+      icon: Download,
+      loading: isGeneratingReport,
+      onClick: handleDownload,
+    },
+  ];
+
   return (
-    <div className="space-y-6 min-h-screen pb-20 relative">
-      {/* Header and Tabs */}
-      <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-bold text-sage-800">Global Summary</h1>
-          <p className="text-sage-500 text-sm">Comprehensive view of operations and finances.</p>
+    <div className="max-w-7xl mx-auto space-y-6 min-h-screen pb-20 relative">
+      {/* Header + Tabs + Consolidated Export */}
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-sage-900 tracking-tight">Summaries</h1>
+            <p className="text-sage-500 text-sm mt-0.5">
+              Operations, payroll, and harvest finances.
+            </p>
+          </div>
+
+          {/* Export Dropdown */}
+          <div className="relative self-start sm:self-auto" ref={exportMenuRef}>
+            <button
+              onClick={() => setIsExportMenuOpen((prev) => !prev)}
+              disabled={isLoading || isAnyExporting}
+              className="inline-flex items-center gap-2 px-4 py-2 bg-sage-700 hover:bg-sage-800 text-white rounded-xl text-xs font-semibold shadow-sm transition-colors disabled:opacity-50"
+            >
+              {isAnyExporting ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Download size={14} />
+              )}
+              <span>{isAnyExporting ? 'Exporting...' : 'Export'}</span>
+              <ChevronDown
+                size={14}
+                className={`text-sage-200 transition-transform ${isExportMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+
+            {isExportMenuOpen && (
+              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl border border-sage-200/80 shadow-xl py-1.5 z-40 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-3.5 py-2 border-b border-sage-100">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-sage-400">
+                    Export {activeTab === 'employee' ? 'Employee' : activeTab === 'group' ? 'Group' : 'Land'} View
+                  </p>
+                </div>
+                <div className="py-1">
+                  {exportOptions.map((opt) => {
+                    const Icon = opt.icon;
+                    return (
+                      <button
+                        key={opt.id}
+                        disabled={opt.loading}
+                        onClick={() => {
+                          setIsExportMenuOpen(false);
+                          opt.onClick();
+                        }}
+                        className="w-full px-3.5 py-2.5 text-left hover:bg-sage-50 transition-colors flex items-center justify-between gap-3 disabled:opacity-50"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-sage-50 text-sage-600 flex items-center justify-center shrink-0">
+                            {opt.loading ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-sage-800 truncate">{opt.label}</p>
+                            <p className="text-[11px] text-sage-400 truncate">{opt.description}</p>
+                          </div>
+                        </div>
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-sage-100/80 text-sage-600 shrink-0">
+                          {opt.format}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Minimalist Segmented Tab Switcher */}
         <div className="overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0">
-          <div className="bg-white p-1.5 rounded-xl border border-sage-100 shadow-sm inline-flex w-full md:w-auto min-w-max">
-            {[{ id: 'employee', label: 'Employee Summary', icon: Users }, { id: 'group', label: 'Group Summary', icon: Layers }, { id: 'land', label: 'Land Summary', icon: MapIcon }].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => { setActiveTab(tab.id as TabType); setSearchQuery(''); setCurrentPage(1); }}
-                className={`flex-1 md:flex-none px-6 py-2.5 rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-all whitespace-nowrap
-                    ${activeTab === tab.id ? 'bg-sage-600 text-white shadow-md' : 'text-sage-500 hover:bg-sage-50 hover:text-sage-700'}
-                  `}
-              >
-                <tab.icon size={16} /> {tab.label}
-              </button>
-            ))}
+          <div className="bg-sage-100/70 p-1 rounded-xl border border-sage-200/50 inline-flex w-full md:w-auto min-w-max">
+            {[
+              { id: 'employee', label: 'Employee Summary', icon: Users },
+              { id: 'group', label: 'Group Summary', icon: Layers },
+              { id: 'land', label: 'Land Summary', icon: MapIcon },
+            ].map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => {
+                    setActiveTab(tab.id as TabType);
+                    setSearchQuery('');
+                    setCurrentPage(1);
+                    setIsExportMenuOpen(false);
+                  }}
+                  className={`flex-1 md:flex-none px-5 py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all whitespace-nowrap ${
+                    active
+                      ? 'bg-white text-sage-900 shadow-sm'
+                      : 'text-sage-500 hover:text-sage-800'
+                  }`}
+                >
+                  <tab.icon size={15} /> {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
 
       {isLoading ? (
         <div className="flex flex-col items-center justify-center h-64 text-sage-400">
-          <Loader2 size={40} className="animate-spin mb-4" />
-          <p>Loading data...</p>
+          <Loader2 size={36} className="animate-spin mb-3" />
+          <p className="text-sm">Loading summaries...</p>
         </div>
       ) : (
         <>
-          {/* Filters */}
-          <div className="bg-white p-4 rounded-xl border border-sage-100 shadow-sm flex flex-col lg:flex-row gap-4 justify-between z-10 relative">
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full lg:w-auto items-center">
-              <div className="flex items-center gap-2 text-sage-400 mb-1 sm:mb-0 mr-2 font-medium text-sm">
-                <Filter size={16} /> Filters:
-              </div>
+          {/* Unified Filter & Search Strip */}
+          <div className="bg-white px-4 py-3 rounded-2xl border border-sage-200/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3 z-10 relative">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sage-400 mr-1">
+                <Filter size={13} /> Filters
+              </span>
 
-              {/* 1. Group/Travel Filter (Available for All Tabs) */}
               <GroupTravelFilter
                 label="Travel"
                 groups={groups}
                 travels={travels}
                 selectedTravelIds={selectedTravelIds}
-                onChange={setSelectedTravelIds}
+                onChange={(ids) => {
+                  setSelectedTravelIds(ids);
+                  setCurrentPage(1);
+                }}
               />
 
-              {/* 2. Land-Specific Filters */}
               {activeTab === 'land' && (
                 <>
                   <MultiSelectDropdown
                     label="Land"
                     options={lands.map(l => ({ id: l.id, label: l.name }))}
                     selectedIds={selectedLandIds}
-                    onChange={setSelectedLandIds}
+                    onChange={(ids) => {
+                      setSelectedLandIds(ids);
+                      setCurrentPage(1);
+                    }}
                   />
 
                   <MultiSelectDropdown
                     label="Destination"
                     options={destinations.map(d => ({ id: d.id, label: d.name }))}
                     selectedIds={selectedDestIds}
-                    onChange={setSelectedDestIds}
+                    onChange={(ids) => {
+                      setSelectedDestIds(ids);
+                      setCurrentPage(1);
+                    }}
                   />
 
                   <MultiSelectDropdown
@@ -937,136 +1150,138 @@ const Summaries: React.FC = () => {
                       return { id: d.employeeId, label: emp?.name || 'Unknown' };
                     })}
                     selectedIds={selectedDriverIds}
-                    onChange={setSelectedDriverIds}
+                    onChange={(ids) => {
+                      setSelectedDriverIds(ids);
+                      setCurrentPage(1);
+                    }}
                   />
 
                   <MultiSelectDropdown
                     label="Owner"
                     options={ticketOwners.map(owner => ({ id: owner, label: owner }))}
                     selectedIds={selectedTicketOwners}
-                    onChange={setSelectedTicketOwners}
+                    onChange={(ids) => {
+                      setSelectedTicketOwners(ids);
+                      setCurrentPage(1);
+                    }}
                   />
                 </>
               )}
+
+              {hasActiveFilters && (
+                <button
+                  onClick={handleResetFilters}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium text-sage-500 hover:text-sage-800 hover:bg-sage-50 transition-colors"
+                >
+                  <RotateCcw size={12} /> Reset
+                </button>
+              )}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2 lg:ml-auto w-full sm:w-auto">
-              {activeTab === 'land' && (
-                <button
-                  onClick={handleLandDownload}
-                  disabled={isGeneratingLandReport}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isGeneratingLandReport ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
-                  <span className="sm:hidden lg:inline">Land Report (Word)</span>
-                </button>
-              )}
-
-              {activeTab === 'land' && (
-                <button
-                  onClick={handleDriverDownload}
-                  disabled={isGeneratingDriverReport}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isGeneratingDriverReport ? <Loader2 size={12} className="animate-spin" /> : <DollarSign size={12} />}
-                  <span className="sm:hidden lg:inline">Report</span>
-                </button>
-              )}
-
-              {activeTab === 'employee' && (
-                <>
-                  <button
-                    onClick={handleAttendanceDownloadHorizontal}
-                    disabled={isGeneratingAttendanceReportH}
-                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
-                  >
-                    {isGeneratingAttendanceReportH ? <Loader2 size={12} className="animate-spin" /> : <Calendar size={12} />}
-                    <span className="sm:hidden lg:inline">Attendance (H)</span>
-                  </button>
-                  <button
-                    onClick={handleAttendanceDownloadVertical}
-                    disabled={isGeneratingAttendanceReportV}
-                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
-                  >
-                    {isGeneratingAttendanceReportV ? <Loader2 size={12} className="animate-spin" /> : <Calendar size={12} />}
-                    <span className="sm:hidden lg:inline">Attendance (V)</span>
-                  </button>
-                  <button
-                    onClick={handleAttendanceDownloadExcel}
-                    disabled={isGeneratingExcel}
-                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
-                  >
-                    {isGeneratingExcel ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
-                    <span className="sm:hidden lg:inline">Attendance (Excel)</span>
-                  </button>
-                  <button
-                    onClick={handleEmployeeJsonDownload}
-                    disabled={isGeneratingJson}
-                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-sage-700 hover:bg-sage-800 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50"
-                  >
-                    {isGeneratingJson ? <Loader2 size={12} className="animate-spin" /> : <FileJson size={12} />}
-                    <span className="sm:hidden lg:inline">JSON</span>
-                  </button>
-                </>
-              )}
-
-              <button onClick={handleDownload} disabled={isGeneratingReport} className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded-lg text-[10px] font-bold shadow-sm transition-colors disabled:opacity-50">
-                {isGeneratingReport ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
-                <span className="sm:hidden lg:inline">Summary</span>
-              </button>
+            {/* Search Input */}
+            <div className="relative w-full lg:w-64 shrink-0">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder={
+                  activeTab === 'employee'
+                    ? 'Search employee...'
+                    : 'Search travel, land, driver...'
+                }
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-sage-50/60 border border-sage-200/80 rounded-xl text-sage-800 placeholder-sage-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 transition-all"
+              />
             </div>
           </div>
 
           {/* CONTENT */}
           {activeTab === 'employee' && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <SummaryCard label="Total Trips" value={filteredTravels.length} colorClass="bg-blue-50 border-blue-100 text-blue-700" icon={Calendar} />
-                <SummaryCard label="Total Wages Paid" value={formatCurrency(empAggregates.totalWages)} colorClass="bg-green-50 border-green-100 text-green-700" icon={DollarSign} />
-                <SummaryCard label="Unpaid Debt" value={formatCurrency(empAggregates.totalDebts)} colorClass="bg-amber-50 border-amber-100 text-amber-700" icon={CreditCard} />
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <SummaryCard
+                  label="Total Trips"
+                  value={filteredTravels.length}
+                  icon={Calendar}
+                  iconBgClass="bg-sage-50 text-sage-600"
+                />
+                <SummaryCard
+                  label="Total Wages Paid"
+                  value={formatCurrency(empAggregates.totalWages)}
+                  colorClass="text-emerald-700"
+                  icon={DollarSign}
+                  iconBgClass="bg-emerald-50 text-emerald-600"
+                />
+                <SummaryCard
+                  label="Unpaid Debt"
+                  value={formatCurrency(empAggregates.totalDebts)}
+                  colorClass={empAggregates.totalDebts > 0 ? 'text-rose-600' : 'text-sage-900'}
+                  icon={CreditCard}
+                  iconBgClass={empAggregates.totalDebts > 0 ? 'bg-rose-50 text-rose-500' : 'bg-sage-50 text-sage-500'}
+                />
               </div>
 
-              <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
+              <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
                 {(() => {
                   const { currentItems, totalPages, indexOfFirstItem, indexOfLastItem } = getPaginatedData(employeeSummaryData);
                   return (
                     <>
                       <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse min-w-[600px]">
-                          <thead className="bg-sage-50 text-sage-700 text-xs uppercase font-bold tracking-wider border-b border-sage-200">
+                          <thead className="bg-sage-50/70 text-sage-500 text-[11px] uppercase font-semibold tracking-wider border-b border-sage-100">
                             <tr>
-                              <th className="px-6 py-4 text-center">Days Worked</th>
-                              <th className="px-6 py-4 text-right">Employee</th>
-                              <th className="px-6 py-4 text-left">Total Earnings</th>
-                              <th className="px-6 py-4 text-right text-red-600">Unpaid Debt</th>
+                              <th className="px-6 py-3.5">Employee</th>
+                              <th className="px-6 py-3.5 text-center">Attendance</th>
+                              <th className="px-6 py-3.5 text-right">Total Earnings</th>
+                              <th className="px-6 py-3.5 text-right">Unpaid Debt</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-sage-100">
-                            {currentItems.map(emp => (
-                              <tr
-                                key={emp.id}
-                                onClick={() => handleEmployeeClick(employees.find(e => e.id === emp.id) as Employee)}
-                                className="hover:bg-sage-50 transition-colors cursor-pointer"
-                              >
-                                <td className="px-6 py-4 text-center">
-                                  <span className="bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg font-bold text-xs whitespace-nowrap">
-                                    {emp.daysWorked} Present
-                                  </span>
-                                  <span className="mx-1">-</span>
-                                  <span className="bg-red-50 text-red-700 px-2.5 py-1 rounded-lg font-bold text-xs whitespace-nowrap">
-                                    {emp.daysAbsent} Absent
-                                  </span>
+                          <tbody className="divide-y divide-sage-100/80">
+                            {currentItems.length > 0 ? (
+                              currentItems.map(emp => (
+                                <tr
+                                  key={emp.id}
+                                  onClick={() => handleEmployeeClick(employees.find(e => e.id === emp.id) as Employee)}
+                                  className="hover:bg-sage-50/60 transition-colors cursor-pointer"
+                                >
+                                  <td className="px-6 py-3.5">
+                                    <div className="font-semibold text-sm text-sage-900">{emp.name}</div>
+                                  </td>
+                                  <td className="px-6 py-3.5 text-center">
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <span className="bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full font-medium text-xs whitespace-nowrap tabular-nums">
+                                        {emp.daysWorked} Present
+                                      </span>
+                                      <span className={`px-2.5 py-0.5 rounded-full font-medium text-xs whitespace-nowrap tabular-nums ${
+                                        emp.daysAbsent > 0 ? 'bg-rose-50 text-rose-600' : 'bg-sage-50 text-sage-400'
+                                      }`}>
+                                        {emp.daysAbsent} Absent
+                                      </span>
+                                    </div>
+                                  </td>
+                                  <td className="px-6 py-3.5 text-right font-mono font-semibold text-sm text-emerald-700 tabular-nums">
+                                    {formatCurrency(emp.totalWage)}
+                                  </td>
+                                  <td className={`px-6 py-3.5 text-right font-mono font-semibold text-sm tabular-nums ${
+                                    emp.unpaidDebt > 0 ? 'text-rose-600' : 'text-sage-300'
+                                  }`}>
+                                    {emp.unpaidDebt > 0 ? formatCurrency(emp.unpaidDebt) : '—'}
+                                  </td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={4} className="px-6 py-12 text-center text-sm text-sage-400">
+                                  No matching employees found.
                                 </td>
-                                <td className="px-6 py-4 text-right">
-                                  <div className="font-bold text-sage-800">{emp.name}</div>
-                                </td>
-                                <td className="px-6 py-4 text-left font-mono font-bold text-green-700">{formatCurrency(emp.totalWage)}</td>
-                                <td className="px-6 py-4 text-right font-mono font-bold text-red-500">{emp.unpaidDebt > 0 ? formatCurrency(emp.unpaidDebt) : '-'}</td>
                               </tr>
-                            ))}
+                            )}
                           </tbody>
                         </table>
-                      </div >
+                      </div>
                       <PaginationControls
                         totalItems={employeeSummaryData.length}
                         totalPages={totalPages}
@@ -1074,6 +1289,8 @@ const Summaries: React.FC = () => {
                         indexOfLastItem={indexOfLastItem}
                         currentPage={currentPage}
                         setCurrentPage={setCurrentPage}
+                        entriesPerPage={entriesPerPage}
+                        setEntriesPerPage={setEntriesPerPage}
                       />
                     </>
                   );
@@ -1083,88 +1300,150 @@ const Summaries: React.FC = () => {
           )}
 
           {(activeTab === 'group' || activeTab === 'land') && (
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <div className="space-y-5 animate-in fade-in duration-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
                 <SummaryCard
-                  label="Income / Trips"
+                  label="Income"
                   value={formatCurrency(travelAggregates.income)}
-                  subValue={<span className="text-indigo-800 font-semibold text-xs">{travelAggregates.count} Trips</span>}
-                  colorClass="bg-indigo-50 border-indigo-100 text-indigo-700"
+                  icon={TrendingUp}
+                  iconBgClass="bg-sage-50 text-sage-600"
+                  subValue={<span>{travelAggregates.count} {travelAggregates.count === 1 ? 'trip' : 'trips'}</span>}
                 />
                 <SummaryCard
-                  label="Production (Tons ➝ Bags)"
-                  value={`${travelAggregates.tons.toFixed(2)} ➝ ${travelAggregates.bags.toFixed(2)}`}
-                  subValue={<span className="text-yellow-800 font-semibold text-xs">Molasses: {travelAggregates.molasses.toFixed(2)}</span>}
-                  colorClass="bg-yellow-50 border-yellow-100 text-yellow-700"
+                  label="Expenses"
+                  value={formatCurrency(travelAggregates.expenses)}
+                  colorClass="text-rose-600"
+                  icon={TrendingDown}
+                  iconBgClass="bg-rose-50 text-rose-500"
                 />
-                <SummaryCard label="Expenses" value={formatCurrency(travelAggregates.expenses)} colorClass="bg-red-50 border-red-100 text-red-700" />
-                {/* <SummaryCard label="Gain/Loss (tons - bags) * sugar price" value={formatCurrency(travelAggregates.totalGainLoss)} colorClass={travelAggregates.totalGainLoss >= 0 ? 'bg-green-50 border-green-100 text-green-700' : 'bg-red-50 border-red-100 text-red-700'} /> */}
-                <SummaryCard label="Net" value={formatCurrency(travelAggregates.net)} colorClass={travelAggregates.net >= 0 ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-rose-50 border-rose-100 text-rose-700'} />
+                <SummaryCard
+                  label="Net Profit"
+                  value={
+                    travelAggregates.net < 0
+                      ? `-${formatCurrency(Math.abs(travelAggregates.net))}`
+                      : formatCurrency(travelAggregates.net)
+                  }
+                  colorClass={travelAggregates.net >= 0 ? 'text-emerald-700' : 'text-rose-600'}
+                  icon={Scale}
+                  iconBgClass={travelAggregates.net >= 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-500'}
+                />
+                <SummaryCard
+                  label="Production"
+                  value={`${travelAggregates.tons.toFixed(2)} → ${travelAggregates.bags.toFixed(2)}`}
+                  icon={Package}
+                  iconBgClass="bg-sage-50 text-sage-600"
+                  subValue={<span>Tons → Bags · Mol: {travelAggregates.molasses.toFixed(2)}</span>}
+                />
                 <SummaryCard
                   label="Avg Sugar Price"
                   value={formatCurrency(sugarPriceStats.overallAvg)}
-                  colorClass="bg-teal-50 border-teal-100 text-teal-700"
+                  icon={DollarSign}
+                  iconBgClass="bg-sage-50 text-sage-600"
                   subValue={
-                    <span className="block mt-1 space-y-0.5">
-                      {sugarPriceStats.destAvgs.map(d => (
-                        <span key={d.id} className="block text-[10px] flex justify-between gap-2">
-                          <span className="opacity-80 truncate max-w-[80px]">{d.name}:</span>
-                          <span className="font-mono">{formatCurrency(d.avg)}</span>
-                        </span>
-                      ))}
-                    </span>
+                    sugarPriceStats.destAvgs.length > 0 ? (
+                      <span className="block space-y-0.5">
+                        {sugarPriceStats.destAvgs.slice(0, 2).map(d => (
+                          <span key={d.id} className="flex justify-between gap-2 text-[10px]">
+                            <span className="truncate max-w-[90px]">{d.name}</span>
+                            <span className="font-mono tabular-nums">{formatCurrency(d.avg)}</span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : undefined
                   }
                 />
               </div>
 
-              <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
+              <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
                 {(() => {
                   const { currentItems, totalPages, indexOfFirstItem, indexOfLastItem } = getPaginatedData(travelSummaryData);
                   return (
                     <>
                       <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse min-w-[800px]">
-                          <thead className="bg-sage-50 text-sage-700 text-xs uppercase font-bold tracking-wider border-b border-sage-200">
+                        <table className="w-full text-left border-collapse min-w-[820px]">
+                          <thead className="bg-sage-50/70 text-sage-500 text-[11px] uppercase font-semibold tracking-wider border-b border-sage-100">
                             <tr>
-                              {activeTab === 'land' && <th className="px-6 py-4">Land</th>}
-                              <th className="px-6 py-4">Travel</th>
-                              <th className="px-6 py-4">Route</th>
-                              <th className="px-6 py-4">Driver</th>
-                              <th className="px-6 py-4 text-right">Ton-Bag</th>
-                              <th className="px-6 py-4 text-right">Mol</th>
-                              <th className="px-6 py-4 text-right text-indigo-600">Income</th>
-                              <th className="px-6 py-4 text-right text-red-500">Exp</th>
-                              <th className="px-6 py-4 text-right">Net</th>
+                              {activeTab === 'land' && <th className="px-5 py-3.5">Land</th>}
+                              <th className="px-5 py-3.5">Travel</th>
+                              <th className="px-5 py-3.5">Route</th>
+                              <th className="px-5 py-3.5">Driver</th>
+                              <th className="px-5 py-3.5 text-right">Tons → Bags</th>
+                              <th className="px-5 py-3.5 text-right">Molasses</th>
+                              <th className="px-5 py-3.5 text-right">Income</th>
+                              <th className="px-5 py-3.5 text-right">Expenses</th>
+                              <th className="px-5 py-3.5 text-right">Net</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-sage-100">
-                            {currentItems.map(travel => (
-                              <tr
-                                key={travel.id}
-                                onClick={() => handleTravelClick(travel)}
-                                className="hover:bg-sage-50 transition-colors cursor-pointer"
-                              >
-                                {activeTab === 'land' && <td className="px-6 py-4 text-xs text-sage-600">{getLandName(travel.land)}</td>}
-                                <td className="px-6 py-4 text-xs text-sage-600">
-                                  <div>{travel.name} ➝ {getDayOfWeek(travel.date, travel.name)}</div>
-                                  {travel.ticketOwner && <div className="text-[10px] text-sage-400">Owner: {travel.ticketOwner}</div>}
+                          <tbody className="divide-y divide-sage-100/80">
+                            {currentItems.length > 0 ? (
+                              currentItems.map(travel => (
+                                <tr
+                                  key={travel.id}
+                                  onClick={() => handleTravelClick(travel)}
+                                  className="hover:bg-sage-50/60 transition-colors cursor-pointer"
+                                >
+                                  {activeTab === 'land' && (
+                                    <td className="px-5 py-3.5 text-xs font-medium text-sage-800">
+                                      {getLandName(travel.land)}
+                                    </td>
+                                  )}
+                                  <td className="px-5 py-3.5 text-xs">
+                                    <div className="font-medium text-sage-800">
+                                      {travel.name}
+                                      {getDayOfWeek(travel.date, travel.name) && (
+                                        <span className="text-sage-400 font-normal"> · {getDayOfWeek(travel.date, travel.name)}</span>
+                                      )}
+                                    </div>
+                                    {(travel.ticket || travel.ticketOwner) && (
+                                      <div className="text-[11px] text-sage-400 mt-0.5">
+                                        {[travel.ticket ? `#${travel.ticket}` : null, travel.ticketOwner].filter(Boolean).join(' · ')}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-5 py-3.5 text-xs">
+                                    <div className="text-sage-700">
+                                      {getPlateName(travel.plateNumber)} → {getDestName(travel.destination)}
+                                    </div>
+                                    {travel.sugarcane_price !== undefined && (
+                                      <div className="text-[11px] text-sage-400 mt-0.5 tabular-nums">
+                                        Price: {formatCurrency(travel.sugarcane_price)}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-5 py-3.5 text-xs text-sage-700">
+                                    {getEmployeeName(travel.driver)}
+                                  </td>
+                                  <td className="px-5 py-3.5 text-right text-xs text-sage-700 tabular-nums whitespace-nowrap">
+                                    {travel.tons.toFixed(2)} →{' '}
+                                    <span className={`font-semibold ${getBagsColor(travel.tons, travel.bags)}`}>
+                                      {travel.bags.toFixed(2)}
+                                    </span>
+                                  </td>
+                                  <td className="px-5 py-3.5 text-right text-xs text-sage-500 tabular-nums">
+                                    {travel.molasses ? travel.molasses.toFixed(2) : '—'}
+                                  </td>
+                                  <td className="px-5 py-3.5 text-right font-mono text-xs text-sage-800 tabular-nums">
+                                    {formatCurrency(travel.totalIncome)}
+                                  </td>
+                                  <td className="px-5 py-3.5 text-right font-mono text-xs text-rose-600 tabular-nums">
+                                    {formatCurrency(travel.totalExpenses)}
+                                  </td>
+                                  <td className={`px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                                    travel.netIncome >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                                  }`}>
+                                    {travel.netIncome < 0
+                                      ? `-${formatCurrency(Math.abs(travel.netIncome))}`
+                                      : formatCurrency(travel.netIncome)}
+                                  </td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr>
+                                <td colSpan={activeTab === 'land' ? 9 : 8} className="px-5 py-12 text-center text-sm text-sage-400">
+                                  No matching travel records found.
                                 </td>
-                                <td className="px-6 py-4 text-xs text-sage-600">
-                                  <div>{getPlateName(travel.plateNumber)} ➝ {getDestName(travel.destination)}</div>
-                                  {travel.sugarcane_price !== undefined && <div className="text-[10px] text-sage-400">Sugarcane Price: {formatCurrency(travel.sugarcane_price)}</div>}
-                                </td>
-                                <td className="px-6 py-4 text-xs text-sage-700">{getEmployeeName(travel.driver)}</td>
-                                <td className="px-6 py-4 text-right text-xs text-sage-700">
-                                  {travel.tons.toFixed(2)} ➝ <span className={`font-bold ${getBagsColor(travel.tons, travel.bags)}`}>{travel.bags.toFixed(2)}</span>
-                                </td>
-                                <td className="px-6 py-4 text-right text-xs text-sage-700">
-                                  {travel.molasses ? travel.molasses.toFixed(2) : '-'}
-                                </td>
-                                <td className="px-6 py-4 text-right font-mono text-indigo-600 text-xs">{formatCurrency(travel.totalIncome)}</td>
-                                <td className="px-6 py-4 text-right font-mono text-red-500 text-xs">{formatCurrency(travel.totalExpenses)}</td>
-                                <td className={`px-6 py-4 text-right font-mono text-xs ${travel.netIncome >= 0 ? 'text-sage-700' : 'text-rose-600'}`}>{formatCurrency(Math.abs(travel.netIncome))}</td>
                               </tr>
-                            ))}
+                            )}
                           </tbody>
                         </table>
                       </div>
@@ -1175,6 +1454,8 @@ const Summaries: React.FC = () => {
                         indexOfLastItem={indexOfLastItem}
                         currentPage={currentPage}
                         setCurrentPage={setCurrentPage}
+                        entriesPerPage={entriesPerPage}
+                        setEntriesPerPage={setEntriesPerPage}
                       />
                     </>
                   );
@@ -1183,8 +1464,7 @@ const Summaries: React.FC = () => {
             </div>
           )}
         </>
-      )
-      }
+      )}
 
       {/* HIDDEN PRINT TEMPLATE (MODIFIED FOR BETTER PRESENTATION AND A4 FIT) */}
       <GeneralPrintTemplate

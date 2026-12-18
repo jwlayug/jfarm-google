@@ -44,8 +44,8 @@ export const MultiSelectDropdown: React.FC<MultiSelectProps> = ({ options, selec
         <div className="relative" ref={dropdownRef}>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className={`flex items-center justify-between gap-2 px-2 py-1 bg-sage-50 border border-sage-200 rounded-lg text-xs font-medium focus:outline-none min-w-[120px] w-full sm:w-auto
-            ${selectedIds.length > 0 ? 'text-sage-800 border-sage-400 bg-sage-100' : 'text-gray-600'}
+                className={`flex items-center justify-between gap-2 px-3 py-1.5 border rounded-xl text-xs font-medium focus:outline-none min-w-[120px] w-full sm:w-auto transition-colors
+            ${selectedIds.length > 0 ? 'text-sage-900 border-sage-400 bg-sage-50' : 'text-sage-700 border-sage-200/80 bg-white hover:border-sage-300'}
         `}
             >
                 <span className="truncate max-w-[140px]">{getDisplayLabel()}</span>
