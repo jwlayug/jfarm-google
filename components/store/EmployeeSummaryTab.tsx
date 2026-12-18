@@ -348,99 +348,100 @@ const EmployeeSummaryTab: React.FC = () => {
     };
 
     return (
-        <div className="flex h-[calc(100vh-140px)] gap-6">
+        <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-200px)] min-h-[540px] gap-5">
             {/* Left: Summary List */}
-            <div className={`${selectedEmployeeIds.length > 0 ? 'hidden lg:flex' : 'flex'} flex-col gap-4 flex-1 min-w-0 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden`}>
-                <div className="p-4 border-b border-gray-100 bg-gray-50 flex flex-col gap-4 sticky top-0 z-10">
+            <div className={`${selectedEmployeeIds.length > 0 ? 'hidden lg:flex' : 'flex'} flex-col flex-1 min-w-0 bg-white rounded-2xl border border-sage-200/70 overflow-hidden`}>
+                <div className="p-4 border-b border-sage-100 bg-sage-50/40 flex flex-col gap-3 sticky top-0 z-10">
                     <div className="flex items-center justify-between">
-                        <h2 className="font-bold text-gray-800">Employee Accounts</h2>
+                        <h2 className="font-bold text-sm text-sage-900">Employee Accounts</h2>
                         {selectedEmployeeIds.length > 0 && (
                             <button
                                 onClick={clearSelection}
-                                className="text-xs text-red-600 hover:text-red-700 font-medium"
+                                className="text-xs text-rose-600 hover:text-rose-700 font-semibold"
                             >
-                                Clear Selection ({selectedEmployeeIds.length})
+                                Clear ({selectedEmployeeIds.length})
                             </button>
                         )}
                     </div>
                     <div className="relative w-full">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400" size={15} />
                         <input
                             type="text"
                             placeholder="Filter employees..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500"
+                            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-sage-200/80 bg-white focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400"
                         />
                     </div>
                 </div>
 
                 <div className="flex-1 overflow-y-auto">
                     {filteredSummary.length === 0 ? (
-                        <div className="p-8 text-center text-gray-400">No employees found.</div>
+                        <div className="p-10 text-center text-sm text-sage-400">No employees found.</div>
                     ) : (
                         <table className="w-full text-left border-collapse">
-                            <thead className="bg-gray-50 text-xs uppercase text-gray-500 font-semibold sticky top-0">
+                            <thead className="bg-sage-50/70 text-[11px] uppercase tracking-wider text-sage-500 font-semibold sticky top-0 border-b border-sage-100">
                                 <tr>
                                     <th className="px-4 py-3 w-10">
                                         <input
                                             type="checkbox"
-                                            className="rounded border-gray-300 text-sage-600 focus:ring-sage-500"
+                                            className="rounded border-sage-300 text-sage-700 focus:ring-sage-500"
                                             checked={filteredSummary.length > 0 && filteredSummary.length === selectedEmployeeIds.length}
                                             onChange={(e) => e.target.checked ? selectAllFiltered() : clearSelection()}
                                         />
                                     </th>
-                                    <th className="px-4 py-3">Employee</th>
-                                    <th className="px-4 py-3 text-right text-red-600">Unpaid Debt</th>
-                                    <th className="px-4 py-3 text-right text-gray-400 hidden sm:table-cell">Total Paid</th>
+                                    <th className="px-4 py-3">Account</th>
+                                    <th className="px-4 py-3 text-right">Unpaid</th>
+                                    <th className="px-4 py-3 text-right hidden sm:table-cell">Paid</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-50">
+                            <tbody className="divide-y divide-sage-100/80">
                                 {filteredSummary.map(emp => {
                                     const isSelected = selectedEmployeeIds.includes(emp.employeeId);
                                     return (
                                         <tr
                                             key={emp.employeeId}
                                             onClick={() => toggleSelection(emp.employeeId)}
-                                            className={`cursor-pointer transition-colors group
-                                                ${isSelected ? 'bg-sage-50' : 'hover:bg-gray-50'}
-                                            `}
+                                            className={`cursor-pointer transition-colors ${
+                                                isSelected ? 'bg-sage-50' : 'hover:bg-sage-50/40'
+                                            }`}
                                         >
-                                            <td className="px-4 py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
+                                            <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                                                 <input
                                                     type="checkbox"
                                                     checked={isSelected}
                                                     onChange={() => toggleSelection(emp.employeeId)}
-                                                    className="rounded border-gray-300 text-sage-600 focus:ring-sage-500"
+                                                    className="rounded border-sage-300 text-sage-700 focus:ring-sage-500"
                                                 />
                                             </td>
-                                            <td className="px-4 py-3.5">
+                                            <td className="px-4 py-3">
                                                 <div className="flex items-center gap-3">
-                                                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold
-                                                        ${emp.totalDebt > 0 ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
-                                                        {emp.type === 'work' ? <Briefcase size={16} /> :
-                                                            emp.type === 'owner' ? <Star size={16} /> :
-                                                                emp.type === 'other' ? <Users size={16} /> :
+                                                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
+                                                        emp.totalDebt > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+                                                    }`}>
+                                                        {emp.type === 'work' ? <Briefcase size={14} /> :
+                                                            emp.type === 'owner' ? <Star size={14} /> :
+                                                                emp.type === 'other' ? <Users size={14} /> :
                                                                     emp.employeeName.charAt(0)}
                                                     </div>
-                                                    <div>
-                                                        <div className="font-semibold text-gray-800">{emp.employeeName}</div>
-                                                        <div className="text-xs text-gray-400 sm:hidden">
+                                                    <div className="min-w-0">
+                                                        <div className="font-semibold text-sm text-sage-900 truncate">{emp.employeeName}</div>
+                                                        <div className="text-[11px] text-sage-400 sm:hidden tabular-nums">
                                                             Paid: ₱{emp.totalPaid.toLocaleString()}
                                                         </div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3.5 text-right">
+                                            <td className="px-4 py-3 text-right tabular-nums">
                                                 {emp.totalDebt > 0 ? (
-                                                    <span className="inline-flex items-center gap-1 font-bold text-red-600 bg-red-50 px-2.5 py-1 rounded-full text-sm">
+                                                    <span className="inline-flex font-mono font-semibold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full text-xs">
                                                         ₱{emp.totalDebt.toLocaleString()}
                                                     </span>
                                                 ) : (
-                                                    <span className="text-gray-400 text-sm">-</span>
+                                                    <span className="text-sage-300 text-xs">—</span>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3.5 text-right text-gray-500 font-medium hidden sm:table-cell">
+                                            <td className="px-4 py-3 text-right font-mono text-xs text-sage-500 font-medium hidden sm:table-cell tabular-nums">
                                                 ₱{emp.totalPaid.toLocaleString()}
                                             </td>
                                         </tr>
@@ -454,109 +455,108 @@ const EmployeeSummaryTab: React.FC = () => {
 
             {/* Right: Details Panel */}
             {selectedEmployeeIds.length > 0 ? (
-                <div className="flex-1 bg-white rounded-xl shadow-lg border border-gray-100 flex flex-col min-w-0 animate-in slide-in-from-right-4 duration-300">
-                    <div className="p-6 border-b border-gray-100 bg-gray-50 flex flex-col gap-4">
+                <div className="flex-1 bg-white rounded-2xl border border-sage-200/70 flex flex-col min-w-0 overflow-hidden">
+                    <div className="p-5 border-b border-sage-100 bg-sage-50/40 flex flex-col gap-4">
                         <div className="flex items-start justify-between w-full gap-4">
                             <div className="min-w-0">
                                 <button
                                     onClick={clearSelection}
-                                    className="lg:hidden text-xs text-sage-600 font-bold uppercase mb-2 flex items-center gap-1"
+                                    className="lg:hidden text-xs text-sage-600 font-semibold mb-2 flex items-center gap-1"
                                 >
                                     ← Back to List
                                 </button>
-                                <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2 truncate">
+                                <h2 className="text-lg font-bold text-sage-900 flex items-center gap-2 truncate">
                                     {selectedSummaryData?.count === 1 ? (
                                         <>
-                                            {selectedSummaryData.items[0].type === 'work' ? <Briefcase size={24} className="text-sage-500 shrink-0" /> :
-                                                selectedSummaryData.items[0].type === 'owner' ? <Star size={24} className="text-sage-500 shrink-0" /> :
-                                                    selectedSummaryData.items[0].type === 'other' ? <Users size={24} className="text-sage-500 shrink-0" /> :
-                                                        <User size={24} className="text-sage-500 shrink-0" />}
+                                            {selectedSummaryData.items[0].type === 'work' ? <Briefcase size={18} className="text-sage-500 shrink-0" /> :
+                                                selectedSummaryData.items[0].type === 'owner' ? <Star size={18} className="text-sage-500 shrink-0" /> :
+                                                    selectedSummaryData.items[0].type === 'other' ? <Users size={18} className="text-sage-500 shrink-0" /> :
+                                                        <User size={18} className="text-sage-500 shrink-0" />}
                                             <span className="truncate">{selectedSummaryData.items[0].employeeName}</span>
                                         </>
                                     ) : (
                                         <>
-                                            <Users size={24} className="text-sage-500 shrink-0" />
+                                            <Users size={18} className="text-sage-500 shrink-0" />
                                             <span>{selectedSummaryData?.count} Employees Selected</span>
                                         </>
                                     )}
                                 </h2>
-                                <p className="text-sm text-gray-500 mt-1 truncate">
+                                <p className="text-xs text-sage-500 mt-0.5 truncate">
                                     {selectedSummaryData?.count === 1
                                         ? 'Transaction History'
-                                        : `Combined History: ${selectedSummaryData?.names}`}
+                                        : `Combined: ${selectedSummaryData?.names}`}
                                 </p>
                             </div>
-                            <div className="flex flex-col items-end gap-1">
-                                <div className="text-right shrink-0">
-                                    <div className="text-xs text-gray-500 uppercase font-bold tracking-wider">Total Debt</div>
-                                    <div className={`text-2xl font-black ${selectedSummaryData?.totalDebt && selectedSummaryData.totalDebt > 0 ? 'text-red-600' : 'text-green-600'}`}>
+                            <div className="flex flex-col items-end gap-1 shrink-0">
+                                <div className="text-right">
+                                    <div className="text-[10px] text-sage-400 uppercase font-semibold tracking-wider">Total Debt</div>
+                                    <div className={`text-xl font-bold tabular-nums ${selectedSummaryData?.totalDebt && selectedSummaryData.totalDebt > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
                                         ₱{selectedSummaryData?.totalDebt.toLocaleString()}
                                     </div>
                                 </div>
                                 <button
                                     onClick={() => setIsReceiptHistoryOpen(true)}
-                                    className="text-xs flex items-center gap-1 text-sage-600 hover:text-sage-700 font-medium"
+                                    className="text-xs inline-flex items-center gap-1 text-sage-600 hover:text-sage-800 font-medium"
                                 >
-                                    <History size={14} /> Receipt History
+                                    <History size={13} /> Receipt History
                                 </button>
                             </div>
                         </div>
 
-                        {/* Tabs */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 bg-white rounded-lg border border-gray-200 p-1">
-                            <div className="flex gap-1">
+                        {/* Tabs & Actions */}
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                            <div className="inline-flex bg-sage-100/70 p-1 rounded-xl border border-sage-200/50">
                                 <button
                                     onClick={() => setHistoryFilter('unpaid')}
-                                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all flex items-center gap-2
-                                        ${historyFilter === 'unpaid'
-                                            ? 'bg-red-50 text-red-700 shadow-sm'
-                                            : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}
-                                    `}
+                                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+                                        historyFilter === 'unpaid'
+                                            ? 'bg-white text-rose-700 shadow-sm'
+                                            : 'text-sage-500 hover:text-sage-800'
+                                    }`}
                                 >
-                                    <AlertCircle size={14} />
-                                    Unpaid (Debt)
+                                    <AlertCircle size={13} />
+                                    Unpaid
                                 </button>
                                 <button
                                     onClick={() => setHistoryFilter('paid')}
-                                    className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all flex items-center gap-2
-                                        ${historyFilter === 'paid'
-                                            ? 'bg-green-50 text-green-700 shadow-sm'
-                                            : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'}
-                                    `}
+                                    className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 ${
+                                        historyFilter === 'paid'
+                                            ? 'bg-white text-emerald-700 shadow-sm'
+                                            : 'text-sage-500 hover:text-sage-800'
+                                    }`}
                                 >
-                                    <CheckCircle2 size={14} />
-                                    Paid History
+                                    <CheckCircle2 size={13} />
+                                    Paid
                                 </button>
                             </div>
 
-                            {/* Unpaid Tab Actions */}
                             {historyFilter === 'unpaid' && filteredTransactions.length > 0 && (
-                                <div className="flex items-center gap-2">
-                                    <label className="flex items-center gap-2 text-xs font-medium text-gray-600 px-3 py-1.5 bg-gray-50 rounded-md cursor-pointer hover:bg-gray-100 transition-colors">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <label className="flex items-center gap-1.5 text-xs font-medium text-sage-600 px-2.5 py-1.5 bg-white border border-sage-200/80 rounded-xl cursor-pointer hover:bg-sage-50 transition-colors">
                                         <input
                                             type="checkbox"
                                             checked={filteredTransactions.length > 0 && selectedTxIds.length === filteredTransactions.length}
                                             onChange={toggleAllTxSelection}
-                                            className="rounded border-gray-300 text-sage-600 focus:ring-sage-500"
+                                            className="rounded border-sage-300 text-sage-700 focus:ring-sage-500"
                                         />
                                         Select All
                                     </label>
 
                                     {selectedTxIds.length > 0 && (
-                                        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-md px-1 shadow-sm">
+                                        <div className="flex items-center gap-1 bg-white border border-sage-200/80 rounded-xl px-1.5 py-0.5">
                                             <select
                                                 value={paperSize}
                                                 onChange={(e) => setPaperSize(e.target.value as '80mm' | '58mm')}
-                                                className="text-xs border-none focus:ring-0 text-gray-600 font-medium py-1 pl-1 pr-6 bg-transparent"
+                                                className="text-xs border-none focus:ring-0 text-sage-700 font-medium py-1 pl-1 pr-4 bg-transparent"
                                             >
                                                 <option value="80mm">80mm</option>
                                                 <option value="58mm">58mm</option>
                                             </select>
                                             <button
                                                 onClick={generateReceipt}
-                                                className="px-3 py-1 text-sm font-bold text-gray-700 hover:text-sage-600 hover:bg-gray-50 rounded-md transition-colors flex items-center gap-2"
+                                                className="px-2.5 py-1 text-xs font-semibold text-sage-700 hover:bg-sage-50 rounded-lg transition-colors flex items-center gap-1.5"
                                             >
-                                                <FileText size={16} />
+                                                <FileText size={13} />
                                                 Receipt
                                             </button>
                                         </div>
@@ -565,9 +565,9 @@ const EmployeeSummaryTab: React.FC = () => {
                                     <button
                                         onClick={handlePayAllClick}
                                         disabled={isUpdating}
-                                        className="px-4 py-1.5 text-sm font-bold text-white bg-sage-600 hover:bg-sage-700 rounded-md shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="px-3.5 py-1.5 text-xs font-semibold text-white bg-sage-700 hover:bg-sage-800 rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
                                     >
-                                        <CheckCircle2 size={16} />
+                                        <CheckCircle2 size={14} />
                                         {selectedTxIds.length > 0 ? `Pay Selected (${selectedTxIds.length})` : 'Pay All'}
                                     </button>
                                 </div>
@@ -575,30 +575,29 @@ const EmployeeSummaryTab: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4 bg-gray-50/50">
+                    <div className="flex-1 overflow-y-auto p-4 bg-sage-50/30">
                         {filteredTransactions.length === 0 ? (
-                            <div className="text-center text-gray-400 py-12 flex flex-col items-center gap-2">
+                            <div className="text-center text-sage-400 py-12 flex flex-col items-center gap-2">
                                 {historyFilter === 'unpaid' ? (
                                     <>
-                                        <CheckCircle2 size={32} className="text-green-500 opacity-50" />
-                                        <p>No unpaid debts! Good job.</p>
+                                        <CheckCircle2 size={28} className="text-emerald-500 opacity-50" />
+                                        <p className="text-sm">No unpaid debts.</p>
                                     </>
                                 ) : (
                                     <>
-                                        <Clock size={32} className="opacity-20" />
-                                        <p>No paid transactions yet.</p>
+                                        <Clock size={28} className="opacity-30" />
+                                        <p className="text-sm">No paid transactions yet.</p>
                                     </>
                                 )}
                             </div>
                         ) : (
-                            <div className="space-y-3">
+                            <div className="space-y-2.5">
                                 {filteredTransactions.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE).map(tx => (
                                     <div
                                         key={tx.id}
-                                        className={`bg-white p-4 rounded-xl border shadow-sm transition-all flex flex-col sm:flex-row sm:items-center gap-4
-                                            ${!tx.isPaid ? 'border-red-100 shadow-red-100/50' : 'border-gray-100 opacity-75 hover:opacity-100'}
-                                            ${selectedTxIds.includes(tx.id) ? 'ring-2 ring-sage-400 bg-sage-50/30' : ''}
-                                        `}
+                                        className={`bg-white p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center gap-3 ${
+                                            !tx.isPaid ? 'border-rose-100' : 'border-sage-200/60 opacity-80 hover:opacity-100'
+                                        } ${selectedTxIds.includes(tx.id) ? 'ring-2 ring-sage-400' : ''}`}
                                     >
                                         {historyFilter === 'unpaid' && (
                                             <div className="shrink-0">
@@ -606,77 +605,73 @@ const EmployeeSummaryTab: React.FC = () => {
                                                     type="checkbox"
                                                     checked={selectedTxIds.includes(tx.id)}
                                                     onChange={() => toggleTxSelection(tx.id)}
-                                                    className="w-4 h-4 rounded border-gray-300 text-sage-600 focus:ring-sage-500"
+                                                    className="w-4 h-4 rounded border-sage-300 text-sage-700 focus:ring-sage-500"
                                                 />
                                             </div>
                                         )}
-                                        <div className="flex-1">
-                                            <div className="flex items-center gap-2 text-xs text-gray-400 mb-1">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 text-[11px] text-sage-400 mb-1">
                                                 {selectedEmployeeIds.length > 1 && (
-                                                    <span className="font-bold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded">
+                                                    <span className="font-semibold text-sage-700 bg-sage-100 px-1.5 py-0.5 rounded">
                                                         {tx.employeeName}
                                                     </span>
                                                 )}
-                                                <Clock size={12} />
-                                                {new Date(tx.date).toLocaleDateString()} at {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                <Clock size={11} />
+                                                <span className="tabular-nums">
+                                                    {new Date(tx.date).toLocaleDateString()} · {new Date(tx.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                </span>
                                             </div>
-                                            <div className="font-medium text-gray-800 line-clamp-2">
+                                            <div className="font-medium text-xs text-sage-800 line-clamp-2">
                                                 {tx.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
                                             </div>
-                                            <div className="text-sm font-bold text-gray-900 mt-1">
+                                            <div className="text-sm font-bold text-sage-900 mt-1 font-mono tabular-nums">
                                                 ₱{tx.totalAmount.toFixed(2)}
                                             </div>
                                         </div>
 
                                         <div className="shrink-0 flex items-center justify-end sm:flex-col gap-2">
-                                            {tx.isPaid ? (
-                                                <div className="flex items-center gap-1.5 px-3 py-1 bg-green-50 text-green-700 rounded-full text-xs font-bold border border-green-100">
-                                                    <CheckCircle2 size={12} /> Paid
-                                                </div>
-                                            ) : (
-                                                <div className="flex items-center gap-1.5 px-3 py-1 bg-red-50 text-red-700 rounded-full text-xs font-bold border border-red-100">
-                                                    <AlertCircle size={12} /> Unpaid
-                                                </div>
-                                            )}
+                                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                                                tx.isPaid ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
+                                            }`}>
+                                                {tx.isPaid ? 'Paid' : 'Unpaid'}
+                                            </span>
 
-                                            <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-gray-500 hover:text-gray-700">
+                                            <label className="flex items-center gap-1.5 cursor-pointer select-none text-xs font-medium text-sage-500 hover:text-sage-800">
                                                 <input
                                                     type="checkbox"
                                                     checked={tx.isPaid || false}
                                                     onChange={() => togglePaymentStatus(tx)}
                                                     disabled={isUpdating}
-                                                    className="w-4 h-4 text-sage-600 rounded focus:ring-sage-500 border-gray-300"
+                                                    className="w-3.5 h-3.5 text-sage-700 rounded focus:ring-sage-500 border-sage-300"
                                                 />
                                                 {tx.isPaid ? 'Mark Unpaid' : 'Mark Paid'}
                                             </label>
                                         </div>
                                     </div>
-
                                 ))}
 
-                                {/* Pagination Controls */}
                                 {filteredTransactions.length > ITEMS_PER_PAGE && (
-                                    <div className="flex items-center justify-between pt-4 border-t border-gray-100">
-                                        <div className="text-sm text-gray-400">
-                                            Showing <span className="font-medium text-gray-700">{(currentPage - 1) * ITEMS_PER_PAGE + 1}</span> to <span className="font-medium text-gray-700">{Math.min(currentPage * ITEMS_PER_PAGE, filteredTransactions.length)}</span> of <span className="font-medium text-gray-700">{filteredTransactions.length}</span> results
-                                        </div>
-                                        <div className="flex items-center gap-2">
+                                    <div className="flex items-center justify-between pt-3 text-xs text-sage-500">
+                                        <span className="tabular-nums">
+                                            Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, filteredTransactions.length)} of {filteredTransactions.length}
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
                                             <button
                                                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                                 disabled={currentPage === 1}
-                                                className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                                className="p-1.5 rounded-lg bg-white border border-sage-200/80 hover:bg-sage-50 disabled:opacity-40 transition-colors"
                                             >
-                                                <ChevronLeft size={20} className="text-gray-500" />
+                                                <ChevronLeft size={15} />
                                             </button>
-                                            <span className="text-sm font-medium text-gray-600">
-                                                Page {currentPage} of {Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)}
+                                            <span className="px-2 tabular-nums">
+                                                {currentPage} / {Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)}
                                             </span>
                                             <button
                                                 onClick={() => setCurrentPage(p => Math.min(Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE), p + 1))}
-                                                disabled={currentPage === Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)}
-                                                className="p-1 rounded-md hover:bg-gray-100 disabled:opacity-30 disabled:hover:bg-transparent transition-colors"
+                                                disabled={currentPage >= Math.ceil(filteredTransactions.length / ITEMS_PER_PAGE)}
+                                                className="p-1.5 rounded-lg bg-white border border-sage-200/80 hover:bg-sage-50 disabled:opacity-40 transition-colors"
                                             >
-                                                <ChevronRight size={20} className="text-gray-500" />
+                                                <ChevronRight size={15} />
                                             </button>
                                         </div>
                                     </div>
@@ -684,11 +679,11 @@ const EmployeeSummaryTab: React.FC = () => {
                             </div>
                         )}
                     </div>
-                </div >
+                </div>
             ) : (
-                <div className="hidden lg:flex flex-1 items-center justify-center bg-gray-50 rounded-xl border border-dashed border-gray-200 text-gray-400 flex-col gap-3">
-                    <User size={48} className="opacity-20" />
-                    <p>Select employees to view details</p>
+                <div className="hidden lg:flex flex-1 items-center justify-center bg-white rounded-2xl border border-dashed border-sage-200 text-sage-400 flex-col gap-2">
+                    <User size={36} className="opacity-30" />
+                    <p className="text-sm">Select an account to view details</p>
                 </div>
             )}
 

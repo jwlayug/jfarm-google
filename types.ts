@@ -288,8 +288,12 @@ export interface StoreItem {
   name: string;
   description?: string;
   price: number;
-  stock?: number; // Optional tracking
+  stock?: number; // Optional tracking (stored in main unit, e.g. boxes)
   category?: string;
+  allowPieceSale?: boolean;
+  unitName?: string; // e.g. 'box', 'pack' (default 'box')
+  piecesPerUnit?: number; // e.g. 20 pieces per box
+  piecePrice?: number; // e.g. ₱10 per piece
 }
 
 export interface StorePurchase {
@@ -302,6 +306,9 @@ export interface StorePurchase {
     name: string;
     quantity: number;
     priceAtPurchase: number;
+    unitType?: 'unit' | 'piece';
+    unitLabel?: string;
+    stockDeducted?: number; // Amount deducted from StoreItem.stock (in main units)
   }[];
   totalAmount: number;
   isPaid: boolean;
