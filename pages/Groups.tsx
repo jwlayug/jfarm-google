@@ -1,11 +1,18 @@
-import React, { useState } from 'react';
-import { Plus, Users, Calendar, Loader2, Edit2, Trash2, History, ChevronUp, ChevronDown, Truck } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import {
+  Plus, Users, Calendar, Loader2, Edit2, Trash2, History,
+  ChevronUp, ChevronDown, Truck, Search, Layers, DollarSign
+} from 'lucide-react';
 import { Group, Travel } from '../types';
 import { useFarmData } from '../context/FarmContext';
 import GroupModal from '../components/modals/GroupModal';
 import TravelModal from '../components/modals/TravelModal';
 import TravelListModal from '../components/modals/TravelListModal';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
+import { SummaryCard, PaginationControls } from '../components/summaries/SummaryComponents';
+
+type SortField = 'name' | 'wage' | 'travels' | 'members';
+type SortDirection = 'asc' | 'desc';
 
 const Groups: React.FC = () => {
   // Use Context Data instead of local fetch
@@ -15,6 +22,8 @@ const Groups: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [entriesPerPage, setEntriesPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   // Group Modal State
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
@@ -32,6 +41,29 @@ const Groups: React.FC = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [groupToDelete, setGroupToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Keep active group synced with live context updates
+  const liveActiveGroup = useMemo(() => {
+    if (!activeGroupForTravel) return null;
+    return groups.find(g => g.id === activeGroupForTravel.id) || activeGroupForTravel;
+  }, [groups, activeGroupForTravel]);
+
+  // Pre-compute travel counts per group
+  const travelCountMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    travels.forEach(t => {
+      if (t.groupId) {
+        map[t.groupId] = (map[t.groupId] || 0) + 1;
+      }
+    });
+    return map;
+  }, [travels]);
+
+  const avgWageRate = useMemo(() => {
+    if (groups.length === 0) return 0;
+    const sum = groups.reduce((acc, g) => acc + (g.wage || 0), 0);
+    return sum / groups.length;
+  }, [groups]);
 
   // --- Group Handlers ---
   const handleAddGroup = () => {
@@ -102,157 +134,252 @@ const Groups: React.FC = () => {
     }
   };
 
-  const filteredGroups = groups
-    .filter(group => group.name.toLowerCase().includes(searchQuery.toLowerCase()));
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      if (sortDirection === 'asc') {
+        setSortDirection('desc');
+      } else {
+        setSortField(null);
+        setSortDirection('asc');
+      }
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+    setCurrentPage(1);
+  };
+
+  const filteredGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = groups.filter(group =>
+      !q ||
+      group.name.toLowerCase().includes(q) ||
+      (group.created_at && group.created_at.toLowerCase().includes(q))
+    );
+
+    if (!sortField) return list;
+
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortField === 'name') {
+        cmp = a.name.localeCompare(b.name);
+      } else if (sortField === 'wage') {
+        cmp = (a.wage || 0) - (b.wage || 0);
+      } else if (sortField === 'travels') {
+        cmp = (travelCountMap[a.id] || 0) - (travelCountMap[b.id] || 0);
+      } else if (sortField === 'members') {
+        cmp = (a.employees?.length || 0) - (b.employees?.length || 0);
+      }
+      return sortDirection === 'asc' ? cmp : -cmp;
+    });
+  }, [groups, searchQuery, sortField, sortDirection, travelCountMap]);
 
   // Pagination Logic
-  const totalPages = Math.ceil(filteredGroups.length / entriesPerPage);
-  const indexOfLastItem = currentPage * entriesPerPage;
+  const totalPages = Math.max(1, Math.ceil(filteredGroups.length / entriesPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const indexOfLastItem = safePage * entriesPerPage;
   const indexOfFirstItem = indexOfLastItem - entriesPerPage;
   const currentItems = filteredGroups.slice(indexOfFirstItem, indexOfLastItem);
 
-  const handlePageChange = (page: number) => {
-    if (page >= 1 && page <= totalPages) {
-      setCurrentPage(page);
-    }
+  const renderSortIcon = (field: SortField) => {
+    const active = sortField === field;
+    return (
+      <span className={`inline-flex flex-col ml-1 transition-opacity ${active ? 'opacity-100 text-sage-700' : 'opacity-40 group-hover:opacity-80'}`}>
+        <ChevronUp size={9} className={active && sortDirection === 'asc' ? 'text-sage-800' : 'opacity-50'} />
+        <ChevronDown size={9} className={`-mt-1 ${active && sortDirection === 'desc' ? 'text-sage-800' : 'opacity-50'}`} />
+      </span>
+    );
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="max-w-7xl mx-auto space-y-5 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-sage-800">Groups</h1>
-          <p className="text-sage-500 text-sm">Manage work groups and assigned employees.</p>
+          <h1 className="text-2xl font-bold text-sage-900 tracking-tight">Groups</h1>
+          <p className="text-sage-500 text-sm mt-0.5">
+            Manage work groups, assigned members, and travel logs.
+          </p>
         </div>
+
         {permissions.canCreate && (
           <button
             onClick={handleAddGroup}
-            className="bg-sage-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-sage-700 transition-colors shadow-sm text-sm sm:text-base"
+            className="self-start sm:self-auto bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
           >
-            <Plus size={18} /> <span className="hidden sm:inline">Create Group</span><span className="sm:hidden">New</span>
+            <Plus size={15} /> Create Group
           </button>
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-sage-100 overflow-hidden">
-        {/* Controls Header */}
-        <div className="p-4 border-b border-sage-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm text-sage-600">
-            <span>Show</span>
-            <select
-              value={entriesPerPage}
-              onChange={(e) => { setEntriesPerPage(Number(e.target.value)); setCurrentPage(1); }}
-              className="bg-sage-50 border border-sage-200 rounded px-2 py-1 focus:outline-none focus:border-sage-400 text-sage-700 text-xs"
-            >
-              <option value={10}>10</option>
-              <option value={25}>25</option>
-              <option value={50}>50</option>
-            </select>
-            <span>entries</span>
-          </div>
-          <div className="relative w-full sm:w-auto">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400 font-medium text-xs">Search:</span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-              className="pl-16 pr-4 py-1.5 border border-sage-200 rounded-lg text-sm focus:outline-none focus:border-sage-400 w-full sm:w-64"
-            />
-          </div>
-        </div>
+      {/* Minimalist Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <SummaryCard
+          label="Total Groups"
+          value={groups.length}
+          icon={Layers}
+          iconBgClass="bg-sage-50 text-sage-600"
+        />
+        <SummaryCard
+          label="Total Travels"
+          value={travels.length}
+          icon={Truck}
+          iconBgClass="bg-sage-50 text-sage-600"
+        />
+        <SummaryCard
+          label="Avg Wage Rate"
+          value={`₱${avgWageRate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          icon={DollarSign}
+          iconBgClass="bg-emerald-50 text-emerald-600"
+        />
+      </div>
 
+      {/* Search & Count Strip */}
+      <div className="bg-white px-4 py-3 rounded-2xl border border-sage-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-xs font-medium text-sage-500 tabular-nums">
+          {filteredGroups.length} {filteredGroups.length === 1 ? 'group' : 'groups'}
+          {searchQuery.trim() ? ' matching search' : ''}
+        </span>
+
+        <div className="relative w-full sm:w-64">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+            placeholder="Search groups..."
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-sage-50/60 border border-sage-200/80 rounded-xl text-sage-800 placeholder-sage-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 transition-all"
+          />
+        </div>
+      </div>
+
+      {/* Table Card */}
+      <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-sage-500">
-            <Loader2 size={32} className="animate-spin mb-2 text-sage-400" />
-            <p>Loading groups...</p>
+          <div className="flex flex-col items-center justify-center h-64 text-sage-400">
+            <Loader2 size={32} className="animate-spin mb-2" />
+            <p className="text-sm">Loading groups...</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
-                <tr className="bg-sage-50 border-b border-sage-200 text-xs font-bold text-sage-600 uppercase tracking-wider">
-                  <th className="px-6 py-4 cursor-pointer hover:text-sage-800 group">
-                    <div className="flex items-center justify-between">
-                      Group Name
-                      <div className="flex flex-col opacity-50 group-hover:opacity-100"><ChevronUp size={8} /><ChevronDown size={8} className="-mt-1" /></div>
+                <tr className="bg-sage-50/70 border-b border-sage-100 text-[11px] font-semibold text-sage-500 uppercase tracking-wider">
+                  <th
+                    onClick={() => handleSort('name')}
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
+                  >
+                    <div className="inline-flex items-center">
+                      Group {renderSortIcon('name')}
                     </div>
                   </th>
-                  <th className="px-6 py-4 cursor-pointer hover:text-sage-800 group">
-                    <div className="flex items-center justify-between">
-                      Wage Rate
-                      <div className="flex flex-col opacity-50 group-hover:opacity-100"><ChevronUp size={8} /><ChevronDown size={8} className="-mt-1" /></div>
+                  <th
+                    onClick={() => handleSort('wage')}
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
+                  >
+                    <div className="inline-flex items-center">
+                      Wage Rate {renderSortIcon('wage')}
                     </div>
                   </th>
-                  <th className="px-6 py-4">Travels</th>
-                  <th className="px-6 py-4">Members</th>
-                  <th className="px-6 py-4 text-center">Quick Actions</th>
-                  {permissions.canEdit && <th className="px-6 py-4 text-right">Manage</th>}
+                  <th
+                    onClick={() => handleSort('travels')}
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
+                  >
+                    <div className="inline-flex items-center">
+                      Travels {renderSortIcon('travels')}
+                    </div>
+                  </th>
+                  <th
+                    onClick={() => handleSort('members')}
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
+                  >
+                    <div className="inline-flex items-center">
+                      Members {renderSortIcon('members')}
+                    </div>
+                  </th>
+                  <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sage-100">
-                {currentItems.length > 0 ? currentItems.map((group) => (
-                  <tr key={group.id} className="hover:bg-sage-50 transition-colors group">
-                    <td className="px-6 py-4">
-                      <div className="font-bold text-sage-800">{group.name}</div>
-                      <div className="text-xs text-sage-400 flex items-center gap-1 mt-0.5">
-                        <Calendar size={12} /> {group.created_at}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 font-mono text-sage-700 font-semibold">
-                      ₱{group.wage.toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-sage-600">
-                        <Truck size={16} className="text-sage-400" />
-                        <span className="font-medium text-sm">
-                          {travels.filter(t => t.groupId === group.id).length} Travels
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 text-sage-600">
-                        <Users size={16} className="text-sage-400" />
-                        <span className="font-medium text-sm">{group.employees?.length || 0} Members</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        {permissions.canCreate && (
-                          <button
-                            onClick={() => handleAddTravel(group)}
-                            className="flex items-center gap-1.5 bg-blue-50 text-blue-600 border border-blue-100 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-100 transition-colors shadow-sm"
-                            title="Add Travel Record"
-                          >
-                            <Plus size={14} /> <span className="hidden xl:inline">Add Travel</span>
-                          </button>
-                        )}
+              <tbody className="divide-y divide-sage-100/80">
+                {currentItems.length > 0 ? currentItems.map((group) => {
+                  const travelCount = travelCountMap[group.id] || 0;
+                  const memberCount = group.employees?.length || 0;
+
+                  return (
+                    <tr key={group.id} className="hover:bg-sage-50/50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="font-semibold text-sm text-sage-900">{group.name}</div>
+                        <div className="text-[11px] text-sage-400 flex items-center gap-1 mt-0.5">
+                          <Calendar size={11} /> {group.created_at}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 font-mono text-sm text-sage-800 font-semibold tabular-nums">
+                        ₱{group.wage.toLocaleString()}
+                      </td>
+                      <td className="px-6 py-4">
                         <button
                           onClick={() => handleViewHistory(group)}
-                          className="flex items-center gap-1.5 bg-amber-50 text-amber-600 border border-amber-100 px-2.5 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-100 transition-colors shadow-sm"
-                          title="View History"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-medium transition-colors tabular-nums"
+                          title="Open travel history"
                         >
-                          <History size={14} /> <span className="hidden xl:inline">History</span>
+                          <Truck size={13} className="text-sage-500" />
+                          <span>{travelCount} {travelCount === 1 ? 'travel' : 'travels'}</span>
                         </button>
-                      </div>
-                    </td>
-                    {permissions.canEdit && (
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button onClick={() => handleEditGroup(group)} className="p-2 text-sage-400 hover:text-sage-600 hover:bg-sage-100 rounded-lg transition-colors" title="Edit Group">
-                            <Edit2 size={16} />
-                          </button>
-                          {permissions.canDelete && (
-                            <button onClick={() => handleDeleteGroup(group.id)} className="p-2 text-red-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Delete Group">
-                              <Trash2 size={16} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sage-600 tabular-nums">
+                          <Users size={14} className="text-sage-400" />
+                          {memberCount} {memberCount === 1 ? 'member' : 'members'}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {permissions.canCreate && (
+                            <button
+                              onClick={() => handleAddTravel(group)}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sage-700 hover:bg-sage-800 text-white text-xs font-medium transition-colors"
+                              title="Add Travel Record"
+                            >
+                              <Plus size={13} />
+                              <span className="hidden xl:inline">Add Travel</span>
                             </button>
+                          )}
+                          <button
+                            onClick={() => handleViewHistory(group)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-sage-200/80 hover:bg-sage-50 text-sage-700 text-xs font-medium transition-colors"
+                            title="View History"
+                          >
+                            <History size={13} />
+                            <span className="hidden xl:inline">History</span>
+                          </button>
+
+                          {permissions.canEdit && (
+                            <div className="flex items-center gap-0.5 pl-1.5 ml-1 border-l border-sage-100">
+                              <button
+                                onClick={() => handleEditGroup(group)}
+                                className="p-1.5 text-sage-400 hover:text-sage-700 hover:bg-sage-100 rounded-lg transition-colors"
+                                title="Edit Group"
+                              >
+                                <Edit2 size={15} />
+                              </button>
+                              {permissions.canDelete && (
+                                <button
+                                  onClick={() => handleDeleteGroup(group.id)}
+                                  className="p-1.5 text-sage-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                  title="Delete Group"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       </td>
-                    )}
-                  </tr>
-                )) : (
+                    </tr>
+                  );
+                }) : (
                   <tr>
-                    <td colSpan={permissions.canEdit ? 6 : 5} className="px-6 py-12 text-center text-sage-400">
+                    <td colSpan={5} className="px-6 py-12 text-center text-sm text-sage-400">
                       No groups found.
                     </td>
                   </tr>
@@ -263,38 +390,16 @@ const Groups: React.FC = () => {
         )}
 
         {/* Pagination Footer */}
-        <div className="p-4 border-t border-sage-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-sage-500">
-          <div>
-            Showing {filteredGroups.length > 0 ? indexOfFirstItem + 1 : 0} to {Math.min(indexOfLastItem, filteredGroups.length)} of {filteredGroups.length} entries
-          </div>
-          <div className="flex gap-1">
-            <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              className="px-3 py-1 border border-sage-200 rounded hover:bg-sage-50 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Previous
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-              <button
-                key={page}
-                onClick={() => handlePageChange(page)}
-                className={`px-3 py-1 border rounded text-xs ${currentPage === page ? 'bg-sage-600 text-white border-sage-600' : 'border-sage-200 hover:bg-sage-50'}`}
-              >
-                {page}
-              </button>
-            ))}
-
-            <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages || totalPages === 0}
-              className="px-3 py-1 border border-sage-200 rounded hover:bg-sage-50 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <PaginationControls
+          totalItems={filteredGroups.length}
+          totalPages={filteredGroups.length > 0 ? totalPages : 0}
+          indexOfFirstItem={indexOfFirstItem}
+          indexOfLastItem={indexOfLastItem}
+          currentPage={safePage}
+          setCurrentPage={setCurrentPage}
+          entriesPerPage={entriesPerPage}
+          setEntriesPerPage={setEntriesPerPage}
+        />
       </div>
 
       <GroupModal
@@ -310,7 +415,7 @@ const Groups: React.FC = () => {
         onClose={() => setIsTravelModalOpen(false)}
         onSave={handleSaveTravel}
         initialData={editingTravel}
-        group={activeGroupForTravel}
+        group={liveActiveGroup}
         employees={employees}
         lands={lands}
         plates={plates}
@@ -320,7 +425,7 @@ const Groups: React.FC = () => {
       <TravelListModal
         isOpen={isTravelListOpen}
         onClose={() => setIsTravelListOpen(false)}
-        group={activeGroupForTravel}
+        group={liveActiveGroup}
         onEditTravel={handleEditTravelFromList}
         lands={lands}
         plates={plates}
