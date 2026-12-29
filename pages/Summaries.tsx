@@ -257,27 +257,28 @@ const Summaries: React.FC = () => {
   }, [travelSummaryData]);
 
   const sugarPriceStats = useMemo(() => {
-    const destMap = new Map<string, { income: number, bags: number }>();
+    const destMap = new Map<string, { income: number; bags: number; priceSum: number; priceCount: number }>();
     let totalIncome = 0;
     let totalBags = 0;
 
     travelSummaryData.forEach(t => {
       const price = t.sugarcane_price || 0;
       const bags = t.bags || 0;
+      const destId = t.destination || 'Unknown';
 
-      // Only consider records with valid bags to avoid weighting issues
-      // If price is 0, we still include it if bags > 0 because it drags down the average (technical zero income)
-      // unless user wants only non-zero prices? Usually average price includes all valid transactions.
-      // Assuming bags > 0 is the criteria for a "transaction".
       if (bags > 0) {
         const income = price * bags;
         totalIncome += income;
         totalBags += bags;
 
-        const destId = t.destination || 'Unknown';
-        const current = destMap.get(destId) || { income: 0, bags: 0 };
+        const current = destMap.get(destId) || { income: 0, bags: 0, priceSum: 0, priceCount: 0 };
         current.income += income;
         current.bags += bags;
+        destMap.set(destId, current);
+      } else if (price > 0) {
+        const current = destMap.get(destId) || { income: 0, bags: 0, priceSum: 0, priceCount: 0 };
+        current.priceSum += price;
+        current.priceCount += 1;
         destMap.set(destId, current);
       }
     });
@@ -286,7 +287,7 @@ const Summaries: React.FC = () => {
     const destAvgs = Array.from(destMap.entries()).map(([id, data]) => ({
       id,
       name: destinations.find(d => d.id === id)?.name || id,
-      avg: data.bags > 0 ? data.income / data.bags : 0
+      avg: data.bags > 0 ? data.income / data.bags : (data.priceCount > 0 ? data.priceSum / data.priceCount : 0)
     })).sort((a, b) => b.avg - a.avg);
 
     return { overallAvg, destAvgs };
@@ -1760,9 +1761,9 @@ const Summaries: React.FC = () => {
                   subValue={
                     sugarPriceStats.destAvgs.length > 0 ? (
                       <span className="block space-y-0.5">
-                        {sugarPriceStats.destAvgs.slice(0, 2).map(d => (
+                        {sugarPriceStats.destAvgs.map(d => (
                           <span key={d.id} className="flex justify-between gap-2 text-[10px]">
-                            <span className="truncate max-w-[90px]">{d.name}</span>
+                            <span className="truncate max-w-[110px]">{d.name}</span>
                             <span className="font-mono tabular-nums">{formatCurrency(d.avg)}</span>
                           </span>
                         ))}
