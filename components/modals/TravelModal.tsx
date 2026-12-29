@@ -61,7 +61,6 @@ const TravelModal: React.FC<TravelModalProps> = ({
   const [additionalPotMoney, setAdditionalPotMoney] = useState<string>('0');
   const [wage, setWage] = useState<string>('0');
   const [reminder, setReminder] = useState('');
-  const [isOptionalOpen, setIsOptionalOpen] = useState(false);
 
   // Attendance: Map employeeId -> boolean
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
@@ -86,7 +85,6 @@ const TravelModal: React.FC<TravelModalProps> = ({
     setAdditionalPotMoney('0');
     setWage((source.wage !== undefined ? source.wage : (group?.wage || 0)).toString());
     setReminder('');
-    setIsOptionalOpen(false);
 
     if (group) {
       const attMap: Record<string, boolean> = {};
@@ -124,14 +122,6 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setWage((initialData.wage !== undefined ? initialData.wage : (group.wage || 0)).toString());
         setReminder(initialData.reminder || '');
 
-        const hasOptionalValues =
-          (initialData.bags || 0) > 0 ||
-          (initialData.molasses || 0) > 0 ||
-          (initialData.molasses_price || 0) > 0 ||
-          (initialData.driverTip || 0) > 0 ||
-          Boolean(initialData.reminder?.trim());
-        setIsOptionalOpen(hasOptionalValues);
-
         const attMap: Record<string, boolean> = {};
         initialData.attendance.forEach(a => {
           attMap[a.employeeId] = a.present;
@@ -159,7 +149,6 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setAdditionalPotMoney('0');
         setWage((group.wage || 0).toString());
         setReminder('');
-        setIsOptionalOpen(false);
 
         const attMap: Record<string, boolean> = {};
         group.employees.forEach(empId => {
@@ -549,22 +538,12 @@ const TravelModal: React.FC<TravelModalProps> = ({
                 </div>
               </div>
 
-              {/* Collapsible Optional Fields via Native HTML5 <details> */}
-              <details
-                open={isOptionalOpen}
-                onToggle={(e) => setIsOptionalOpen((e.currentTarget as HTMLDetailsElement).open)}
-                className="group rounded-2xl border border-sage-200/70 bg-sage-50/30 px-4 py-3"
-              >
-                <summary className="cursor-pointer list-none flex items-center justify-between text-xs font-semibold text-sage-600 hover:text-sage-900 select-none">
-                  <span className="inline-flex items-center gap-2">
-                    <Calendar size={14} className="text-sage-500" />
-                    Optional Details (Molasses, Driver Tip, Reminders)
-                  </span>
-                  <ChevronDown
-                    size={15}
-                    className={`text-sage-400 transition-transform duration-200 ${isOptionalOpen ? 'rotate-180' : ''}`}
-                  />
-                </summary>
+              {/* Optional Details (Always Open) */}
+              <div className="rounded-2xl border border-sage-200/70 bg-sage-50/30 px-4 py-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-sage-700">
+                  <Calendar size={14} className="text-sage-500" />
+                  Optional Details (Molasses, Driver Tip, Reminders)
+                </div>
                 <div className="mt-3 pt-3 border-t border-sage-100 space-y-3.5">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
@@ -605,7 +584,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
                     />
                   </div>
                 </div>
-              </details>
+              </div>
             </section>
 
             {/* 3. Interactive Attendance Pill Toggles */}
