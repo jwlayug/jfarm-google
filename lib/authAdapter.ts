@@ -5,7 +5,7 @@ import {
   signOut as fbSignOut,
 } from 'firebase/auth';
 import { auth as fbAuth } from './firebase';
-import { isSqliteMode } from './dbBackend';
+import { isSqliteMode, DB_BACKEND_CHANGE_EVENT } from './dbBackend';
 import {
   getSqliteDb,
   persistSqliteDb,
@@ -43,46 +43,77 @@ export function getCurrentAuthUser(): AppUser | null {
 }
 
 export function onAppAuthStateChanged(callback: (user: AppUser | null) => void): () => void {
-  if (!isSqliteMode()) {
-    return fbOnAuthStateChanged(fbAuth, (user) => {
-      callback(user ? { uid: user.uid, email: user.email, displayName: user.displayName } : null);
-    });
+  let innerUnsub: (() => void) | null = null;
+  let disposed = false;
+
+  const bindActiveBackend = () => {
+    if (innerUnsub) {
+      innerUnsub();
+      innerUnsub = null;
+    }
+    if (disposed) return;
+
+    if (!isSqliteMode()) {
+      innerUnsub = fbOnAuthStateChanged(fbAuth, (user) => {
+        callback(user ? { uid: user.uid, email: user.email, displayName: user.displayName } : null);
+      });
+      return;
+    }
+
+    sqliteAuthListeners.add(callback);
+    innerUnsub = () => {
+      sqliteAuthListeners.delete(callback);
+    };
+
+    // Restore SQLite session asynchronously
+    (async () => {
+      try {
+        const db = await getSqliteDb();
+        const savedUid = localStorage.getItem(SQLITE_SESSION_KEY);
+        if (!savedUid) {
+          notifySqliteAuth(null);
+          return;
+        }
+        const rows = querySqliteRows(
+          db,
+          `SELECT uid, email, displayName FROM users WHERE uid = ? LIMIT 1`,
+          [savedUid]
+        );
+        if (rows.length > 0) {
+          notifySqliteAuth({
+            uid: String(rows[0].uid),
+            email: rows[0].email ? String(rows[0].email) : null,
+            displayName: rows[0].displayName ? String(rows[0].displayName) : null,
+          });
+        } else {
+          localStorage.removeItem(SQLITE_SESSION_KEY);
+          notifySqliteAuth(null);
+        }
+      } catch (err) {
+        console.error('SQLite auth restore error:', err);
+        notifySqliteAuth(null);
+      }
+    })();
+  };
+
+  bindActiveBackend();
+
+  const handleBackendChange = () => {
+    bindActiveBackend();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener(DB_BACKEND_CHANGE_EVENT, handleBackendChange);
   }
 
-  sqliteAuthListeners.add(callback);
-
-  // Restore SQLite session asynchronously
-  (async () => {
-    try {
-      const db = await getSqliteDb();
-      const savedUid = localStorage.getItem(SQLITE_SESSION_KEY);
-      if (!savedUid) {
-        notifySqliteAuth(null);
-        return;
-      }
-      const rows = querySqliteRows(
-        db,
-        `SELECT uid, email, displayName FROM users WHERE uid = ? LIMIT 1`,
-        [savedUid]
-      );
-      if (rows.length > 0) {
-        notifySqliteAuth({
-          uid: String(rows[0].uid),
-          email: rows[0].email ? String(rows[0].email) : null,
-          displayName: rows[0].displayName ? String(rows[0].displayName) : null,
-        });
-      } else {
-        localStorage.removeItem(SQLITE_SESSION_KEY);
-        notifySqliteAuth(null);
-      }
-    } catch (err) {
-      console.error('SQLite auth restore error:', err);
-      notifySqliteAuth(null);
-    }
-  })();
-
   return () => {
-    sqliteAuthListeners.delete(callback);
+    disposed = true;
+    if (typeof window !== 'undefined') {
+      window.removeEventListener(DB_BACKEND_CHANGE_EVENT, handleBackendChange);
+    }
+    if (innerUnsub) {
+      innerUnsub();
+      innerUnsub = null;
+    }
   };
 }
 

@@ -12,12 +12,16 @@ export function getDbBackend(): DbBackend {
   }
 }
 
+export const DB_BACKEND_CHANGE_EVENT = 'jfarm-backend-change';
+
 export function setDbBackend(mode: DbBackend, reload = true): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(DB_BACKEND_STORAGE_KEY, mode);
     if (reload) {
       window.location.reload();
+    } else {
+      window.dispatchEvent(new CustomEvent(DB_BACKEND_CHANGE_EVENT, { detail: mode }));
     }
   } catch {
     // ignore storage errors
