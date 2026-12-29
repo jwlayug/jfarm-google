@@ -46,6 +46,7 @@ const Summaries: React.FC = () => {
   const [isGeneratingDriverReport, setIsGeneratingDriverReport] = useState(false);
   const [isGeneratingJson, setIsGeneratingJson] = useState(false);
   const [isGeneratingExcel, setIsGeneratingExcel] = useState(false);
+  const [isGeneratingExcelWithDebt, setIsGeneratingExcelWithDebt] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement>(null);
@@ -444,8 +445,13 @@ const Summaries: React.FC = () => {
     }
   };
 
-  const handleAttendanceDownloadExcel = async () => {
-    setIsGeneratingExcel(true);
+  const exportAttendanceExcel = async (includeDebt: boolean) => {
+    if (includeDebt) {
+      setIsGeneratingExcelWithDebt(true);
+    } else {
+      setIsGeneratingExcel(true);
+    }
+
     try {
       // 1. Prepare Data
       const relevantGroupIds = Array.from(new Set(filteredTravels.map(t => t.groupId)));
@@ -464,7 +470,29 @@ const Summaries: React.FC = () => {
       // --- SETUP WORKBOOK ---
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Attendance', {
-        views: [{ showGridLines: false }]
+        views: [{ showGridLines: false }],
+        pageSetup: includeDebt
+          ? {
+              orientation: 'landscape',
+              fitToPage: true,
+              fitToWidth: 1,
+              fitToHeight: 0,
+              paperSize: 9,
+              horizontalCentered: true,
+              printTitlesRow: '1:1',
+              margins: {
+                top: 0.28,
+                left: 0.25,
+                bottom: 0.28,
+                right: 0.25,
+                header: 0.12,
+                footer: 0.12,
+              },
+            }
+          : undefined,
+        headerFooter: includeDebt
+          ? { oddFooter: '&L&8JFarm — Attendance & Wages&R&8Page &P of &N' }
+          : undefined,
       });
 
       // --- STYLES ---
@@ -490,19 +518,25 @@ const Summaries: React.FC = () => {
         size: 11
       };
       const currencyFmt = '#,##0.00';
+      const signedCurrencyFmt = '#,##0.00;-#,##0.00;0.00';
       const numberFmt = '#,##0.00';
       const centerAlign: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'center' };
       const leftAlign: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'left' };
       const rightAlign: Partial<ExcelJS.Alignment> = { vertical: 'middle', horizontal: 'right' };
 
-
       // --- LAYOUT CONSTANTS ---
-      const START_ROW = 2;
+      const START_ROW = includeDebt ? 1 : 2;
       let currentRow = START_ROW;
 
       // --- HEADER ROW ---
-      const headers = ['Employee', ...sortedTravels.map(t => t.date ? new Date(t.date).toLocaleDateString() : '-'), 'Earnings'];
+      const headers = [
+        'Employee',
+        ...sortedTravels.map(t => t.date ? new Date(t.date).toLocaleDateString() : '-'),
+        'Earnings',
+        ...(includeDebt ? ['Unpaid Debt', 'Net Pay'] : []),
+      ];
       const headerRow = worksheet.getRow(currentRow);
+      if (includeDebt) headerRow.height = 20;
 
       headers.forEach((h, idx) => {
         const cell = headerRow.getCell(idx + 1);
@@ -511,16 +545,23 @@ const Summaries: React.FC = () => {
         cell.font = headerFont;
         cell.alignment = centerAlign;
         cell.border = borderStyle;
-        if (idx === 0) cell.alignment = leftAlign; // Employee Name Left
+        if (idx === 0) cell.alignment = leftAlign;
       });
       currentRow++;
 
       // --- DATA ROWS ---
       const DATA_START_ROW = currentRow; // 1-based index for formulas
       const EMP_START_ROW = currentRow;
+      const earningsColIdx = sortedTravels.length + 2;
+      const debtColIdx = sortedTravels.length + 3;
+      const netPayColIdx = sortedTravels.length + 4;
+      const employeeDebtCellMap = new Map<string, ExcelJS.Cell>();
 
       relevantEmployees.forEach((emp, empIdx) => {
         const row = worksheet.getRow(currentRow);
+        const stripeFill: ExcelJS.Fill | undefined = (currentRow - DATA_START_ROW) % 2 === 1
+          ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } }
+          : undefined;
 
         // Col 1: Name
         const nameCell = row.getCell(1);
@@ -528,10 +569,7 @@ const Summaries: React.FC = () => {
         nameCell.font = { ...dataFont, bold: true };
         nameCell.alignment = leftAlign;
         nameCell.border = borderStyle;
-        // Striping
-        if ((currentRow - DATA_START_ROW) % 2 === 1) {
-          nameCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
-        }
+        if (stripeFill) nameCell.fill = stripeFill;
 
         // Travel Cols
         sortedTravels.forEach((t, tIdx) => {
@@ -542,16 +580,8 @@ const Summaries: React.FC = () => {
           const isPresent = att?.present;
           const group = groups.find(g => g.id === t.groupId);
 
-          // We will use formulas referencing the TONS row (which we haven't placed yet, but we know where it will be)
-          // TONS row will be after all employees + spacer.
-          // Let's calculate the TONS_ROW index relative to current.
-          // Wait, simple algebra: TONS_ROW index is constant.
-          // TONS_ROW = START_ROW(2) + 1(header) + relevantEmployees.length + 1(spacer) + 1(WAGE ROW) + 1(ADD POT ROW)
-          // TONS_ROW_IDX = START_ROW + relevantEmployees.length + 4; 
-          // Define Row Indices
           const WAGE_ROW_IDX = START_ROW + relevantEmployees.length + 2;
           const ADD_POT_ROW_IDX = START_ROW + relevantEmployees.length + 3;
-          const DIV_POT_ROW_IDX = START_ROW + relevantEmployees.length + 4;
           const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 5;
 
           if (isPresent && group && t.tons !== undefined) {
@@ -563,12 +593,9 @@ const Summaries: React.FC = () => {
             const tonsCellRef = worksheet.getCell(TONS_ROW_IDX, colIdx).address;
             const wageCellRef = worksheet.getCell(WAGE_ROW_IDX, colIdx).address;
             const addPotCellRef = worksheet.getCell(ADD_POT_ROW_IDX, colIdx).address;
-            const wage = t.wage !== undefined ? t.wage : (group.wage || 0);
             const count = presentStaffCount;
 
-            // Updated Formula: ((TONS * Wage_Cell) + AddPot_Cell) / Count
             cell.value = { formula: `ROUND((${tonsCellRef}*${wageCellRef}+${addPotCellRef})/${count}, 2)` };
-            cell.numFmt = currencyFmt;
             cell.numFmt = currencyFmt;
           } else {
             cell.value = '-';
@@ -576,51 +603,67 @@ const Summaries: React.FC = () => {
           }
 
           cell.border = borderStyle;
-          if ((currentRow - DATA_START_ROW) % 2 === 1) {
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
-          }
+          if (stripeFill) cell.fill = stripeFill;
         });
 
-        // Total Column
-        const totalColIdx = sortedTravels.length + 2;
-        const totalCell = row.getCell(totalColIdx);
-        // SUM(B_ROW:LAST_ROW)
-        const firstTravelRef = row.getCell(2).address;
-        const lastTravelRef = row.getCell(sortedTravels.length + 1).address;
-
-        totalCell.value = { formula: `SUM(${firstTravelRef}:${lastTravelRef})` };
+        // Earnings Column
+        const totalCell = row.getCell(earningsColIdx);
+        if (sortedTravels.length > 0) {
+          const firstTravelRef = row.getCell(2).address;
+          const lastTravelRef = row.getCell(sortedTravels.length + 1).address;
+          totalCell.value = { formula: `SUM(${firstTravelRef}:${lastTravelRef})` };
+        } else {
+          totalCell.value = 0;
+        }
         totalCell.numFmt = currencyFmt;
         totalCell.font = { ...dataFont, bold: true };
         totalCell.border = borderStyle;
-        if ((currentRow - DATA_START_ROW) % 2 === 1) {
-          totalCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } };
+        if (stripeFill) totalCell.fill = stripeFill;
+
+        if (includeDebt) {
+          const debtCell = row.getCell(debtColIdx);
+          debtCell.value = 0;
+          debtCell.numFmt = signedCurrencyFmt;
+          debtCell.font = { ...dataFont, bold: true, color: { argb: 'FFB91C1C' } };
+          debtCell.alignment = rightAlign;
+          debtCell.border = borderStyle;
+          if (stripeFill) debtCell.fill = stripeFill;
+          employeeDebtCellMap.set(emp.id, debtCell);
+
+          const netCell = row.getCell(netPayColIdx);
+          netCell.value = { formula: `${totalCell.address}-${debtCell.address}` };
+          netCell.numFmt = signedCurrencyFmt;
+          netCell.font = { ...dataFont, bold: true, color: { argb: 'FF047857' } };
+          netCell.alignment = rightAlign;
+          netCell.border = borderStyle;
+          if (stripeFill) netCell.fill = stripeFill;
         }
 
         currentRow++;
       });
 
       // --- SPACER ROW ---
+      if (includeDebt) worksheet.getRow(currentRow).height = 6;
       currentRow++;
 
       // --- WAGE ROW ---
       const wageRow = worksheet.getRow(currentRow);
-      // Label for the first column
       const wageLabel = wageRow.getCell(1);
       wageLabel.value = "GROUP WAGE";
-      wageLabel.font = { ...dataFont, bold: true, size: 9 }; // Match footer size/style
-      wageLabel.alignment = rightAlign; // Match footer alignment
+      wageLabel.font = { ...dataFont, bold: true, size: 9 };
+      wageLabel.alignment = rightAlign;
       wageLabel.border = borderStyle;
-      wageLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } }; // Match footer style
+      wageLabel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
 
       sortedTravels.forEach((t, i) => {
         const cell = wageRow.getCell(i + 2);
         const group = groups.find(g => g.id === t.groupId);
         cell.value = t.wage !== undefined ? t.wage : (group?.wage || 0);
         cell.numFmt = numberFmt;
-        cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } }; // Blue text
+        cell.font = { ...dataFont, bold: true, color: { argb: 'FF1E40AF' } };
         cell.alignment = centerAlign;
         cell.border = borderStyle;
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } }; // Light Blue background
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
       });
       currentRow++;
 
@@ -662,17 +705,15 @@ const Summaries: React.FC = () => {
 
         cell.value = (t.additionalPotMoney || 0) / presentStaffCount;
         cell.numFmt = currencyFmt;
-        cell.font = { ...dataFont, bold: true, color: { argb: 'FF047857' } }; // Emerald 700
+        cell.font = { ...dataFont, bold: true, color: { argb: 'FF047857' } };
         cell.alignment = centerAlign;
         cell.border = borderStyle;
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } }; // Emerald 100
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD1FAE5' } };
       });
       currentRow++;
 
       // --- FOOTER ROWS (TONS, DEST, LAND, DRIVER, TO) ---
-
-      // TONS ROW
-      const tonsRowIdx = currentRow; // Should match TONS_ROW_IDX calculated earlier
+      const tonsRowIdx = currentRow;
       const tonsRow = worksheet.getRow(tonsRowIdx);
 
       const tonsLabel = tonsRow.getCell(1);
@@ -689,30 +730,45 @@ const Summaries: React.FC = () => {
         cell.font = { ...dataFont, bold: true };
         cell.alignment = centerAlign;
         cell.border = borderStyle;
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFDD0' } }; // Light cream for editable input
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFDD0' } };
       });
 
-      // Grand Total
-      const grandTotalCell = tonsRow.getCell(sortedTravels.length + 2);
-      // SUM of Employee Totals
-      // Ref: Total Column of First Emp to Last Emp
-      // Col Index: sortedTravels.length + 2
-      const totalColLetter = worksheet.getColumn(sortedTravels.length + 2).letter;
+      const totalColLetter = worksheet.getColumn(earningsColIdx).letter;
       const firstEmpRow = EMP_START_ROW;
       const lastEmpRow = EMP_START_ROW + relevantEmployees.length - 1;
 
       if (relevantEmployees.length > 0) {
+        const grandTotalCell = tonsRow.getCell(earningsColIdx);
         grandTotalCell.value = { formula: `SUM(${totalColLetter}${firstEmpRow}:${totalColLetter}${lastEmpRow})` };
         grandTotalCell.numFmt = currencyFmt;
         grandTotalCell.font = { ...dataFont, bold: true, size: 12 };
         grandTotalCell.alignment = rightAlign;
         grandTotalCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
         grandTotalCell.border = borderStyle;
+
+        if (includeDebt) {
+          const debtColLetter = worksheet.getColumn(debtColIdx).letter;
+          const grandDebtCell = tonsRow.getCell(debtColIdx);
+          grandDebtCell.value = { formula: `SUM(${debtColLetter}${firstEmpRow}:${debtColLetter}${lastEmpRow})` };
+          grandDebtCell.numFmt = signedCurrencyFmt;
+          grandDebtCell.font = { ...dataFont, bold: true, size: 12, color: { argb: 'FFB91C1C' } };
+          grandDebtCell.alignment = rightAlign;
+          grandDebtCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+          grandDebtCell.border = borderStyle;
+
+          const netColLetter = worksheet.getColumn(netPayColIdx).letter;
+          const grandNetCell = tonsRow.getCell(netPayColIdx);
+          grandNetCell.value = { formula: `SUM(${netColLetter}${firstEmpRow}:${netColLetter}${lastEmpRow})` };
+          grandNetCell.numFmt = signedCurrencyFmt;
+          grandNetCell.font = { ...dataFont, bold: true, size: 12, color: { argb: 'FF047857' } };
+          grandNetCell.alignment = rightAlign;
+          grandNetCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E0E0' } };
+          grandNetCell.border = borderStyle;
+        }
       }
 
       currentRow++;
 
-      // OTHER FOOTERS (DEST, LAND, DRIVER, TO)
       const addFooterRow = (label: string, getter: (t: any) => string) => {
         const r = worksheet.getRow(currentRow);
         const lbl = r.getCell(1);
@@ -738,17 +794,20 @@ const Summaries: React.FC = () => {
       addFooterRow('OWNER', t => t.ticketOwner || '-');
 
       // --- GLOBAL SUMMARY SECTION ---
-      currentRow += 2; // Spacer
+      if (includeDebt) {
+        worksheet.getRow(currentRow).height = 8;
+        currentRow += 1;
+      } else {
+        currentRow += 2; // Spacer
+      }
 
       const summaryTitleRow = worksheet.getRow(currentRow);
       summaryTitleRow.getCell(1).value = "GLOBAL SUMMARY";
-      summaryTitleRow.getCell(1).font = { ...dataFont, bold: true, size: 12 };
       summaryTitleRow.getCell(1).border = borderStyle;
-      summaryTitleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF556B2F' } }; // Sage Header
+      summaryTitleRow.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF556B2F' } };
       summaryTitleRow.getCell(1).font = { ...dataFont, bold: true, color: { argb: 'FFFFFFFF' } };
       currentRow++;
 
-      // Total Tons
       const grandTotalTons = sortedTravels.reduce((sum, t) => sum + (t.tons || 0), 0);
       const summaryTonsRow = worksheet.getRow(currentRow);
       summaryTonsRow.getCell(1).value = "Total Tons:";
@@ -759,7 +818,6 @@ const Summaries: React.FC = () => {
       summaryTonsRow.getCell(2).border = borderStyle;
       currentRow++;
 
-      // Reminders
       const reminders = sortedTravels
         .filter(t => t.reminder && t.reminder.trim() !== '')
         .map(t => {
@@ -773,7 +831,7 @@ const Summaries: React.FC = () => {
         currentRow++; // Spacer
         const notesTitleRow = worksheet.getRow(currentRow);
         notesTitleRow.getCell(1).value = "Reminders/Notes:";
-        notesTitleRow.getCell(1).font = { ...dataFont, bold: true, color: { argb: 'FFFF0000' } }; // Red
+        notesTitleRow.getCell(1).font = { ...dataFont, bold: true, color: { argb: 'FFFF0000' } };
         currentRow++;
 
         uniqueReminders.forEach(note => {
@@ -784,12 +842,251 @@ const Summaries: React.FC = () => {
         });
       }
 
-      // --- COLUMN WIDTHS ---
-      worksheet.getColumn(1).width = 25; // Employee
-      for (let i = 0; i < sortedTravels.length; i++) {
-        worksheet.getColumn(i + 2).width = 12;
+      // --- DEBT & PAYMENT DETAILS TAB (PRINT-READY COMPACT LEDGER) ---
+      if (includeDebt) {
+        const debtSheetName = 'Debt & Payments';
+        const debtWorksheet = workbook.addWorksheet(debtSheetName, {
+          views: [{ showGridLines: false }],
+          pageSetup: {
+            orientation: 'portrait',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            paperSize: 9,
+            horizontalCentered: true,
+            printTitlesRow: '1:2',
+            margins: {
+              top: 0.28,
+              left: 0.25,
+              bottom: 0.28,
+              right: 0.25,
+              header: 0.12,
+              footer: 0.12,
+            },
+          },
+          headerFooter: {
+            oddFooter: '&L&8JFarm — Debt & Payments&R&8Page &P of &N',
+          },
+        });
+
+        const ledgerFont: Partial<ExcelJS.Font> = { name: 'Calibri', size: 10 };
+        const groupEndBorder: Partial<ExcelJS.Borders> = {
+          ...borderStyle,
+          bottom: { style: 'thin', color: { argb: 'FF64748B' } },
+        };
+        const oddGroupFill: ExcelJS.Fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFF8FAFC' },
+        };
+        const subtotalFill: ExcelJS.Fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFF1F5F9' },
+        };
+
+        let debtRow = 1;
+
+        const debtSectionTitleRow = debtWorksheet.getRow(debtRow);
+        debtSectionTitleRow.height = 21;
+        for (let c = 1; c <= 5; c++) {
+          const cell = debtSectionTitleRow.getCell(c);
+          cell.fill = headerFill;
+          cell.border = borderStyle;
+          cell.font = { ...headerFont, size: 11 };
+        }
+        debtWorksheet.mergeCells(debtRow, 1, debtRow, 5);
+        debtSectionTitleRow.getCell(1).value = 'DEBT & PAYMENT DETAILS';
+        debtSectionTitleRow.getCell(1).alignment = leftAlign;
+        debtRow++;
+
+        const debtHeaderRow = debtWorksheet.getRow(debtRow);
+        debtHeaderRow.height = 18;
+        ['Employee', 'Description', 'Date', 'Type', 'Amount'].forEach((h, idx) => {
+          const cell = debtHeaderRow.getCell(idx + 1);
+          cell.value = h;
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5ECD0' } };
+          cell.font = { ...ledgerFont, bold: true, color: { argb: 'FF30372F' } };
+          cell.border = groupEndBorder;
+          cell.alignment = idx === 4 ? rightAlign : (idx === 2 || idx === 3 ? centerAlign : leftAlign);
+        });
+        debtRow++;
+
+        const ledgerStartRow = debtRow;
+        let hasAnyLedgerEntry = false;
+        let empGroupIdx = 0;
+
+        relevantEmployees.forEach((emp) => {
+          const empDebts = debts
+            .filter(d => d.employeeId === emp.id && (!d.type || d.type === 'debt') && !d.paid)
+            .map(d => ({
+              label: d.description?.trim() || 'Debt',
+              date: d.date || '',
+              type: 'Debt' as const,
+              signedAmount: d.amount || 0,
+            }));
+
+          const empPayments = debts
+            .filter(d => d.employeeId === emp.id && d.type === 'payment')
+            .map(p => ({
+              label: p.description?.trim() || 'Payment',
+              date: p.date || '',
+              type: 'Payment' as const,
+              signedAmount: -(p.amount || 0),
+            }));
+
+          const entries = [...empDebts, ...empPayments].sort((a, b) => {
+            const timeA = a.date ? new Date(a.date).getTime() : 0;
+            const timeB = b.date ? new Date(b.date).getTime() : 0;
+            if (timeA !== timeB) return timeA - timeB;
+            return a.type === 'Debt' ? -1 : 1;
+          });
+
+          if (entries.length === 0) return;
+
+          hasAnyLedgerEntry = true;
+          const isSingleEntry = entries.length === 1;
+          const groupFill = empGroupIdx % 2 === 1 ? oddGroupFill : undefined;
+          empGroupIdx++;
+          const empFirstEntryRow = debtRow;
+
+          entries.forEach((entry, entryIdx) => {
+            const row = debtWorksheet.getRow(debtRow);
+            const isDebt = entry.type === 'Debt';
+            const formattedDate = entry.date ? new Date(entry.date).toLocaleDateString() : '-';
+            const rowBorder = isSingleEntry ? groupEndBorder : borderStyle;
+
+            const c1 = row.getCell(1);
+            c1.value = entryIdx === 0 ? emp.name : '';
+            c1.font = { ...ledgerFont, bold: entryIdx === 0 };
+            c1.alignment = leftAlign;
+            c1.border = rowBorder;
+            if (groupFill) c1.fill = groupFill;
+
+            const c2 = row.getCell(2);
+            c2.value = entry.label;
+            c2.font = ledgerFont;
+            c2.alignment = { ...leftAlign, wrapText: true };
+            c2.border = rowBorder;
+            if (groupFill) c2.fill = groupFill;
+
+            const c3 = row.getCell(3);
+            c3.value = formattedDate;
+            c3.font = ledgerFont;
+            c3.alignment = centerAlign;
+            c3.border = rowBorder;
+            if (groupFill) c3.fill = groupFill;
+
+            const c4 = row.getCell(4);
+            c4.value = entry.type;
+            c4.font = { ...ledgerFont, bold: true, color: { argb: isDebt ? 'FFB91C1C' : 'FF047857' } };
+            c4.alignment = centerAlign;
+            c4.border = rowBorder;
+            if (groupFill) c4.fill = groupFill;
+
+            const c5 = row.getCell(5);
+            c5.value = entry.signedAmount;
+            c5.numFmt = signedCurrencyFmt;
+            c5.font = { ...ledgerFont, color: { argb: isDebt ? 'FFB91C1C' : 'FF047857' } };
+            c5.alignment = rightAlign;
+            c5.border = rowBorder;
+            if (groupFill) c5.fill = groupFill;
+
+            if (isSingleEntry) {
+              const topDebtCell = employeeDebtCellMap.get(emp.id);
+              if (topDebtCell) {
+                topDebtCell.value = { formula: `'${debtSheetName}'!${c5.address}` };
+              }
+            }
+
+            debtRow++;
+          });
+
+          if (!isSingleEntry) {
+            const empLastEntryRow = debtRow - 1;
+            const balanceRow = debtWorksheet.getRow(debtRow);
+            balanceRow.height = 17;
+
+            for (let c = 1; c <= 5; c++) {
+              const cell = balanceRow.getCell(c);
+              cell.fill = subtotalFill;
+              cell.border = groupEndBorder;
+            }
+
+            balanceRow.getCell(1).value = '';
+            balanceRow.getCell(2).value = `Subtotal (${entries.length} items)`;
+            balanceRow.getCell(2).font = { ...ledgerFont, italic: true, size: 9, color: { argb: 'FF475569' } };
+            balanceRow.getCell(2).alignment = leftAlign;
+
+            balanceRow.getCell(4).value = 'Net Balance';
+            balanceRow.getCell(4).font = { ...ledgerFont, bold: true, size: 9, color: { argb: 'FF334155' } };
+            balanceRow.getCell(4).alignment = centerAlign;
+
+            const balanceAmountCell = balanceRow.getCell(5);
+            balanceAmountCell.value = { formula: `SUM(E${empFirstEntryRow}:E${empLastEntryRow})` };
+            balanceAmountCell.numFmt = signedCurrencyFmt;
+            balanceAmountCell.font = { ...ledgerFont, bold: true, color: { argb: 'FF111827' } };
+            balanceAmountCell.alignment = rightAlign;
+
+            // Link Attendance tab's Unpaid Debt cell to this employee's Net Balance cell on Debt & Payments tab
+            const topDebtCell = employeeDebtCellMap.get(emp.id);
+            if (topDebtCell) {
+              topDebtCell.value = { formula: `'${debtSheetName}'!${balanceAmountCell.address}` };
+            }
+
+            debtRow++;
+          }
+        });
+
+        if (!hasAnyLedgerEntry) {
+          const emptyRow = debtWorksheet.getRow(debtRow);
+          emptyRow.getCell(1).value = 'No unpaid debts or payment records found.';
+          emptyRow.getCell(1).font = { ...ledgerFont, italic: true, color: { argb: 'FF6B7280' } };
+          debtRow++;
+        } else {
+          const ledgerEndRow = debtRow - 1;
+          const totalLedgerRow = debtWorksheet.getRow(debtRow);
+          totalLedgerRow.height = 20;
+          const totalFill: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE5ECD0' } };
+
+          for (let c = 1; c <= 5; c++) {
+            const cell = totalLedgerRow.getCell(c);
+            cell.fill = totalFill;
+            cell.border = groupEndBorder;
+          }
+
+          debtWorksheet.mergeCells(debtRow, 1, debtRow, 4);
+          totalLedgerRow.getCell(1).value = 'TOTAL OUTSTANDING DEBT';
+          totalLedgerRow.getCell(1).font = { ...ledgerFont, bold: true, size: 10.5, color: { argb: 'FF1F2937' } };
+          totalLedgerRow.getCell(1).alignment = rightAlign;
+
+          const totalBalanceCell = totalLedgerRow.getCell(5);
+          totalBalanceCell.value = {
+            formula: `SUMIF(D${ledgerStartRow}:D${ledgerEndRow},"Debt",E${ledgerStartRow}:E${ledgerEndRow})+SUMIF(D${ledgerStartRow}:D${ledgerEndRow},"Payment",E${ledgerStartRow}:E${ledgerEndRow})`,
+          };
+          totalBalanceCell.numFmt = signedCurrencyFmt;
+          totalBalanceCell.font = { ...ledgerFont, bold: true, size: 11, color: { argb: 'FFB91C1C' } };
+          totalBalanceCell.alignment = rightAlign;
+        }
+
+        debtWorksheet.getColumn(1).width = 20;
+        debtWorksheet.getColumn(2).width = 30;
+        debtWorksheet.getColumn(3).width = 12;
+        debtWorksheet.getColumn(4).width = 12;
+        debtWorksheet.getColumn(5).width = 14;
       }
-      worksheet.getColumn(sortedTravels.length + 2).width = 18; // Total
+
+      // --- COLUMN WIDTHS ---
+      worksheet.getColumn(1).width = includeDebt ? 22 : 25;
+      for (let i = 0; i < sortedTravels.length; i++) {
+        worksheet.getColumn(i + 2).width = includeDebt ? 10.5 : 12;
+      }
+      worksheet.getColumn(earningsColIdx).width = includeDebt ? 13.5 : 18;
+
+      if (includeDebt) {
+        worksheet.getColumn(debtColIdx).width = 13.5;
+        worksheet.getColumn(netPayColIdx).width = 13.5;
+      }
 
       // --- GENERATE BLOB ---
       const buffer = await workbook.xlsx.writeBuffer();
@@ -797,7 +1094,10 @@ const Summaries: React.FC = () => {
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `JFarm_Attendance_Excel_${new Date().toISOString().split('T')[0]}.xlsx`;
+      const dateStr = new Date().toISOString().split('T')[0];
+      anchor.download = includeDebt
+        ? `JFarm_Attendance_With_Debt_${dateStr}.xlsx`
+        : `JFarm_Attendance_Excel_${dateStr}.xlsx`;
       anchor.click();
       window.URL.revokeObjectURL(url);
 
@@ -805,9 +1105,16 @@ const Summaries: React.FC = () => {
       console.error("Failed to generate Excel", e);
       alert(`Failed to generate Excel: ${e.message || e}`);
     } finally {
-      setIsGeneratingExcel(false);
+      if (includeDebt) {
+        setIsGeneratingExcelWithDebt(false);
+      } else {
+        setIsGeneratingExcel(false);
+      }
     }
   };
+
+  const handleAttendanceDownloadExcel = () => exportAttendanceExcel(false);
+  const handleAttendanceWithDebtDownloadExcel = () => exportAttendanceExcel(true);
 
   const handleEmployeeJsonDownload = () => {
     setIsGeneratingJson(true);
@@ -897,7 +1204,8 @@ const Summaries: React.FC = () => {
     isGeneratingAttendanceReportV ||
     isGeneratingDriverReport ||
     isGeneratingJson ||
-    isGeneratingExcel;
+    isGeneratingExcel ||
+    isGeneratingExcelWithDebt;
 
   const hasActiveFilters =
     selectedTravelIds.length > 0 ||
@@ -929,6 +1237,15 @@ const Summaries: React.FC = () => {
             icon: FileText,
             loading: isGeneratingExcel,
             onClick: handleAttendanceDownloadExcel,
+          },
+          {
+            id: 'excel-debt',
+            label: 'Attendance with Debt',
+            description: 'Attendance, debts & payments',
+            format: 'XLSX',
+            icon: CreditCard,
+            loading: isGeneratingExcelWithDebt,
+            onClick: handleAttendanceWithDebtDownloadExcel,
           },
           {
             id: 'att-h',
