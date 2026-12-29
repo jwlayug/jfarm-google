@@ -48,6 +48,19 @@ const Groups: React.FC = () => {
     return groups.find(g => g.id === activeGroupForTravel.id) || activeGroupForTravel;
   }, [groups, activeGroupForTravel]);
 
+  // Most recent travel for the active group (used for "Copy Last Trip")
+  const latestGroupTravel = useMemo(() => {
+    if (!liveActiveGroup) return null;
+    const groupTravels = travels
+      .filter(t => t.groupId === liveActiveGroup.id)
+      .sort((a, b) => {
+        const dateA = a.date ? new Date(a.date).getTime() : 0;
+        const dateB = b.date ? new Date(b.date).getTime() : 0;
+        return dateB - dateA;
+      });
+    return groupTravels[0] || null;
+  }, [travels, liveActiveGroup]);
+
   // Pre-compute travel counts per group
   const travelCountMap = useMemo(() => {
     const map: Record<string, number> = {};
@@ -415,6 +428,7 @@ const Groups: React.FC = () => {
         onClose={() => setIsTravelModalOpen(false)}
         onSave={handleSaveTravel}
         initialData={editingTravel}
+        latestGroupTravel={latestGroupTravel}
         group={liveActiveGroup}
         employees={employees}
         lands={lands}
@@ -427,6 +441,8 @@ const Groups: React.FC = () => {
         onClose={() => setIsTravelListOpen(false)}
         group={liveActiveGroup}
         onEditTravel={handleEditTravelFromList}
+        onAddTravel={handleAddTravel}
+        isChildModalOpen={isTravelModalOpen}
         lands={lands}
         plates={plates}
         destinations={destinations}
