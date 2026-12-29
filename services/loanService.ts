@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Loan, LoanPayment, LoanUsage } from '../types';
+import { logAuditEvent } from './auditService';
 
 const COLLECTION_NAME = 'loans';
 const EXPENSES_COLLECTION = 'expenses';
@@ -50,6 +51,15 @@ export const addLoan = async (loanData: Omit<Loan, 'id' | 'payments' | 'usages' 
     };
 
     const docRef = await addDoc(getCollectionRef(COLLECTION_NAME, farmId), newLoan);
+    void logAuditEvent({
+      action: 'create',
+      collection: COLLECTION_NAME,
+      entity: 'Loans',
+      recordId: docRef.id,
+      summary: `Added Loan "${loanData.description}" (₱${loanData.totalAmount.toLocaleString()})`,
+      farmId: farmId ?? null,
+      metadata: newLoan as Record<string, any>,
+    });
     return { id: docRef.id, ...newLoan };
   } catch (error) {
     console.error("Error adding loan: ", error);
@@ -93,6 +103,15 @@ export const updateLoan = async (id: string, data: Partial<Loan>, farmId?: strin
     const now = new Date().toISOString();
 
     await updateDoc(loanRef, { ...data, updatedAt: now });
+    void logAuditEvent({
+      action: 'update',
+      collection: COLLECTION_NAME,
+      entity: 'Loans',
+      recordId: id,
+      summary: `Updated Loan${data.description ? ` "${data.description}"` : ''}`,
+      farmId: farmId ?? null,
+      metadata: data as Record<string, any>,
+    });
   } catch (error) {
     console.error("Error updating loan: ", error);
     throw error;
@@ -148,6 +167,15 @@ export const addLoanPayment = async (loanId: string, payment: Omit<LoanPayment, 
         paid: isPaid,
         updatedAt: now
       });
+      void logAuditEvent({
+        action: 'update',
+        collection: COLLECTION_NAME,
+        entity: 'Loans',
+        recordId: loanId,
+        summary: `Added Loan Payment ₱${payment.amount.toLocaleString()} for "${loanData.description}"`,
+        farmId: farmId ?? null,
+        metadata: { paymentAmount: payment.amount, paymentDate: payment.paymentDate },
+      });
     }
   } catch (error) {
     console.error("Error adding payment: ", error);
@@ -196,6 +224,15 @@ export const addLoanUsage = async (loanId: string, usage: Omit<LoanUsage, 'id' |
         usages: updatedUsages,
         updatedAt: now
       });
+      void logAuditEvent({
+        action: 'update',
+        collection: COLLECTION_NAME,
+        entity: 'Loans',
+        recordId: loanId,
+        summary: `Added Loan Usage "${usage.description}" (₱${usage.amount.toLocaleString()}) on "${loanData.description}"`,
+        farmId: farmId ?? null,
+        metadata: { usageAmount: usage.amount, usageDate: usage.usageDate },
+      });
     }
   } catch (error) {
     console.error("Error adding usage: ", error);
@@ -238,6 +275,14 @@ export const deleteLoanUsage = async (loanId: string, usageId: string, farmId?: 
         await updateDoc(loanRef, {
           usages: updatedUsages,
           updatedAt: now
+        });
+        void logAuditEvent({
+          action: 'delete',
+          collection: COLLECTION_NAME,
+          entity: 'Loans',
+          recordId: loanId,
+          summary: `Deleted Loan Usage "${usageToDelete.description}" (₱${usageToDelete.amount.toLocaleString()}) from "${loanData.description}"`,
+          farmId: farmId ?? null,
         });
       }
     }
@@ -289,6 +334,14 @@ export const deleteLoanPayment = async (loanId: string, paymentId: string, farmI
           paid: isPaid,
           updatedAt: now
         });
+        void logAuditEvent({
+          action: 'delete',
+          collection: COLLECTION_NAME,
+          entity: 'Loans',
+          recordId: loanId,
+          summary: `Deleted Loan Payment ₱${paymentToDelete.amount.toLocaleString()} from "${loanData.description}"`,
+          farmId: farmId ?? null,
+        });
       }
     }
   } catch (error) {
@@ -316,6 +369,14 @@ export const deleteLoan = async (id: string, farmId?: string | null): Promise<vo
 
     // 2. Delete the loan document itself
     await deleteDoc(getDocRef(COLLECTION_NAME, id, farmId));
+    void logAuditEvent({
+      action: 'delete',
+      collection: COLLECTION_NAME,
+      entity: 'Loans',
+      recordId: id,
+      summary: `Deleted Loan (${id})`,
+      farmId: farmId ?? null,
+    });
   } catch (error) {
     console.error("Service Error: Error deleting loan: ", error);
     throw error;
@@ -382,6 +443,15 @@ export const renewLoan = async (id: string, newDueDate: string, renewalPaymentAm
         payments: newPayments, // Clear payments
         usages: newUsages, // Reset usages, but add the renewal deduction if any
         updatedAt: now
+      });
+      void logAuditEvent({
+        action: 'update',
+        collection: COLLECTION_NAME,
+        entity: 'Loans',
+        recordId: id,
+        summary: `Renewed Loan "${loanData.description}" (Due: ${newDueDate})`,
+        farmId: farmId ?? null,
+        metadata: { newDueDate, renewalPaymentAmount },
       });
     }
   } catch (error) {

@@ -4,6 +4,7 @@ import { useFarmData } from '../../context/FarmContext';
 import { writeBatch, doc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { addFarm } from '../../services/farmService';
+import { logAuditEvent } from '../../services/auditService';
 
 interface MigrateFarmModalProps {
     isOpen: boolean;
@@ -114,6 +115,16 @@ const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) 
             if (selectedItems.drivers) addToBatch('drivers', dataToMigrate.drivers); // Drivers depend on Employees
 
             await batch.commit();
+
+            void logAuditEvent({
+                action: 'migrate',
+                collection: 'farms',
+                entity: 'Migration',
+                recordId: newFarmId,
+                summary: `Migrated season data to new farm "${newFarmName}"`,
+                farmId: newFarmId,
+                metadata: { selectedItems },
+            });
 
             // 4. Show Success State
             setIsSuccess(true);

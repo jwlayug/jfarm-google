@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Farm } from '../types';
+import { logAuditEvent } from './auditService';
 
 const COLLECTION_NAME = 'farms';
 
@@ -29,6 +30,15 @@ export const addFarm = async (name: string): Promise<Farm> => {
     };
     
     const docRef = await addDoc(collection(db, COLLECTION_NAME), farmData);
+    void logAuditEvent({
+      action: 'create',
+      collection: COLLECTION_NAME,
+      entity: 'Farms',
+      recordId: docRef.id,
+      summary: `Created Farm "${name}"`,
+      farmId: docRef.id,
+      metadata: farmData,
+    });
     return { id: docRef.id, ...farmData };
   } catch (error) {
     console.error("Error adding farm: ", error);
@@ -87,6 +97,14 @@ export const deleteFarm = async (farmId: string): Promise<void> => {
 
     // 2. Delete the farm document itself
     await deleteDoc(doc(db, COLLECTION_NAME, farmId));
+    void logAuditEvent({
+      action: 'delete',
+      collection: COLLECTION_NAME,
+      entity: 'Farms',
+      recordId: farmId,
+      summary: `Deleted Farm (${farmId})`,
+      farmId: null,
+    });
     
   } catch (error) {
     console.error("Error deleting farm: ", error);

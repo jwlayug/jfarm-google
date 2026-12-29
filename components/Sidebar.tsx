@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   LayoutDashboard, Users, Layers, Car, CreditCard, Map,
   Hash, Navigation, Receipt, Landmark, FileText, Settings,
-  Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag, Wallet2
+  Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag, Wallet2, Activity
 } from 'lucide-react';
 
 import { auth } from '../lib/firebase';
@@ -220,6 +220,19 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
           <div className="mx-6 my-4 border-t border-sage-500 shrink-0"></div>
 
           <div className="shrink-0 pb-safe space-y-1">
+            {permissions.canEdit && (
+              <SidebarItem
+                icon={Activity}
+                label="Audit"
+                active={isActive('/audit')}
+                onClick={() => {
+                  navigate('/audit');
+                  if (window.innerWidth < 1024) {
+                    setIsOpen(false);
+                  }
+                }}
+              />
+            )}
             <SidebarItem
               icon={ShoppingBag}
               label="Store"

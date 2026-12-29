@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
-import { orderBy } from 'firebase/firestore';
+import { orderBy, limit } from 'firebase/firestore';
 import { FirestoreService } from '../lib/FirestoreService';
 import { getFarms, addFarm, deleteFarm } from '../services/farmService';
 import { getUserAccess } from '../services/permissionService';
@@ -9,7 +9,7 @@ import {
   Employee, Group, Travel, Land, Plate,
   Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
   PermissionContext, UserFarmAccess, Work, WorkEmployee, LandExpense, StoreItem, StorePurchase, StoreReceipt,
-  Budget, BudgetUsage
+  Budget, BudgetUsage, AuditLog
 } from '../types';
 
 interface FarmContextType {
@@ -38,6 +38,7 @@ interface FarmContextType {
   storeReceipts: StoreReceipt[];
   budgets: Budget[];
   budgetUsages: BudgetUsage[];
+  auditLogs: AuditLog[];
 
   // Permissions
   permissions: PermissionContext;
@@ -109,6 +110,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [storeReceipts, setStoreReceipts] = useState<StoreReceipt[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [budgetUsages, setBudgetUsages] = useState<BudgetUsage[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
   const [loadingState, setLoadingState] = useState({
     farms: true,
@@ -255,6 +257,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStoreReceipts([]);
     setBudgets([]);
     setBudgetUsages([]);
+    setAuditLogs([]);
 
     setActiveFarmId(id);
     if (id) localStorage.setItem('activeFarmId', id);
@@ -301,27 +304,29 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // --- 2. Dynamic Services ---
   const services = useMemo(() => {
     const getPath = (col: string) => activeFarmId ? `farms/${activeFarmId}/${col}` : col;
+    const opts = { farmId: activeFarmId };
 
     return {
-      employees: new FirestoreService<Employee>(getPath('employees')),
-      groups: new FirestoreService<Group>(getPath('groups')),
-      travels: new FirestoreService<Travel>(getPath('travels')),
-      lands: new FirestoreService<Land>(getPath('lands')),
-      plates: new FirestoreService<Plate>(getPath('plates')),
-      destinations: new FirestoreService<Destination>(getPath('destinations')),
-      drivers: new FirestoreService<Driver>(getPath('drivers')),
-      debts: new FirestoreService<Debt>(getPath('debts')),
-      expenses: new FirestoreService<OtherExpense>(getPath('expenses')),
-      landExpenses: new FirestoreService<LandExpense>(getPath('landExpenses')),
-      loans: new FirestoreService<Loan>(getPath('loans')),
-      computations: new FirestoreService<CalculatorComputation>(getPath('computations')),
-      works: new FirestoreService<Work>(getPath('works')),
-      workEmployees: new FirestoreService<WorkEmployee>(getPath('workEmployees')),
-      storeItems: new FirestoreService<StoreItem>(getPath('storeItems')),
-      storePurchases: new FirestoreService<StorePurchase>(getPath('storePurchases')),
-      storeReceipts: new FirestoreService<StoreReceipt>(getPath('storeReceipts')),
-      budgets: new FirestoreService<Budget>(getPath('budgets')),
-      budgetUsages: new FirestoreService<BudgetUsage>(getPath('budgetUsages')),
+      employees: new FirestoreService<Employee>(getPath('employees'), opts),
+      groups: new FirestoreService<Group>(getPath('groups'), opts),
+      travels: new FirestoreService<Travel>(getPath('travels'), opts),
+      lands: new FirestoreService<Land>(getPath('lands'), opts),
+      plates: new FirestoreService<Plate>(getPath('plates'), opts),
+      destinations: new FirestoreService<Destination>(getPath('destinations'), opts),
+      drivers: new FirestoreService<Driver>(getPath('drivers'), opts),
+      debts: new FirestoreService<Debt>(getPath('debts'), opts),
+      expenses: new FirestoreService<OtherExpense>(getPath('expenses'), opts),
+      landExpenses: new FirestoreService<LandExpense>(getPath('landExpenses'), opts),
+      loans: new FirestoreService<Loan>(getPath('loans'), opts),
+      computations: new FirestoreService<CalculatorComputation>(getPath('computations'), opts),
+      works: new FirestoreService<Work>(getPath('works'), opts),
+      workEmployees: new FirestoreService<WorkEmployee>(getPath('workEmployees'), opts),
+      storeItems: new FirestoreService<StoreItem>(getPath('storeItems'), opts),
+      storePurchases: new FirestoreService<StorePurchase>(getPath('storePurchases'), opts),
+      storeReceipts: new FirestoreService<StoreReceipt>(getPath('storeReceipts'), opts),
+      budgets: new FirestoreService<Budget>(getPath('budgets'), opts),
+      budgetUsages: new FirestoreService<BudgetUsage>(getPath('budgetUsages'), opts),
+      auditLogs: new FirestoreService<AuditLog>(getPath('auditLogs'), { farmId: activeFarmId, enableAudit: false }),
     };
   }, [activeFarmId]);
 
@@ -334,7 +339,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
       setWorks([]); setWorkEmployees([]); setLandExpenses([]);
       setStoreItems([]); setStorePurchases([]); setStoreReceipts([]);
-      setBudgets([]); setBudgetUsages([]);
+      setBudgets([]); setBudgetUsages([]); setAuditLogs([]);
       setLoadingState(prev => ({
         ...prev,
         employees: false, groups: false, travels: false, lands: false,
@@ -436,6 +441,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       [orderBy('createdAt', 'desc')]
     );
 
+    const unsubAuditLogs = services.auditLogs.subscribe(
+      data => setAuditLogs(data),
+      err => console.warn('Audit log subscription error:', err),
+      [orderBy('timestamp', 'desc'), limit(500)]
+    );
+
     const unsubLn = services.loans.subscribe(
       data => {
         const sortedLoans = data.sort((a, b) => {
@@ -460,7 +471,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubExp(); unsubLn(); unsubComp();
       unsubWorks(); unsubWorkEmps(); unsubLandExp();
       unsubStoreItems(); unsubStorePurchases(); unsubStoreReceipts();
-      unsubBudgets(); unsubBudgetUsages();
+      unsubBudgets(); unsubBudgetUsages(); unsubAuditLogs();
     };
   }, [services, permissions.canView]);
 
@@ -470,7 +481,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     farms, activeFarmId, setActiveFarmId: handleSetActiveFarm, createFarm: handleCreateFarm, removeFarm: handleRemoveFarm,
     employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
     landExpenses, storeItems, storePurchases, storeReceipts,
-    budgets, budgetUsages,
+    budgets, budgetUsages, auditLogs,
     isLoading,
     error,
     services,

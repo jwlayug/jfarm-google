@@ -28,6 +28,7 @@ import Combine from './pages/Combine';
 import CalendarPage from './pages/Calendar';
 import Work from './pages/Work';
 import Store from './pages/Store';
+import Audit from './pages/Audit';
 import WordConverter from './pages/WordConverter';
 
 // Inner App Component to use Context
@@ -95,6 +96,7 @@ const MainApp = () => {
             <Route path="/budgeting" element={<AdminRoute><Budgeting /></AdminRoute>} />
 
             <Route path="/work" element={<AdminRoute><Work /></AdminRoute>} />
+            <Route path="/audit" element={<AdminRoute><Audit /></AdminRoute>} />
             <Route path="/store" element={<StoreRoute><Store /></StoreRoute>} />
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />
 

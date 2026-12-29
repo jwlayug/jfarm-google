@@ -9,6 +9,7 @@ import { useFarmData } from '../context/FarmContext';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 import MigrateFarmModal from '../components/modals/MigrateFarmModal';
 import UserManagementPanel from '../components/UserManagementPanel';
+import { logAuditEvent } from '../services/auditService';
 
 const COLLECTIONS = [
   'employees',
@@ -443,6 +444,13 @@ const Settings: React.FC = () => {
           await batch.commit();
         }
       }
+      void logAuditEvent({
+        action: 'reset',
+        collection: 'system',
+        entity: 'Database',
+        summary: `Reset all database records for "${activeFarmName}"`,
+        farmId: activeFarmId,
+      });
       setStatusMsg({ type: 'success', text: `All data for ${activeFarmName} has been reset.` });
       setIsDeleteRootModalOpen(false);
     } catch (error: any) {
@@ -515,6 +523,14 @@ const Settings: React.FC = () => {
             await batch.commit();
           }
         }
+        void logAuditEvent({
+          action: 'restore',
+          collection: 'system',
+          entity: 'Restore',
+          summary: `Restored backup "${file.name}" into "${activeFarmName}"`,
+          farmId: activeFarmId,
+          metadata: { fileName: file.name },
+        });
         setStatusMsg({ type: 'success', text: `Data restored successfully to ${activeFarmName}.` });
       } catch (error: any) {
         setStatusMsg({ type: 'error', text: error.message || 'Invalid file or restore failed.' });

@@ -10,6 +10,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { UserFarmAccess } from '../types';
+import { logAuditEvent } from './auditService';
 
 const COLLECTION_NAME = 'userFarmAccess';
 
@@ -36,9 +37,18 @@ export const getAllUserAccess = async (): Promise<UserFarmAccess[]> => {
 
 export const grantAccess = async (access: Omit<UserFarmAccess, 'id' | 'createdAt'>) => {
   try {
-    await addDoc(collection(db, COLLECTION_NAME), {
+    const ref = await addDoc(collection(db, COLLECTION_NAME), {
       ...access,
       createdAt: new Date().toISOString()
+    });
+    void logAuditEvent({
+      action: 'access',
+      collection: COLLECTION_NAME,
+      entity: 'User Access',
+      recordId: ref.id,
+      summary: `Granted ${access.role} access to ${access.email || access.userId}`,
+      farmId: access.farmId === 'ROOT' ? null : access.farmId,
+      metadata: access,
     });
   } catch (error) {
     console.error("Error granting access:", error);
@@ -49,6 +59,13 @@ export const grantAccess = async (access: Omit<UserFarmAccess, 'id' | 'createdAt
 export const revokeAccess = async (accessId: string) => {
   try {
     await deleteDoc(doc(db, COLLECTION_NAME, accessId));
+    void logAuditEvent({
+      action: 'access',
+      collection: COLLECTION_NAME,
+      entity: 'User Access',
+      recordId: accessId,
+      summary: `Revoked user access (${accessId})`,
+    });
   } catch (error) {
     console.error("Error revoking access:", error);
     throw error;
@@ -58,6 +75,14 @@ export const revokeAccess = async (accessId: string) => {
 export const updateAccessRole = async (accessId: string, role: 'admin' | 'viewer' | 'store_owner') => {
   try {
     await updateDoc(doc(db, COLLECTION_NAME, accessId), { role });
+    void logAuditEvent({
+      action: 'access',
+      collection: COLLECTION_NAME,
+      entity: 'User Access',
+      recordId: accessId,
+      summary: `Updated user access role to ${role}`,
+      metadata: { role },
+    });
   } catch (error) {
     console.error("Error updating access role:", error);
     throw error;

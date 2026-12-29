@@ -353,3 +353,35 @@ export interface BudgetUsage {
   usageDate: string; // ISO Date YYYY-MM-DD
   createdAt: string;
 }
+
+// --- Audit Trail Types ---
+
+export type AuditAction =
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'restore'
+  | 'reset'
+  | 'migrate'
+  | 'access'
+  | 'auth';
+
+export interface AuditChange {
+  from?: any;
+  to?: any;
+}
+
+export interface AuditLog {
+  id: string;
+  action: AuditAction;
+  entity: string;
+  collection: string;
+  recordId?: string;
+  summary: string;
+  userId: string;
+  userEmail: string;
+  farmId: string | null;
+  timestamp: string; // ISO DateTime string
+  changes?: Record<string, AuditChange>;
+  metadata?: Record<string, any>;
+}
