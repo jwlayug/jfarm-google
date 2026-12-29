@@ -88,6 +88,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeFarmId, setActiveFarmId] = useState<string | null>(() => localStorage.getItem('activeFarmId'));
   const [userAccess, setUserAccess] = useState<UserFarmAccess[]>([]);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [isAccessLoaded, setIsAccessLoaded] = useState(false);
 
   // --- Data State ---
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -131,6 +132,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const unsubscribe = onAppAuthStateChanged(async (user) => {
       if (user) {
+        setIsAccessLoaded(false);
         setCurrentUserId(user.uid);
         try {
           const accessRecords = await getUserAccess(user.uid);
@@ -138,10 +140,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (e) {
           console.error("Failed to fetch permissions", e);
           setError(e as Error);
+        } finally {
+          setIsAccessLoaded(true);
         }
       } else {
         setCurrentUserId(null);
         setUserAccess([]);
+        setIsAccessLoaded(true);
       }
     });
     return () => unsubscribe();
@@ -193,6 +198,8 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // --- 1. Fetch Farms on Load ---
   useEffect(() => {
+    if (!isAccessLoaded) return;
+
     const initFarms = async () => {
       try {
         const fetchedFarms = await getFarms();
@@ -206,7 +213,6 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setFarms(visibleFarms);
 
         // If we have an active ID in local storage but it's not in the visible list, reset
-        // Unless we are waiting for permissions to load? No, visibleFarms is derived from permissions.
         if (activeFarmId && !visibleFarms.find(f => f.id === activeFarmId)) {
           if (visibleFarms.length > 0) {
             setActiveFarmId(visibleFarms[0].id);
@@ -225,14 +231,12 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (e) {
         console.error("Failed to fetch farms", e);
         setError(e as Error);
+        loaded('farms');
       }
     };
 
-    // Only fetch if we have processed user access (or determined no user)
-    if (currentUserId !== undefined) {
-      initFarms();
-    }
-  }, [permissions.isAdmin, permissions.accessibleFarmIds.join(',')]);
+    initFarms();
+  }, [isAccessLoaded, permissions.isAdmin, permissions.accessibleFarmIds.join(',')]);
   // Re-run when permission structure changes
 
   // Handler to switch farms
@@ -474,7 +478,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [services, permissions.canView]);
 
-  const isLoading = Object.values(loadingState).some(s => s);
+  const isLoading = !isAccessLoaded || Object.values(loadingState).some(s => s);
 
   const value = {
     farms, activeFarmId, setActiveFarmId: handleSetActiveFarm, createFarm: handleCreateFarm, removeFarm: handleRemoveFarm,
