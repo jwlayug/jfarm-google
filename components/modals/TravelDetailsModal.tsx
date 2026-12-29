@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Map, User, Truck, TrendingUp, TrendingDown, DollarSign, Calendar, Navigation, FileText } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Map, User, Truck, TrendingUp, TrendingDown, DollarSign, Navigation, FileText, UserCheck, UserX } from 'lucide-react';
 import { Travel, Group, Employee, Land, Plate, Destination, Driver } from '../../types';
 
 interface TravelDetailsModalProps {
@@ -25,6 +25,14 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
    destinations,
    drivers
 }) => {
+   const [attendanceTab, setAttendanceTab] = useState<'attended' | 'absent'>('attended');
+
+   useEffect(() => {
+      if (isOpen) {
+         setAttendanceTab('attended');
+      }
+   }, [isOpen, travel?.id]);
+
    if (!isOpen || !travel) return null;
 
    // --- Helpers ---
@@ -57,11 +65,25 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
 
    const netIncome = totalIncome - totalExpenses;
 
-   // Attendance
-   const presentStaff = travel.attendance?.filter(a => a.present) || [];
-   const staffMembers = presentStaff
-      .map(a => employees.find(e => e.id === a.employeeId))
-      .filter(Boolean) as Employee[];
+   // Attendance (Attended & Absent)
+   const presentIds = new Set((travel.attendance || []).filter(a => a.present).map(a => a.employeeId));
+   const absentIdSet = new Set<string>(
+      (travel.attendance || []).filter(a => !a.present).map(a => a.employeeId)
+   );
+   (group?.employees || []).forEach(empId => {
+      if (!presentIds.has(empId)) {
+         absentIdSet.add(empId);
+      }
+   });
+
+   const resolveMembers = (ids: Iterable<string>) =>
+      Array.from(ids)
+         .map(id => employees.find(e => e.id === id))
+         .filter(Boolean)
+         .sort((a, b) => (a as Employee).name.localeCompare((b as Employee).name)) as Employee[];
+
+   const staffMembers = resolveMembers(presentIds);
+   const absentMembers = resolveMembers(absentIdSet);
 
    return (
       <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
@@ -132,7 +154,9 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
                      <div className="bg-gray-50 p-3 rounded-lg">
                         <p className="text-xs text-gray-400 uppercase font-bold mb-1">Group</p>
                         <p className="font-medium text-gray-800">{group?.name || 'Unknown Group'}</p>
-                        <p className="text-gray-500 text-xs">{staffMembers.length} members present</p>
+                        <p className="text-gray-500 text-xs">
+                           {staffMembers.length} present · {absentMembers.length} absent
+                        </p>
                      </div>
                   </div>
                </section>
@@ -204,21 +228,74 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
                   </section>
                </div>
 
-               {/* Staff List */}
+               {/* Attendance Tabs (Attended / Absent) */}
                <section>
-                  <h3 className="text-sm font-bold text-sage-700 mb-3 flex items-center gap-2">
-                     <User size={16} /> Attendance ({staffMembers.length})
-                  </h3>
-                  <div className="bg-sage-50 p-4 rounded-xl border border-sage-100">
-                     <div className="flex flex-wrap gap-2">
-                        {staffMembers.length > 0 ? staffMembers.map(emp => (
-                           <span key={emp.id} className="bg-white border border-sage-200 text-sage-700 px-3 py-1 rounded-full text-xs font-medium shadow-sm">
-                              {emp.name}
-                           </span>
-                        )) : (
-                           <span className="text-gray-400 text-sm italic">No staff recorded present.</span>
-                        )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                     <h3 className="text-sm font-bold text-sage-700 flex items-center gap-2">
+                        <User size={16} /> Attendance ({staffMembers.length + absentMembers.length})
+                     </h3>
+
+                     <div className="inline-flex rounded-xl bg-sage-100/80 p-1 border border-sage-200/70" role="tablist" aria-label="Attendance status">
+                        <button
+                           type="button"
+                           role="tab"
+                           aria-selected={attendanceTab === 'attended'}
+                           onClick={() => setAttendanceTab('attended')}
+                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                              attendanceTab === 'attended'
+                                 ? 'bg-white text-emerald-700 shadow-sm'
+                                 : 'text-sage-600 hover:text-sage-900'
+                           }`}
+                        >
+                           <UserCheck size={13} />
+                           Attended ({staffMembers.length})
+                        </button>
+                        <button
+                           type="button"
+                           role="tab"
+                           aria-selected={attendanceTab === 'absent'}
+                           onClick={() => setAttendanceTab('absent')}
+                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                              attendanceTab === 'absent'
+                                 ? 'bg-white text-rose-600 shadow-sm'
+                                 : 'text-sage-600 hover:text-sage-900'
+                           }`}
+                        >
+                           <UserX size={13} />
+                           Absent ({absentMembers.length})
+                        </button>
                      </div>
+                  </div>
+
+                  <div
+                     role="tabpanel"
+                     className={`p-4 rounded-xl border ${
+                        attendanceTab === 'attended'
+                           ? 'bg-sage-50 border-sage-100'
+                           : 'bg-rose-50/40 border-rose-100'
+                     }`}
+                  >
+                     {attendanceTab === 'attended' ? (
+                        <div className="flex flex-wrap gap-2">
+                           {staffMembers.length > 0 ? staffMembers.map(emp => (
+                              <span key={emp.id} className="bg-white border border-emerald-200 text-emerald-800 px-3 py-1 rounded-full text-xs font-medium shadow-sm">
+                                 {emp.name}
+                              </span>
+                           )) : (
+                              <span className="text-gray-400 text-sm italic">No staff recorded present.</span>
+                           )}
+                        </div>
+                     ) : (
+                        <div className="flex flex-wrap gap-2">
+                           {absentMembers.length > 0 ? absentMembers.map(emp => (
+                              <span key={emp.id} className="bg-white border border-rose-200 text-rose-700 px-3 py-1 rounded-full text-xs font-medium shadow-sm">
+                                 {emp.name}
+                              </span>
+                           )) : (
+                              <span className="text-gray-500 text-sm italic">All group members attended this travel.</span>
+                           )}
+                        </div>
+                     )}
                   </div>
                </section>
             </div>
