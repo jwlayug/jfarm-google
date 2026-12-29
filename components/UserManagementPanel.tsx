@@ -79,48 +79,54 @@ const UserManagementPanel: React.FC = () => {
    };
 
    return (
-      <div className="bg-white rounded-xl shadow-sm border border-sage-100 p-6 animate-in fade-in slide-in-from-bottom-4">
-         <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-sage-700 flex items-center gap-2">
-               <Users size={20} /> User Access Management
-            </h2>
-            <span className="text-xs bg-sage-100 text-sage-600 px-2 py-1 rounded-full font-medium border border-sage-200">
+      <div className="bg-white rounded-2xl shadow-sm border border-sage-200/70 p-6 animate-in fade-in slide-in-from-bottom-4">
+         <div className="flex items-center justify-between mb-5">
+            <div>
+               <h2 className="text-base font-bold text-sage-900 flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center">
+                     <Users size={16} />
+                  </span>
+                  User Access Management
+               </h2>
+               <p className="text-xs text-sage-500 mt-1">Control per-farm access roles for team members.</p>
+            </div>
+            <span className="text-[10px] font-semibold uppercase tracking-wider bg-sage-100 text-sage-600 px-2.5 py-1 rounded-full border border-sage-200/80">
                Admin Only
             </span>
          </div>
 
          {/* Add User Form */}
-         <form onSubmit={handleAddUser} className="mb-8 bg-sage-50 p-4 rounded-lg border border-sage-200">
-            <h3 className="text-sm font-bold text-sage-700 mb-3">Grant New Access</h3>
+         <form onSubmit={handleAddUser} className="mb-6 bg-sage-50/60 p-4 rounded-2xl border border-sage-200/70">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-sage-500 mb-3">Grant New Access</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                <div className="lg:col-span-1">
-                  <label className="block text-xs text-sage-500 mb-1">User UID *</label>
+                  <label className="block text-[11px] font-semibold text-sage-500 mb-1">User UID *</label>
                   <input
                      type="text"
                      required
                      value={newUserId}
                      onChange={e => setNewUserId(e.target.value)}
                      placeholder="Firebase UID"
-                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400"
+                     className="w-full px-3 py-2 text-xs bg-white border border-sage-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 transition-all"
                   />
                </div>
                <div className="lg:col-span-1">
-                  <label className="block text-xs text-sage-500 mb-1">Email (Optional)</label>
+                  <label className="block text-[11px] font-semibold text-sage-500 mb-1">Email (Optional)</label>
                   <input
                      type="email"
                      value={newEmail}
                      onChange={e => setNewEmail(e.target.value)}
                      placeholder="user@example.com"
-                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400"
+                     className="w-full px-3 py-2 text-xs bg-white border border-sage-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 transition-all"
                   />
                </div>
                <div className="lg:col-span-1">
-                  <label className="block text-xs text-sage-500 mb-1">Farm Scope *</label>
+                  <label className="block text-[11px] font-semibold text-sage-500 mb-1">Farm Scope *</label>
                   <select
                      required
                      value={newFarmId}
                      onChange={e => setNewFarmId(e.target.value)}
-                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 bg-white"
+                     className="w-full px-3 py-2 text-xs border border-sage-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 bg-white transition-all"
                   >
                      <option value="">Select Farm</option>
                      <option value="ROOT" className="font-bold text-red-600">ROOT (Global Admin)</option>
@@ -128,12 +134,12 @@ const UserManagementPanel: React.FC = () => {
                   </select>
                </div>
                <div className="lg:col-span-1">
-                  <label className="block text-xs text-sage-500 mb-1">Role *</label>
+                  <label className="block text-[11px] font-semibold text-sage-500 mb-1">Role *</label>
                   <select
                      required
                      value={newRole}
                      onChange={e => setNewRole(e.target.value as any)}
-                     className="w-full px-3 py-2 text-xs border border-sage-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sage-400 bg-white"
+                     className="w-full px-3 py-2 text-xs border border-sage-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 bg-white transition-all"
                   >
                      <option value="viewer">Viewer</option>
                      <option value="admin">Admin</option>
@@ -144,9 +150,9 @@ const UserManagementPanel: React.FC = () => {
                   <button
                      type="submit"
                      disabled={isAdding}
-                     className="w-full bg-sage-600 text-white py-2 rounded-lg text-xs font-bold hover:bg-sage-700 transition-colors flex items-center justify-center gap-2"
+                     className="w-full bg-sage-700 text-white py-2 rounded-xl text-xs font-semibold hover:bg-sage-800 transition-colors flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                   >
-                     {isAdding ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Grant
+                     {isAdding ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Grant Access
                   </button>
                </div>
             </div>
@@ -156,10 +162,10 @@ const UserManagementPanel: React.FC = () => {
          {isLoading ? (
             <div className="text-center py-8"><Loader2 size={24} className="animate-spin mx-auto text-sage-400" /></div>
          ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-xl border border-sage-100">
                <table className="w-full text-left border-collapse">
                   <thead>
-                     <tr className="bg-white border-b border-sage-100 text-xs font-bold text-sage-500 uppercase">
+                     <tr className="bg-sage-50/60 border-b border-sage-100 text-[11px] font-semibold text-sage-500 uppercase tracking-wider">
                         <th className="px-4 py-3">User</th>
                         <th className="px-4 py-3">Scope</th>
                         <th className="px-4 py-3">Role</th>

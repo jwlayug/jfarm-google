@@ -1,9 +1,11 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { Settings as SettingsIcon, Moon, Bell, User, Database, Download, Trash2, Upload, Loader2, AlertTriangle, CheckCircle, Cloud, Sprout, Shield } from 'lucide-react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import {
+  Database, Download, Trash2, Upload, Loader2, AlertTriangle, CheckCircle,
+  Cloud, Sprout, ArrowRight, FolderOpen, ShieldAlert, X
+} from 'lucide-react';
 import { collection, getDocs, writeBatch, doc, query } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useFarmData } from '../context/FarmContext';
-import { format } from 'date-fns';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 import MigrateFarmModal from '../components/modals/MigrateFarmModal';
 import UserManagementPanel from '../components/UserManagementPanel';
@@ -54,6 +56,20 @@ const Settings: React.FC = () => {
   const [isMigrateModalOpen, setIsMigrateModalOpen] = useState(false);
 
   const activeFarmName = farms.find(f => f.id === activeFarmId)?.name || 'ROOT';
+
+  const totalRecordCount = useMemo(() => {
+    return (
+      employees.length + groups.length + travels.length + lands.length +
+      plates.length + destinations.length + drivers.length + debts.length +
+      expenses.length + loans.length + works.length + workEmployees.length +
+      computations.length + landExpenses.length + storeItems.length +
+      storePurchases.length + storeReceipts.length + budgets.length + budgetUsages.length
+    );
+  }, [
+    employees, groups, travels, lands, plates, destinations, drivers, debts,
+    expenses, loans, works, workEmployees, computations, landExpenses,
+    storeItems, storePurchases, storeReceipts, budgets, budgetUsages
+  ]);
 
   // Helper: Get collection ref based on current context (Farm or Root)
   // Used for Delete All (Reset) to ensure we target the DB directly
@@ -510,210 +526,277 @@ const Settings: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-sage-800">Settings</h1>
-        <p className="text-sage-500 text-sm">Manage your application preferences and data.</p>
-      </div>
-
-      {/* --- ADMIN USER MANAGEMENT --- */}
-      {permissions.isAdmin && (
-        <section>
-          <UserManagementPanel />
-        </section>
-      )}
-
-      {/* --- DATABASE MANAGEMENT SECTION --- */}
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <h2 className="text-lg font-bold text-sage-700 flex items-center gap-2">
-            <Database size={20} /> Database Management
-          </h2>
-          <span className="text-xs bg-sage-100 text-sage-600 px-2 py-1 rounded-full font-medium border border-sage-200">
-            Scope: {activeFarmName}
-          </span>
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-sage-900 tracking-tight">Settings</h1>
+          <p className="text-sage-500 text-sm mt-0.5">
+            Manage backups, season migrations, and workspace access.
+          </p>
         </div>
 
-        {statusMsg && (
-          <div className={`mb-4 p-3 rounded-lg text-sm flex items-center gap-2 font-medium
-              ${statusMsg.type === 'success' ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}
-            `}>
-            {statusMsg.type === 'success' ? <CheckCircle size={16} /> : <AlertTriangle size={16} />}
-            {statusMsg.text}
+        <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl bg-white border border-sage-200/80 shadow-sm self-start sm:self-auto">
+          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+          <div className="text-xs">
+            <span className="text-sage-400 font-medium">Active Scope: </span>
+            <span className="font-bold text-sage-900">{activeFarmName}</span>
+            <span className="text-sage-300 mx-1.5">·</span>
+            <span className="text-sage-500 tabular-nums">{totalRecordCount.toLocaleString()} records</span>
           </div>
-        )}
+        </div>
+      </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Status Notification */}
+      {statusMsg && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-2xl text-sm flex items-center justify-between gap-3 font-medium border animate-in fade-in duration-200 ${
+            statusMsg.type === 'success'
+              ? 'bg-emerald-50/80 text-emerald-800 border-emerald-200/80'
+              : 'bg-rose-50/80 text-rose-800 border-rose-200/80'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            {statusMsg.type === 'success'
+              ? <CheckCircle size={17} className="text-emerald-600 shrink-0" />
+              : <AlertTriangle size={17} className="text-rose-600 shrink-0" />
+            }
+            <span className="truncate">{statusMsg.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusMsg(null)}
+            className="p-1 rounded-lg hover:bg-black/5 transition-colors shrink-0"
+            aria-label="Dismiss message"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
+      {/* --- BACKUP & RECOVERY --- */}
+      <section className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-sage-400 flex items-center gap-2">
+            <Database size={14} className="text-sage-500" /> Backup & Recovery
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Backup to Drive Card */}
           {permissions.canEdit && (
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow relative overflow-hidden group">
-              <div className="absolute top-0 left-0 w-full h-1 bg-blue-500"></div>
-              <div className="p-4 bg-blue-50 text-blue-600 rounded-full mb-4 group-hover:scale-110 transition-transform">
-                <Cloud size={32} />
+            <div className="bg-white p-5 rounded-2xl border border-sage-200/70 hover:border-sage-300 transition-all flex flex-col justify-between gap-4 shadow-sm">
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                    <Cloud size={20} />
+                  </div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100">
+                    Cloud Sync
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-sage-900 text-sm">Google Drive Backup</h3>
+                  <p className="text-xs text-sage-500 mt-1 leading-relaxed">
+                    Upload a JSON snapshot of <span className="font-medium text-sage-700">{activeFarmName}</span> to Drive.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-bold text-sage-800 mb-2">Backup to Drive</h3>
-              <p className="text-xs text-sage-500 mb-4 flex-1">Upload {activeFarmName} backup to Google Drive.</p>
 
-              <input
-                type="text"
-                placeholder="Folder (e.g. JFARM)"
-                value={driveFolderName}
-                onChange={(e) => setDriveFolderName(e.target.value)}
-                className="mb-3 w-full text-center text-xs px-2 py-1 border border-sage-200 rounded focus:border-blue-400 outline-none"
-                disabled={!!loading}
-              />
+              <div className="space-y-2.5 pt-2 border-t border-sage-100">
+                <label className="block">
+                  <span className="text-[11px] font-medium text-sage-400 flex items-center gap-1 mb-1">
+                    <FolderOpen size={11} /> Target Folder
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Folder (e.g. JFARM Backups)"
+                    value={driveFolderName}
+                    onChange={(e) => setDriveFolderName(e.target.value)}
+                    className="w-full text-xs px-3 py-2 bg-sage-50/50 border border-sage-200/80 rounded-xl text-sage-800 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15 outline-none transition-all"
+                    disabled={!!loading}
+                  />
+                </label>
 
-              <button
-                onClick={handleBackupToGoogleDrive}
-                disabled={!!loading || isDataLoading}
-                className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading === 'backup2drive' ? <Loader2 size={16} className="animate-spin" /> : 'Start Upload'}
-              </button>
-              {loading === 'backup2drive' && <p className="text-[10px] text-blue-500 mt-2 animate-pulse">{loadingMessage}</p>}
+                <button
+                  type="button"
+                  onClick={handleBackupToGoogleDrive}
+                  disabled={!!loading || isDataLoading}
+                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+                >
+                  {loading === 'backup2drive' ? <Loader2 size={15} className="animate-spin" /> : <Cloud size={15} />}
+                  {loading === 'backup2drive' ? 'Uploading...' : 'Upload to Drive'}
+                </button>
+                {loading === 'backup2drive' && loadingMessage && (
+                  <p className="text-[11px] text-blue-600 text-center animate-pulse">{loadingMessage}</p>
+                )}
+              </div>
             </div>
           )}
 
           {/* Local Backup Card */}
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
-            <div className="p-4 bg-sage-100 text-sage-600 rounded-full mb-4">
-              <Download size={32} />
+          <div className="bg-white p-5 rounded-2xl border border-sage-200/70 hover:border-sage-300 transition-all flex flex-col justify-between gap-4 shadow-sm">
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="w-10 h-10 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+                  <Download size={20} />
+                </div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sage-100 text-sage-600">
+                  JSON File
+                </span>
+              </div>
+              <div>
+                <h3 className="font-semibold text-sage-900 text-sm">Local Backup</h3>
+                <p className="text-xs text-sage-500 mt-1 leading-relaxed">
+                  Export all {totalRecordCount.toLocaleString()} records for <span className="font-medium text-sage-700">{activeFarmName}</span> to your device.
+                </p>
+              </div>
             </div>
-            <h3 className="font-bold text-sage-800 mb-2">Local Backup</h3>
-            <p className="text-xs text-sage-500 mb-6 flex-1">Download .json file for {activeFarmName}.</p>
-            <button
-              onClick={handleLocalBackup}
-              disabled={!!loading || isDataLoading}
-              className="w-full py-2 px-4 bg-sage-600 hover:bg-sage-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {loading === 'backup' ? <Loader2 size={16} className="animate-spin" /> : 'Download'}
-            </button>
+
+            <div className="pt-2 border-t border-sage-100">
+              <button
+                type="button"
+                onClick={handleLocalBackup}
+                disabled={!!loading || isDataLoading}
+                className="w-full py-2.5 px-4 bg-sage-700 hover:bg-sage-800 text-white rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm"
+              >
+                {loading === 'backup' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                Download Backup
+              </button>
+            </div>
           </div>
 
           {/* Restore Card - Only if canEdit */}
           {permissions.canEdit && (
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
-              <div className="p-4 bg-amber-50 text-amber-600 rounded-full mb-4">
-                <Upload size={32} />
+            <div className="bg-white p-5 rounded-2xl border border-sage-200/70 hover:border-sage-300 transition-all flex flex-col justify-between gap-4 shadow-sm">
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <Upload size={20} />
+                  </div>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-100">
+                    Import
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-sage-900 text-sm">Restore Data</h3>
+                  <p className="text-xs text-sage-500 mt-1 leading-relaxed">
+                    Restore records from a previously exported <code className="font-mono text-[11px] bg-sage-50 px-1 py-0.5 rounded">.json</code> file into <span className="font-medium text-sage-700">{activeFarmName}</span>.
+                  </p>
+                </div>
               </div>
-              <h3 className="font-bold text-sage-800 mb-2">Restore</h3>
-              <p className="text-xs text-sage-500 mb-6 flex-1">Import data into {activeFarmName}.</p>
 
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={(e) => e.target.files?.[0] && handleRestore(e.target.files[0])}
-                accept=".json"
-                className="hidden"
-              />
+              <div className="pt-2 border-t border-sage-100">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={(e) => e.target.files?.[0] && handleRestore(e.target.files[0])}
+                  accept=".json"
+                  className="hidden"
+                />
 
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={!!loading}
-                className="w-full py-2 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading === 'restore' ? <Loader2 size={16} className="animate-spin" /> : 'Import Data'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={!!loading}
+                  className="w-full py-2.5 px-4 bg-white border border-amber-300 text-amber-700 hover:bg-amber-50 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {loading === 'restore' ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}
+                  Import JSON File
+                </button>
+              </div>
             </div>
           )}
-
-          {/* Migrate / New Season Card */}
-          {permissions.canCreate && (
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-sage-200 to-transparent -mr-8 -mt-8 rounded-full"></div>
-              <div className="p-4 bg-emerald-50 text-emerald-600 rounded-full mb-4 group-hover:scale-110 transition-transform">
-                <Sprout size={32} />
-              </div>
-              <h3 className="font-bold text-sage-800 mb-2">New Season</h3>
-              <p className="text-xs text-sage-500 mb-6 flex-1">Start a new farm by copying data (Lands, Loans, etc.) from this one.</p>
-
-              <button
-                onClick={() => setIsMigrateModalOpen(true)}
-                disabled={!!loading}
-                className="w-full py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                Create Next Season Farm
-              </button>
-            </div>
-          )}
-
-          {/* Reset Database Card - Admin Only */}
-          {permissions.isAdmin && (
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-sage-100 flex flex-col items-center text-center hover:shadow-md transition-shadow">
-              <div className="p-4 bg-red-50 text-red-500 rounded-full mb-4">
-                <Trash2 size={32} />
-              </div>
-              <h3 className="font-bold text-sage-800 mb-2">Reset Database</h3>
-              <p className="text-xs text-sage-500 mb-6 flex-1">Clear all data in {activeFarmName}.</p>
-              <button
-                onClick={() => setIsDeleteRootModalOpen(true)}
-                disabled={!!loading}
-                className="w-full py-2 px-4 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {loading === 'deleteRoot' ? <Loader2 size={16} className="animate-spin" /> : 'Clear Data'}
-              </button>
-            </div>
-          )}
-
         </div>
       </section>
 
-      {/* --- ACTIVE FARM MANAGEMENT - Admin Only --- */}
-      {activeFarmId && permissions.isAdmin && (
-        <section className="animate-in fade-in slide-in-from-bottom-4">
-          <h2 className="text-lg font-bold text-sage-700 mb-4 flex items-center gap-2">
-            <Sprout size={20} /> Current Farm Settings
+      {/* --- SEASON & MIGRATION --- */}
+      {permissions.canCreate && (
+        <section className="space-y-3.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-sage-400 flex items-center gap-2">
+            <Sprout size={14} className="text-emerald-600" /> Season Lifecycle
           </h2>
-          <div className="bg-red-50 border border-red-100 rounded-xl p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div>
-              <h3 className="font-bold text-red-800 text-lg">Delete "{activeFarmName}"</h3>
-              <p className="text-sm text-red-600 mt-1">Permanently remove this farm and all its sub-data (employees, travels, debts, etc.).</p>
+          <div className="bg-gradient-to-br from-emerald-50/70 via-white to-sage-50/40 rounded-2xl border border-emerald-200/70 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="flex items-start gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+                <Sprout size={22} />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sage-900 text-sm">New Season Migration</h3>
+                <p className="text-xs text-sage-500 mt-1 max-w-xl leading-relaxed">
+                  Start a fresh season farm by copying selected setup data (Lands, Employees, Loans, Store Items, etc.) from <span className="font-medium text-sage-700">{activeFarmName}</span>.
+                </p>
+              </div>
             </div>
             <button
-              onClick={() => setIsDeleteFarmModalOpen(true)}
-              className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold shadow-sm transition-colors flex items-center gap-2 whitespace-nowrap"
+              type="button"
+              onClick={() => setIsMigrateModalOpen(true)}
+              disabled={!!loading}
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-sm disabled:opacity-50 shrink-0"
             >
-              <Trash2 size={18} /> Delete Farm
+              Create Next Season Farm <ArrowRight size={14} />
             </button>
           </div>
         </section>
       )}
 
-      <div className="border-t border-sage-200 my-8"></div>
+      {/* --- ADMIN USER MANAGEMENT --- */}
+      {permissions.isAdmin && (
+        <section className="space-y-3.5">
+          <UserManagementPanel />
+        </section>
+      )}
 
-      {/* --- GENERAL SETTINGS --- */}
-      <section>
-        <h2 className="text-lg font-bold text-sage-700 mb-4 flex items-center gap-2">
-          <SettingsIcon size={20} /> General Preferences
-        </h2>
-        <div className="bg-white rounded-xl shadow-sm border border-sage-100 divide-y divide-sage-100">
-          <div className="p-6 flex items-center justify-between hover:bg-sage-50 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="p-2 bg-sage-100 rounded-lg text-sage-600"><Moon size={20} /></div>
+      {/* --- DANGER ZONE (Admin Only) --- */}
+      {permissions.isAdmin && (
+        <section className="space-y-3.5 pt-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-rose-500 flex items-center gap-2">
+            <ShieldAlert size={14} /> Danger Zone
+          </h2>
+          <div className="bg-white rounded-2xl border border-rose-200/80 divide-y divide-rose-100 overflow-hidden shadow-sm">
+            {/* Reset Data */}
+            <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-rose-50/30 transition-colors">
               <div>
-                <h3 className="font-medium text-sage-800">Dark Mode</h3>
-                <p className="text-xs text-sage-400">Switch between light and dark themes</p>
+                <h3 className="font-semibold text-sage-900 text-sm">Reset Database Records</h3>
+                <p className="text-xs text-sage-500 mt-0.5">
+                  Permanently clear all travels, employees, debts, and records inside <span className="font-medium text-sage-700">{activeFarmName}</span> while keeping the farm itself.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsDeleteRootModalOpen(true)}
+                disabled={!!loading}
+                className="px-4 py-2 bg-white border border-rose-300 text-rose-600 hover:bg-rose-50 rounded-xl font-semibold text-xs transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 shrink-0"
+              >
+                {loading === 'deleteRoot' ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                Clear Data
+              </button>
             </div>
-            <div className="w-12 h-6 bg-sage-200 rounded-full p-1 cursor-pointer">
-              <div className="w-4 h-4 bg-white rounded-full shadow-sm"></div>
-            </div>
-          </div>
-          <div className="p-6 flex items-center justify-between hover:bg-sage-50 transition-colors">
-            <div className="flex items-center gap-4">
-              <div className="p-2 bg-sage-100 rounded-lg text-sage-600"><Bell size={20} /></div>
-              <div>
-                <h3 className="font-medium text-sage-800">Notifications</h3>
-                <p className="text-xs text-sage-400">Alerts for new travels</p>
+
+            {/* Delete Active Farm */}
+            {activeFarmId && (
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-rose-50/30">
+                <div>
+                  <h3 className="font-semibold text-rose-900 text-sm">Delete "{activeFarmName}"</h3>
+                  <p className="text-xs text-rose-700/80 mt-0.5">
+                    Permanently remove this entire farm and all of its data. This cannot be undone.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteFarmModalOpen(true)}
+                  disabled={!!loading}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold text-xs shadow-sm transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 shrink-0"
+                >
+                  {loading === 'deleteFarm' ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  Delete Farm
+                </button>
               </div>
-            </div>
-            <div className="w-12 h-6 bg-sage-600 rounded-full p-1 cursor-pointer flex justify-end">
-              <div className="w-4 h-4 bg-white rounded-full shadow-sm"></div>
-            </div>
+            )}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Modal for Farm Deletion */}
       <DeleteConfirmationModal
