@@ -198,22 +198,20 @@ const Dashboard: React.FC = () => {
       <div className="bg-sage-100/70 p-1 rounded-xl border border-sage-200/50 inline-flex">
         <button
           onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-            activeTab === 'overview'
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${activeTab === 'overview'
               ? 'bg-white text-sage-900 shadow-sm'
               : 'text-sage-500 hover:text-sage-800'
-          }`}
+            }`}
         >
           <LayoutDashboard size={15} />
           Overview
         </button>
         <button
           onClick={() => setActiveTab('calendar')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
-            activeTab === 'calendar'
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${activeTab === 'calendar'
               ? 'bg-white text-sage-900 shadow-sm'
               : 'text-sage-500 hover:text-sage-800'
-          }`}
+            }`}
         >
           <CalendarIcon size={15} />
           Calendar
@@ -247,7 +245,7 @@ const Dashboard: React.FC = () => {
             />
             <StatCard
               label="Total Tonnage"
-              value={`${globalStats.totalTons.toFixed(2)} t`}
+              value={`${globalStats.totalTons.toFixed(2)} tons`}
               subValue={`${filteredTravels.length} ${filteredTravels.length === 1 ? 'trip' : 'trips'}`}
               color="#778873"
               icon={Weight}
