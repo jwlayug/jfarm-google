@@ -23,6 +23,7 @@ import { AttendancePrintTemplatePortrait } from '../components/summaries/Attenda
 import { MultiSelectDropdown } from '../components/summaries/MultiSelectDropdown';
 import { generateDriverReportPDF } from '../utils/pdfGenerator';
 import { generateLandWordReport } from '../utils/wordGenerator';
+import { embedHorizontalBarChartInXlsx, EmbedBalanceChartOptions } from '../utils/excelChartHelper';
 import ExcelJS from 'exceljs';
 
 // --- TYPES ---
@@ -842,7 +843,8 @@ const Summaries: React.FC = () => {
         });
       }
 
-      // --- DEBT & PAYMENT DETAILS TAB (PRINT-READY COMPACT LEDGER) ---
+      // --- DEBT & PAYMENT DETAILS TAB (PRINT-READY COMPACT LEDGER + CHART BELOW) ---
+      let chartEmbedOptions: EmbedBalanceChartOptions | null = null;
       if (includeDebt) {
         const debtSheetName = 'Debt & Payments';
         const debtWorksheet = workbook.addWorksheet(debtSheetName, {
@@ -915,6 +917,12 @@ const Summaries: React.FC = () => {
         const ledgerStartRow = debtRow;
         let hasAnyLedgerEntry = false;
         let empGroupIdx = 0;
+        const debtSummaryEntries: {
+          name: string;
+          firstRow: number;
+          lastRow: number;
+          netBalance: number;
+        }[] = [];
 
         relevantEmployees.forEach((emp) => {
           const empDebts = debts
@@ -1002,8 +1010,16 @@ const Summaries: React.FC = () => {
             debtRow++;
           });
 
+          const empLastEntryRow = debtRow - 1;
+          const netBalance = Math.round(entries.reduce((sum, e) => sum + e.signedAmount, 0) * 100) / 100;
+          debtSummaryEntries.push({
+            name: emp.name,
+            firstRow: empFirstEntryRow,
+            lastRow: empLastEntryRow,
+            netBalance,
+          });
+
           if (!isSingleEntry) {
-            const empLastEntryRow = debtRow - 1;
             const balanceRow = debtWorksheet.getRow(debtRow);
             balanceRow.height = 17;
 
@@ -1067,6 +1083,88 @@ const Summaries: React.FC = () => {
           totalBalanceCell.numFmt = signedCurrencyFmt;
           totalBalanceCell.font = { ...ledgerFont, bold: true, size: 11, color: { argb: 'FFB91C1C' } };
           totalBalanceCell.alignment = rightAlign;
+          debtRow++;
+        }
+
+        // --- SUMMARY TABLE (COLUMNS G & H, ROW 2) + EMBEDDED CHART BELOW LEDGER (COLUMNS A..E) ---
+        if (debtSummaryEntries.length > 0) {
+          const sortedChartEntries = [...debtSummaryEntries].sort((a, b) => {
+            if (b.netBalance !== a.netBalance) return b.netBalance - a.netBalance;
+            return a.name.localeCompare(b.name);
+          });
+
+          const summaryHeaderRowIdx = 2;
+          const summaryHeaderRow = debtWorksheet.getRow(summaryHeaderRowIdx);
+          [
+            { col: 7, label: 'Employee', align: leftAlign },
+            { col: 8, label: 'Net Balance', align: rightAlign },
+          ].forEach(({ col, label, align }) => {
+            const cell = summaryHeaderRow.getCell(col);
+            cell.value = label;
+            cell.fill = headerFill;
+            cell.font = { ...ledgerFont, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.border = groupEndBorder;
+            cell.alignment = align;
+          });
+
+          const summaryStartRow = summaryHeaderRowIdx + 1;
+          sortedChartEntries.forEach((entry, idx) => {
+            const r = debtWorksheet.getRow(summaryStartRow + idx);
+            const stripeFill = idx % 2 === 1 ? oddGroupFill : undefined;
+
+            const empCell = r.getCell(7);
+            empCell.value = entry.name;
+            empCell.font = { ...ledgerFont, bold: true, color: { argb: 'FF1F2937' } };
+            empCell.alignment = leftAlign;
+            empCell.border = borderStyle;
+            if (stripeFill) empCell.fill = stripeFill;
+
+            const balCell = r.getCell(8);
+            balCell.value = {
+              formula: `SUM(E${entry.firstRow}:E${entry.lastRow})`,
+              result: entry.netBalance,
+            };
+            balCell.numFmt = '#,##0.00';
+            balCell.font = {
+              ...ledgerFont,
+              bold: true,
+              color: {
+                argb: entry.netBalance < 0 ? 'FF0D9488' : entry.netBalance > 0 ? 'FFB91C1C' : 'FF374151',
+              },
+            };
+            balCell.alignment = rightAlign;
+            balCell.border = borderStyle;
+            if (stripeFill) balCell.fill = stripeFill;
+          });
+
+          const summaryEndRow = summaryStartRow + sortedChartEntries.length - 1;
+          const chartTopRow1Based = debtRow + 1; // 1 blank spacer row below TOTAL OUTSTANDING DEBT
+          const chartRowHeight = Math.max(19, sortedChartEntries.length + 7);
+          const chartBottomRowExclusive0Based = chartTopRow1Based - 1 + chartRowHeight;
+
+          // Keep printed pages focused on Ledger + Chart (Columns A..E) without shrinking for G..H
+          debtWorksheet.pageSetup.printArea = `A1:E${chartBottomRowExclusive0Based}`;
+
+          chartEmbedOptions = {
+            sheetName: debtSheetName,
+            headerRow: summaryHeaderRowIdx,
+            dataStartRow: summaryStartRow,
+            dataEndRow: summaryEndRow,
+            nameColLetter: 'G',
+            valueColLetter: 'H',
+            chartTitle: 'Net Balance by Employee',
+            items: sortedChartEntries.map(e => ({ name: e.name, netBalance: e.netBalance })),
+            anchor: {
+              fromCol: 0,
+              fromRow: chartTopRow1Based - 1,
+              toCol: 5,
+              toRow: chartBottomRowExclusive0Based,
+            },
+          };
+
+          debtWorksheet.getColumn(6).width = 3;
+          debtWorksheet.getColumn(7).width = 20;
+          debtWorksheet.getColumn(8).width = 15;
         }
 
         debtWorksheet.getColumn(1).width = 20;
@@ -1089,8 +1187,11 @@ const Summaries: React.FC = () => {
       }
 
       // --- GENERATE BLOB ---
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const rawBuffer = await workbook.xlsx.writeBuffer();
+      const finalBuffer = chartEmbedOptions
+        ? await embedHorizontalBarChartInXlsx(rawBuffer as ArrayBuffer, chartEmbedOptions)
+        : rawBuffer;
+      const blob = new Blob([finalBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
