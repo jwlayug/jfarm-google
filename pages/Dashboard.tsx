@@ -221,7 +221,7 @@ const Dashboard: React.FC = () => {
       </div>
 
       {activeTab === 'calendar' ? (
-        <div className="h-[calc(100vh-180px)]">
+        <div className="min-h-[680px]">
           <CalendarPage />
         </div>
       ) : (
