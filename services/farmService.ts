@@ -10,6 +10,13 @@ import {
   doc
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { isSqliteMode } from '../lib/dbBackend';
+import {
+  getSqliteDb,
+  persistSqliteDb,
+  generateSqliteId,
+  querySqliteRows,
+} from '../lib/sqliteDb';
 import { Farm } from '../types';
 import { logAuditEvent } from './auditService';
 
@@ -28,6 +35,26 @@ export const addFarm = async (name: string): Promise<Farm> => {
       name,
       createdAt: now
     };
+
+    if (isSqliteMode()) {
+      const sqlDb = await getSqliteDb();
+      const id = generateSqliteId('farm');
+      sqlDb.run(
+        `INSERT INTO farms (id, name, createdAt) VALUES (?, ?, ?)`,
+        [id, name, now]
+      );
+      await persistSqliteDb();
+      void logAuditEvent({
+        action: 'create',
+        collection: COLLECTION_NAME,
+        entity: 'Farms',
+        recordId: id,
+        summary: `Created Farm "${name}"`,
+        farmId: id,
+        metadata: farmData,
+      });
+      return { id, ...farmData };
+    }
     
     const docRef = await addDoc(collection(db, COLLECTION_NAME), farmData);
     void logAuditEvent({
@@ -48,6 +75,19 @@ export const addFarm = async (name: string): Promise<Farm> => {
 
 export const getFarms = async (): Promise<Farm[]> => {
   try {
+    if (isSqliteMode()) {
+      const sqlDb = await getSqliteDb();
+      const rows = querySqliteRows(
+        sqlDb,
+        `SELECT id, name, createdAt FROM farms ORDER BY createdAt ASC`
+      );
+      return rows.map((r) => ({
+        id: String(r.id),
+        name: String(r.name),
+        createdAt: String(r.createdAt),
+      }));
+    }
+
     const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'asc'));
     const querySnapshot = await getDocs(q);
     
@@ -65,6 +105,22 @@ export const getFarms = async (): Promise<Farm[]> => {
 
 export const deleteFarm = async (farmId: string): Promise<void> => {
   try {
+    if (isSqliteMode()) {
+      const sqlDb = await getSqliteDb();
+      sqlDb.run(`DELETE FROM records WHERE collection LIKE ?`, [`farms/${farmId}/%`]);
+      sqlDb.run(`DELETE FROM farms WHERE id = ?`, [farmId]);
+      await persistSqliteDb();
+      void logAuditEvent({
+        action: 'delete',
+        collection: COLLECTION_NAME,
+        entity: 'Farms',
+        recordId: farmId,
+        summary: `Deleted Farm (${farmId})`,
+        farmId: null,
+      });
+      return;
+    }
+
     // 1. Delete all subcollections
     // Firestore does not delete subcollections automatically. We must do it manually.
     for (const subCol of SUB_COLLECTIONS) {

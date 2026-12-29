@@ -5,6 +5,14 @@ import {
 } from 'lucide-react';
 import { collection, getDocs, writeBatch, doc, query } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { getDbBackend, setDbBackend, isSqliteMode, DbBackend } from '../lib/dbBackend';
+import {
+  getSqliteDb,
+  persistSqliteDb,
+  notifySqliteCollection,
+  exportSqliteBinary,
+  importSqliteBinary,
+} from '../lib/sqliteDb';
 import { useFarmData } from '../context/FarmContext';
 import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModal';
 import MigrateFarmModal from '../components/modals/MigrateFarmModal';
@@ -50,6 +58,44 @@ const Settings: React.FC = () => {
 
   // File Input
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sqliteInputRef = useRef<HTMLInputElement>(null);
+  const currentBackend = getDbBackend();
+
+  const handleSwitchBackend = (mode: DbBackend) => {
+    if (mode === currentBackend) return;
+    setDbBackend(mode, true);
+  };
+
+  const handleExportSqlite = async () => {
+    try {
+      const bytes = await exportSqliteBinary();
+      const blob = new Blob([new Uint8Array(bytes)], { type: 'application/x-sqlite3' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jfarm-sqlite-${new Date().toISOString().slice(0, 10)}.sqlite`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusMsg({ type: 'success', text: 'SQLite database file exported.' });
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err.message || 'Failed to export SQLite file.' });
+    }
+  };
+
+  const handleImportSqlite = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const buf = await file.arrayBuffer();
+      await importSqliteBinary(new Uint8Array(buf));
+      setStatusMsg({ type: 'success', text: 'SQLite database imported. Reloading...' });
+      setTimeout(() => window.location.reload(), 600);
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: err.message || 'Invalid SQLite database file.' });
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   // Modals
   const [isDeleteFarmModalOpen, setIsDeleteFarmModalOpen] = useState(false);
@@ -502,6 +548,24 @@ const Settings: React.FC = () => {
 
         for (const [colName, items] of Object.entries(json)) {
           if (!Array.isArray(items)) continue;
+          if (isSqliteMode()) {
+            const sqlDb = await getSqliteDb();
+            const targetCol = activeFarmId ? `farms/${activeFarmId}/${colName}` : colName;
+            const now = new Date().toISOString();
+            for (const item of items as any[]) {
+              if (item.id) {
+                const { id, ...data } = item;
+                sqlDb.run(
+                  `INSERT OR REPLACE INTO records (id, collection, data, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?)`,
+                  [id, targetCol, JSON.stringify(data), now, now]
+                );
+              }
+            }
+            await persistSqliteDb();
+            notifySqliteCollection(targetCol);
+            continue;
+          }
+
           const chunks = [];
           let currentChunk = [];
           for (const item of items) {
@@ -590,6 +654,92 @@ const Settings: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* --- DATABASE ENGINE SWITCHER --- */}
+      <section className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-sage-400 flex items-center gap-2">
+            <Database size={14} className="text-sage-500" /> Database Engine
+          </h2>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-sage-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-sage-900">
+                Active Backend: {currentBackend === 'sqlite' ? 'Local SQLite' : 'Firebase Cloud'}
+              </h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                  currentBackend === 'sqlite'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                }`}
+              >
+                {currentBackend === 'sqlite' ? 'Offline / Local' : 'Cloud Sync'}
+              </span>
+            </div>
+            <p className="text-xs text-sage-500">
+              Switch seamlessly between Firebase Cloud and your local in-browser SQLite database. Your Firebase data remains untouched.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex bg-sage-100/80 p-1 rounded-xl border border-sage-200/70">
+              <button
+                type="button"
+                onClick={() => handleSwitchBackend('firebase')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                  currentBackend === 'firebase'
+                    ? 'bg-white text-sage-900 shadow-xs'
+                    : 'text-sage-600 hover:text-sage-900'
+                }`}
+              >
+                <Cloud size={14} className={currentBackend === 'firebase' ? 'text-amber-500' : ''} />
+                Firebase
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchBackend('sqlite')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                  currentBackend === 'sqlite'
+                    ? 'bg-white text-sage-900 shadow-xs'
+                    : 'text-sage-600 hover:text-sage-900'
+                }`}
+              >
+                <Database size={14} className={currentBackend === 'sqlite' ? 'text-emerald-600' : ''} />
+                SQLite
+              </button>
+            </div>
+
+            {currentBackend === 'sqlite' && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleExportSqlite}
+                  className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Download size={14} /> Export .sqlite
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sqliteInputRef.current?.click()}
+                  className="px-3 py-2 rounded-xl bg-sage-100 hover:bg-sage-200 text-sage-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <Upload size={14} /> Import .sqlite
+                </button>
+                <input
+                  ref={sqliteInputRef}
+                  type="file"
+                  accept=".sqlite,.db"
+                  onChange={handleImportSqlite}
+                  className="hidden"
+                />
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* --- BACKUP & RECOVERY --- */}
       <section className="space-y-3.5">

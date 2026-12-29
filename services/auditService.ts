@@ -1,5 +1,13 @@
 import { addDoc, collection } from 'firebase/firestore';
-import { auth, db } from '../lib/firebase';
+import { db } from '../lib/firebase';
+import { getCurrentAuthUser } from '../lib/authAdapter';
+import { isSqliteMode } from '../lib/dbBackend';
+import {
+  getSqliteDb,
+  persistSqliteDb,
+  generateSqliteId,
+  notifySqliteCollection,
+} from '../lib/sqliteDb';
 import { AuditAction, AuditChange } from '../types';
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -116,7 +124,7 @@ export async function logAuditEvent(params: LogAuditParams): Promise<void> {
     const leafCol = params.collection.split('/').pop() || params.collection;
     if (leafCol === 'auditLogs') return;
 
-    const currentUser = auth.currentUser;
+    const currentUser = getCurrentAuthUser();
     const userId = currentUser?.uid || 'system';
     const userEmail = currentUser?.email || currentUser?.displayName || userId;
     const resolvedFarmId = params.farmId !== undefined
@@ -140,6 +148,22 @@ export async function logAuditEvent(params: LogAuditParams): Promise<void> {
     }
     if (params.metadata && Object.keys(params.metadata).length > 0) {
       payload.metadata = sanitizeForFirestore(params.metadata);
+    }
+
+    if (isSqliteMode()) {
+      const sqlDb = await getSqliteDb();
+      const targetCol = resolvedFarmId
+        ? `farms/${resolvedFarmId}/auditLogs`
+        : 'auditLogs';
+      const id = generateSqliteId('aud');
+      const now = new Date().toISOString();
+      sqlDb.run(
+        `INSERT INTO records (id, collection, data, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?)`,
+        [id, targetCol, JSON.stringify(payload), now, now]
+      );
+      await persistSqliteDb();
+      notifySqliteCollection(targetCol);
+      return;
     }
 
     const colRef = resolvedFarmId

@@ -5,8 +5,8 @@ import {
   Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag, Wallet2, Activity
 } from 'lucide-react';
 
-import { auth } from '../lib/firebase';
-import { signOut } from 'firebase/auth';
+import { appSignOut } from '../lib/authAdapter';
+import { isSqliteMode } from '../lib/dbBackend';
 import { useFarmData } from '../context/FarmContext';
 import CreateFarmModal from './modals/CreateFarmModal';
 import DeleteConfirmationModal from './modals/DeleteConfirmationModal';
@@ -81,7 +81,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await appSignOut();
     } catch (error) {
       console.error("Error signing out", error);
     }
@@ -296,6 +296,12 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 }}
               />
             )}
+            <div className="mx-3 mb-2 px-3 py-1.5 rounded-lg bg-sage-900/30 border border-sage-500/30 flex items-center justify-between text-[11px] text-sage-200">
+              <span>Database</span>
+              <span className={`font-semibold px-1.5 py-0.5 rounded ${isSqliteMode() ? 'bg-emerald-500/20 text-emerald-200' : 'bg-amber-500/20 text-amber-200'}`}>
+                {isSqliteMode() ? 'SQLite' : 'Firebase'}
+              </span>
+            </div>
             <SidebarItem
               icon={LogOut}
               label="Logout"

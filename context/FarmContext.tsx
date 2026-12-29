@@ -3,8 +3,7 @@ import { orderBy, limit } from 'firebase/firestore';
 import { FirestoreService } from '../lib/FirestoreService';
 import { getFarms, addFarm, deleteFarm } from '../services/farmService';
 import { getUserAccess } from '../services/permissionService';
-import { auth } from '../lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAppAuthStateChanged } from '../lib/authAdapter';
 import {
   Employee, Group, Travel, Land, Plate,
   Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
@@ -130,7 +129,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // --- 0. Auth State & Permissions ---
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const unsubscribe = onAppAuthStateChanged(async (user) => {
       if (user) {
         setCurrentUserId(user.uid);
         try {
