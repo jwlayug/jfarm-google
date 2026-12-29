@@ -17,10 +17,13 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom', 'lucide-react', 'remark-gfm', 'react-markdown'],
-            firebase: ['firebase/app', "firebase/auth", 'firebase/firestore'],
+            react: ['react', 'react-dom', 'react-router-dom'],
+            icons: ['lucide-react'],
+            markdown: ['react-markdown', 'remark-gfm'],
+            calendar: ['react-big-calendar', 'date-fns'],
+            firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
             recharts: ['recharts'],
-            html: ['html2canvas', 'date-fns'],
+            html2canvas: ['html2canvas'],
             jspdf: ['jspdf'],
             genai: ['@google/genai', '@google/generative-ai'],
             word: ['docx', 'file-saver'],

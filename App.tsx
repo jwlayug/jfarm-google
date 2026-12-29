@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { Loader2 } from 'lucide-react';
@@ -10,26 +10,32 @@ import Login from './components/Login';
 import Assistant from './components/Assistant';
 import { FarmProvider, useFarmData } from './context/FarmContext';
 
-import Dashboard from './pages/Dashboard';
-import Employees from './pages/Employees';
-import Groups from './pages/Groups';
-import Drivers from './pages/Drivers';
-import Debts from './pages/Debts';
-import Lands from './pages/Lands';
-import Plates from './pages/Plates';
-import Destinations from './pages/Destinations';
-import Expenses from './pages/Expenses';
-import Loans from './pages/Loans';
-import Summaries from './pages/Summaries';
-import Settings from './pages/Settings';
-import Budgeting from './pages/Budgeting';
-import Calculator from './pages/Calculator';
-import Combine from './pages/Combine';
-import CalendarPage from './pages/Calendar';
-import Work from './pages/Work';
-import Store from './pages/Store';
-import Audit from './pages/Audit';
-import WordConverter from './pages/WordConverter';
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Employees = lazy(() => import('./pages/Employees'));
+const Groups = lazy(() => import('./pages/Groups'));
+const Drivers = lazy(() => import('./pages/Drivers'));
+const Debts = lazy(() => import('./pages/Debts'));
+const Lands = lazy(() => import('./pages/Lands'));
+const Plates = lazy(() => import('./pages/Plates'));
+const Destinations = lazy(() => import('./pages/Destinations'));
+const Expenses = lazy(() => import('./pages/Expenses'));
+const Loans = lazy(() => import('./pages/Loans'));
+const Summaries = lazy(() => import('./pages/Summaries'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Budgeting = lazy(() => import('./pages/Budgeting'));
+const Calculator = lazy(() => import('./pages/Calculator'));
+const Combine = lazy(() => import('./pages/Combine'));
+const CalendarPage = lazy(() => import('./pages/Calendar'));
+const Work = lazy(() => import('./pages/Work'));
+const Store = lazy(() => import('./pages/Store'));
+const Audit = lazy(() => import('./pages/Audit'));
+const WordConverter = lazy(() => import('./pages/WordConverter'));
+
+const PageFallback = () => (
+  <div className="flex items-center justify-center h-64 text-sage-500">
+    <Loader2 size={28} className="animate-spin" />
+  </div>
+);
 
 // Inner App Component to use Context
 const MainApp = () => {
@@ -77,7 +83,8 @@ const MainApp = () => {
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
         <Header setSidebarOpen={setSidebarOpen} />
         <div className="flex-1 overflow-y-auto bg-sage-50 p-4 lg:p-8 no-scrollbar">
-          <Routes>
+          <Suspense fallback={<PageFallback />}>
+            <Routes>
             <Route path="/" element={permissions.role === 'store_owner' ? <Navigate to="/store" replace /> : <Dashboard />} />
             <Route path="/employees" element={<Employees />} />
             <Route path="/groups" element={<Groups />} />
@@ -110,7 +117,8 @@ const MainApp = () => {
 
             {/* Fallback Route */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </Suspense>
           <div className="h-8"></div>
         </div>
         <Assistant />
