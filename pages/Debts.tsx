@@ -92,6 +92,7 @@ const Debts: React.FC = () => {
 
   const summaryStats = useMemo(() => {
     let totalOutstanding = 0;
+    let totalPayable = 0;
     let withDebtCount = 0;
     let clearCount = 0;
 
@@ -101,11 +102,12 @@ const Debts: React.FC = () => {
         totalOutstanding += bal;
         withDebtCount++;
       } else {
+        if (bal < 0) totalPayable += Math.abs(bal);
         clearCount++;
       }
     });
 
-    return { totalOutstanding, withDebtCount, clearCount };
+    return { totalOutstanding, totalPayable, withDebtCount, clearCount };
   }, [employees, employeeDebtMap]);
 
   const handleSort = (field: SortField) => {
@@ -188,10 +190,11 @@ const Debts: React.FC = () => {
           iconBgClass="bg-amber-50 text-amber-600"
         />
         <SummaryCard
-          label="Cleared Employees"
+          label="Cleared / Credit"
           value={summaryStats.clearCount}
           icon={Users}
           iconBgClass="bg-emerald-50 text-emerald-600"
+          subtext={summaryStats.totalPayable > 0 ? `To Give: ₱${summaryStats.totalPayable.toLocaleString()}` : undefined}
         />
       </div>
 
@@ -285,6 +288,10 @@ const Debts: React.FC = () => {
                         {totalDebt > 0 ? (
                           <span className="inline-flex items-center gap-1.5 text-rose-700 font-semibold bg-rose-50 border border-rose-100 px-2.5 py-1 rounded-full text-xs tabular-nums">
                             <AlertCircle size={13} /> ₱{totalDebt.toLocaleString()}
+                          </span>
+                        ) : totalDebt < 0 ? (
+                          <span className="inline-flex items-center gap-1.5 text-teal-700 font-semibold bg-teal-50 border border-teal-200/80 px-2.5 py-1 rounded-full text-xs tabular-nums">
+                            <Wallet size={13} /> To Give: ₱{Math.abs(totalDebt).toLocaleString()}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-emerald-700 font-semibold bg-emerald-50 border border-emerald-100 px-2.5 py-1 rounded-full text-xs">
