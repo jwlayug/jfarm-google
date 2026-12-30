@@ -12,6 +12,8 @@ interface TravelModalProps {
   onSave: (travel: Omit<Travel, 'id'>) => Promise<void>;
   initialData?: Travel | null;
   latestGroupTravel?: Travel | null;
+  recentGroupTravels?: Travel[];
+  defaultLandId?: string;
   group: Group | null;
   employees: Employee[];
   lands: Land[];
@@ -27,6 +29,8 @@ const TravelModal: React.FC<TravelModalProps> = ({
   onSave,
   initialData,
   latestGroupTravel,
+  recentGroupTravels = [],
+  defaultLandId,
   group,
   employees,
   lands,
@@ -136,7 +140,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setDate(getLocalDateISOString());
         setTicket('');
         setTicketOwner('');
-        setLandId('');
+        setLandId(defaultLandId || '');
         setPlateId('');
         setDestinationId('');
         setDriverId('');
@@ -159,7 +163,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
         setExpenses([]);
       }
     }
-  }, [isOpen, initialData, group]);
+  }, [isOpen, initialData, group, defaultLandId]);
 
   // Esc key closes cleanly when not saving
   useEffect(() => {
@@ -181,6 +185,40 @@ const TravelModal: React.FC<TravelModalProps> = ({
     () => employees.filter(e => e.type === 'Driver'),
     [employees]
   );
+
+  // Deduplicated 1-tap recent route presets
+  const routePresets = useMemo(() => {
+    const seen = new Set<string>();
+    const list: {
+      key: string;
+      landId: string;
+      plateId: string;
+      destinationId: string;
+      driverId: string;
+      label: string;
+    }[] = [];
+
+    for (const t of recentGroupTravels) {
+      if (!t.land || !t.plateNumber || !t.destination) continue;
+      const key = `${t.land}|${t.plateNumber}|${t.destination}|${t.driver || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const landName = lands.find(l => l.id === t.land)?.name || t.land;
+      const plateName = plates.find(p => p.id === t.plateNumber)?.name || t.plateNumber;
+      const destName = destinations.find(d => d.id === t.destination)?.name || t.destination;
+      list.push({
+        key,
+        landId: t.land,
+        plateId: t.plateNumber,
+        destinationId: t.destination,
+        driverId: t.driver || '',
+        label: `${landName} · ${plateName} · ${destName}`,
+      });
+      if (list.length >= 3) break;
+    }
+    return list;
+  }, [recentGroupTravels, lands, plates, destinations]);
 
   // Live payout preview values for HTML5 <output> bar
   const liveMetrics = useMemo(() => {
@@ -409,9 +447,39 @@ const TravelModal: React.FC<TravelModalProps> = ({
 
             {/* 1. Logistics Section */}
             <section ref={logisticsRef} className="space-y-3 scroll-mt-4">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-sage-400 flex items-center gap-2 border-b border-sage-100 pb-2">
-                <Map size={14} className="text-sage-500" /> Logistics
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sage-100 pb-2">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-sage-400 flex items-center gap-2">
+                  <Map size={14} className="text-sage-500" /> Logistics
+                </h3>
+                {!initialData && routePresets.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-sage-400">
+                      Recent:
+                    </span>
+                    {routePresets.map(preset => (
+                      <button
+                        key={preset.key}
+                        type="button"
+                        onClick={() => {
+                          setLandId(preset.landId);
+                          setPlateId(preset.plateId);
+                          setDestinationId(preset.destinationId);
+                          if (preset.driverId) setDriverId(preset.driverId);
+                        }}
+                        className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border transition-colors ${
+                          landId === preset.landId &&
+                          plateId === preset.plateId &&
+                          destinationId === preset.destinationId
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                            : 'bg-sage-50 text-sage-600 border-sage-200 hover:bg-sage-100'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
                 <div>
                   <label className={labelClass}>Travel Date *</label>

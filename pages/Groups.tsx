@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import {
   Plus, Users, Calendar, Loader2, Edit2, Trash2, History,
-  ChevronUp, ChevronDown, Truck, Search, Layers, DollarSign
+  ChevronUp, ChevronDown, Truck, Search, Layers, DollarSign,
+  LayoutGrid, Table as TableIcon, Weight, X
 } from 'lucide-react';
 import { Group, Travel } from '../types';
 import { useFarmData } from '../context/FarmContext';
@@ -18,7 +19,9 @@ const Groups: React.FC = () => {
   // Use Context Data instead of local fetch
   const { groups, employees, lands, plates, destinations, isLoading, services, permissions, travels } = useFarmData();
 
-  // Table State
+  // View & Table State
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [isQuickLogPickerOpen, setIsQuickLogPickerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [entriesPerPage, setEntriesPerPage] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
@@ -48,29 +51,47 @@ const Groups: React.FC = () => {
     return groups.find(g => g.id === activeGroupForTravel.id) || activeGroupForTravel;
   }, [groups, activeGroupForTravel]);
 
-  // Most recent travel for the active group (used for "Copy Last Trip")
-  const latestGroupTravel = useMemo(() => {
-    if (!liveActiveGroup) return null;
-    const groupTravels = travels
+  // Most recent travels for the active group (used for "Copy Last Trip" & Route Presets)
+  const recentGroupTravels = useMemo(() => {
+    if (!liveActiveGroup) return [];
+    return travels
       .filter(t => t.groupId === liveActiveGroup.id)
       .sort((a, b) => {
         const dateA = a.date ? new Date(a.date).getTime() : 0;
         const dateB = b.date ? new Date(b.date).getTime() : 0;
         return dateB - dateA;
       });
-    return groupTravels[0] || null;
   }, [travels, liveActiveGroup]);
 
-  // Pre-compute travel counts per group
-  const travelCountMap = useMemo(() => {
-    const map: Record<string, number> = {};
+  const latestGroupTravel = recentGroupTravels[0] || null;
+
+  // Pre-compute travel counts, tonnage, and latest date per group
+  const { travelCountMap, groupStatsMap } = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const stats: Record<string, { trips: number; tons: number; latestDate: string }> = {};
     travels.forEach(t => {
       if (t.groupId) {
-        map[t.groupId] = (map[t.groupId] || 0) + 1;
+        counts[t.groupId] = (counts[t.groupId] || 0) + 1;
+        if (!stats[t.groupId]) {
+          stats[t.groupId] = { trips: 0, tons: 0, latestDate: '' };
+        }
+        stats[t.groupId].trips += 1;
+        stats[t.groupId].tons += t.tons || 0;
+        if (t.date && t.date > stats[t.groupId].latestDate) {
+          stats[t.groupId].latestDate = t.date;
+        }
       }
     });
-    return map;
+    return { travelCountMap: counts, groupStatsMap: stats };
   }, [travels]);
+
+  const quickLogGroups = useMemo(() => {
+    return [...groups].sort((a, b) => {
+      const dateA = groupStatsMap[a.id]?.latestDate || a.created_at || '';
+      const dateB = groupStatsMap[b.id]?.latestDate || b.created_at || '';
+      return dateB.localeCompare(dateA);
+    });
+  }, [groups, groupStatsMap]);
 
   const avgWageRate = useMemo(() => {
     if (groups.length === 0) return 0;
@@ -215,14 +236,57 @@ const Groups: React.FC = () => {
           </p>
         </div>
 
-        {permissions.canCreate && (
-          <button
-            onClick={handleAddGroup}
-            className="self-start sm:self-auto bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
-          >
-            <Plus size={15} /> Create Group
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex items-center bg-sage-100/80 p-1 rounded-xl border border-sage-200/70">
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                viewMode === 'cards'
+                  ? 'bg-white text-sage-900 shadow-xs'
+                  : 'text-sage-600 hover:text-sage-900'
+              }`}
+            >
+              <LayoutGrid size={14} /> Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                viewMode === 'table'
+                  ? 'bg-white text-sage-900 shadow-xs'
+                  : 'text-sage-600 hover:text-sage-900'
+              }`}
+            >
+              <TableIcon size={14} /> Table
+            </button>
+          </div>
+
+          {permissions.canCreate && groups.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (groups.length === 1) {
+                  handleAddTravel(groups[0]);
+                } else {
+                  setIsQuickLogPickerOpen(true);
+                }
+              }}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
+            >
+              <Truck size={15} /> Quick Log Travel
+            </button>
+          )}
+
+          {permissions.canCreate && (
+            <button
+              onClick={handleAddGroup}
+              className="bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
+            >
+              <Plus size={15} /> Create Group
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Minimalist Summary Cards */}
@@ -266,14 +330,128 @@ const Groups: React.FC = () => {
         </div>
       </div>
 
-      {/* Table Card */}
-      <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-sage-400">
-            <Loader2 size={32} className="animate-spin mb-2" />
-            <p className="text-sm">Loading groups...</p>
+      {/* Cards View OR Table Card */}
+      {isLoading ? (
+        <div className="bg-white rounded-2xl border border-sage-200/70 flex flex-col items-center justify-center h-64 text-sage-400">
+          <Loader2 size={32} className="animate-spin mb-2" />
+          <p className="text-sm">Loading groups...</p>
+        </div>
+      ) : viewMode === 'cards' ? (
+        <div className="space-y-4">
+          {currentItems.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              {currentItems.map((group) => {
+                const stats = groupStatsMap[group.id] || { trips: 0, tons: 0, latestDate: '' };
+                const memberCount = group.employees?.length || 0;
+
+                return (
+                  <div
+                    key={group.id}
+                    className="bg-white rounded-2xl border border-sage-200/80 p-5 shadow-xs hover:border-sage-300 hover:shadow-sm transition-all flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-sage-900 text-base truncate" title={group.name}>
+                            {group.name}
+                          </h3>
+                          <div className="text-[11px] text-sage-400 flex items-center gap-1 mt-0.5">
+                            <Calendar size={11} />
+                            <span>Created {group.created_at || '—'}</span>
+                          </div>
+                        </div>
+                        <span className="shrink-0 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-bold tabular-nums">
+                          ₱{group.wage.toLocaleString()}/t
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 mt-4">
+                        <div className="rounded-xl bg-sage-50/70 px-3 py-2 text-center">
+                          <div className="text-[10px] font-medium text-sage-500 flex items-center justify-center gap-1">
+                            <Users size={11} /> Crew
+                          </div>
+                          <div className="text-sm font-bold text-sage-900 tabular-nums mt-0.5">
+                            {memberCount}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-sage-50/70 px-3 py-2 text-center">
+                          <div className="text-[10px] font-medium text-sage-500 flex items-center justify-center gap-1">
+                            <Truck size={11} /> Travels
+                          </div>
+                          <div className="text-sm font-bold text-sage-900 tabular-nums mt-0.5">
+                            {stats.trips}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-emerald-50/60 px-3 py-2 text-center">
+                          <div className="text-[10px] font-medium text-emerald-700 flex items-center justify-center gap-1">
+                            <Weight size={11} /> Tons
+                          </div>
+                          <div className="text-sm font-bold text-emerald-900 tabular-nums mt-0.5">
+                            {stats.tons.toFixed(1)}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-3 border-t border-sage-100">
+                      {permissions.canCreate && (
+                        <button
+                          onClick={() => handleAddTravel(group)}
+                          className="flex-1 bg-sage-700 hover:bg-sage-800 text-white px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                        >
+                          <Plus size={14} /> Log Travel
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleViewHistory(group)}
+                        className="px-3 py-2 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200/80 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                      >
+                        <History size={14} /> History
+                      </button>
+                      {permissions.canEdit && (
+                        <button
+                          onClick={() => handleEditGroup(group)}
+                          className="p-2 text-sage-400 hover:text-sage-700 hover:bg-sage-100 rounded-xl transition-colors"
+                          title="Edit Group"
+                        >
+                          <Edit2 size={15} />
+                        </button>
+                      )}
+                      {permissions.canDelete && (
+                        <button
+                          onClick={() => handleDeleteGroup(group.id)}
+                          className="p-2 text-sage-300 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
+                          title="Delete Group"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-sage-200/70 px-6 py-12 text-center text-sm text-sage-400">
+              No groups found.
+            </div>
+          )}
+
+          <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
+            <PaginationControls
+              totalItems={filteredGroups.length}
+              totalPages={filteredGroups.length > 0 ? totalPages : 0}
+              indexOfFirstItem={indexOfFirstItem}
+              indexOfLastItem={indexOfLastItem}
+              currentPage={safePage}
+              setCurrentPage={setCurrentPage}
+              entriesPerPage={entriesPerPage}
+              setEntriesPerPage={setEntriesPerPage}
+            />
           </div>
-        ) : (
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
@@ -400,7 +578,6 @@ const Groups: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
 
         {/* Pagination Footer */}
         <PaginationControls
@@ -413,7 +590,8 @@ const Groups: React.FC = () => {
           entriesPerPage={entriesPerPage}
           setEntriesPerPage={setEntriesPerPage}
         />
-      </div>
+        </div>
+      )}
 
       <GroupModal
         isOpen={isGroupModalOpen}
@@ -429,6 +607,7 @@ const Groups: React.FC = () => {
         onSave={handleSaveTravel}
         initialData={editingTravel}
         latestGroupTravel={latestGroupTravel}
+        recentGroupTravels={recentGroupTravels}
         group={liveActiveGroup}
         employees={employees}
         lands={lands}
@@ -457,6 +636,61 @@ const Groups: React.FC = () => {
         message="Are you sure you want to delete this group? All associated travels will still exist, but they will lose their group reference."
         isLoading={isDeleting}
       />
+
+      {/* Quick Log Travel Group Picker */}
+      {isQuickLogPickerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-sage-900/40 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl border border-sage-200 shadow-xl w-full max-w-md p-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <Truck size={16} />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-sage-900">Quick Log Travel</h3>
+                  <p className="text-xs text-sage-500">Choose a group (most recent first)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsQuickLogPickerOpen(false)}
+                className="p-1.5 rounded-lg text-sage-400 hover:text-sage-700 hover:bg-sage-100"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+              {quickLogGroups.map((g) => {
+                const stats = groupStatsMap[g.id] || { trips: 0, tons: 0, latestDate: '' };
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => {
+                      setIsQuickLogPickerOpen(false);
+                      handleAddTravel(g);
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl border border-sage-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-all flex items-center justify-between group"
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="text-xs font-bold text-sage-900 truncate group-hover:text-emerald-800">
+                        {g.name}
+                      </div>
+                      <div className="text-[11px] text-sage-500 tabular-nums">
+                        {g.employees?.length || 0} crew · ₱{g.wage}/t · {stats.trips} trips
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[11px] font-semibold text-emerald-700">
+                      Log →
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
