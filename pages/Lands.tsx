@@ -101,7 +101,9 @@ const Lands: React.FC = () => {
       land.id.toLowerCase().includes(q)
     );
 
-    if (!sortField) return list;
+    if (!sortField) {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
 
     return [...list].sort((a, b) => {
       let cmp = 0;
@@ -174,28 +176,28 @@ const Lands: React.FC = () => {
       </div>
 
       {/* Search & Count Strip */}
-      <div className="bg-white px-4 py-3 rounded-2xl border border-sage-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <span className="text-xs font-medium text-sage-500 tabular-nums">
+      <div className="bg-[#EEF2EB] px-4 py-3 rounded-2xl border border-sage-300/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span className="text-xs font-medium text-sage-700 tabular-nums">
           {filteredLands.length} {filteredLands.length === 1 ? 'land' : 'lands'}
           {searchQuery.trim() ? ' matching search' : ''}
         </span>
 
         <div className="relative w-full sm:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             placeholder="Search lands..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-sage-50/60 border border-sage-200/80 rounded-xl text-sage-800 placeholder-sage-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 transition-all"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F4F7F1] border border-sage-300/70 rounded-xl text-sage-900 placeholder-sage-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-600/20 focus:border-sage-500 transition-all"
           />
         </div>
       </div>
 
       {/* Table Card */}
-      <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
+      <div className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 overflow-hidden">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-sage-400">
+          <div className="flex flex-col items-center justify-center h-64 text-sage-500">
             <Loader2 size={32} className="animate-spin mb-2" />
             <p className="text-sm">Loading lands...</p>
           </div>
@@ -203,7 +205,7 @@ const Lands: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
-                <tr className="bg-sage-50/70 border-b border-sage-100 text-[11px] font-semibold text-sage-500 uppercase tracking-wider">
+                <tr className="bg-[#E6ECE1] border-b border-sage-300/60 text-[11px] font-semibold text-sage-600 uppercase tracking-wider">
                   <th
                     onClick={() => handleSort('name')}
                     className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
@@ -224,9 +226,9 @@ const Lands: React.FC = () => {
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sage-100/80">
+              <tbody className="divide-y divide-sage-300/50">
                 {currentItems.length > 0 ? currentItems.map((land) => (
-                  <tr key={land.id} className="hover:bg-sage-50/50 transition-colors">
+                  <tr key={land.id} className="hover:bg-[#EAEFE5] transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
