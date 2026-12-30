@@ -172,20 +172,22 @@ const Employees: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewMode('cards')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${viewMode === 'cards'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                viewMode === 'cards'
                   ? 'bg-white text-sage-900 shadow-xs'
                   : 'text-sage-600 hover:text-sage-900'
-                }`}
+              }`}
             >
               <LayoutGrid size={14} /> Cards
             </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${viewMode === 'table'
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                viewMode === 'table'
                   ? 'bg-white text-sage-900 shadow-xs'
                   : 'text-sage-600 hover:text-sage-900'
-                }`}
+              }`}
             >
               <TableIcon size={14} /> Table
             </button>
@@ -247,10 +249,11 @@ const Employees: React.FC = () => {
               key={tab.id}
               type="button"
               onClick={() => { setRoleFilter(tab.id); setCurrentPage(1); }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${roleFilter === tab.id
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                roleFilter === tab.id
                   ? 'bg-sage-800 text-sage-50 shadow-xs'
                   : 'bg-[#F4F7F1] text-sage-700 hover:bg-sage-200/70 hover:text-sage-900 border border-sage-300/50'
-                }`}
+              }`}
             >
               {tab.label}
             </button>
@@ -284,17 +287,19 @@ const Employees: React.FC = () => {
                 return (
                   <div
                     key={emp.id}
-                    className={`rounded-2xl border p-5 shadow-xs transition-all flex flex-col justify-between gap-4 ${isResigned
+                    className={`rounded-2xl border p-5 shadow-xs transition-all flex flex-col justify-between gap-4 ${
+                      isResigned
                         ? 'bg-[#E9ECE6] border-sage-300/60 opacity-85'
                         : 'bg-[#F3F6F0] border-sage-300/70 hover:bg-[#EAF0E6] hover:border-sage-400'
-                      }`}
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center shrink-0 ${isResigned
+                        <div className={`w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center shrink-0 ${
+                          isResigned
                             ? 'bg-stone-300/70 text-stone-700'
                             : 'bg-sage-200/90 text-sage-800'
-                          }`}>
+                        }`}>
                           {emp.name.charAt(0)}
                         </div>
                         <div className="min-w-0">
