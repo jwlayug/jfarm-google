@@ -478,9 +478,15 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [services, permissions.canView]);
 
-  const isLoading = !isAccessLoaded || Object.values(loadingState).some(s => s);
+  const isLoading =
+    !isAccessLoaded ||
+    loadingState.farms ||
+    loadingState.employees ||
+    loadingState.groups ||
+    loadingState.travels ||
+    loadingState.lands;
 
-  const value = {
+  const value = useMemo(() => ({
     farms, activeFarmId, setActiveFarmId: handleSetActiveFarm, createFarm: handleCreateFarm, removeFarm: handleRemoveFarm,
     employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
     landExpenses, storeItems, storePurchases, storeReceipts,
@@ -489,7 +495,13 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     error,
     services,
     permissions
-  };
+  }), [
+    farms, activeFarmId,
+    employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
+    landExpenses, storeItems, storePurchases, storeReceipts,
+    budgets, budgetUsages, auditLogs,
+    isLoading, error, services, permissions
+  ]);
 
   return (
     <FarmContext.Provider value={value}>
