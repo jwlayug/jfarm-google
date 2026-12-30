@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import {
   Map, Plus, Trash2, Edit2, Loader2, FileText, DollarSign,
-  Search, ChevronUp, ChevronDown, Sprout, Home
+  Search, ChevronUp, ChevronDown, Sprout, Home, LayoutGrid, Table as TableIcon,
+  Truck, Weight
 } from 'lucide-react';
 import { Land } from '../types';
 import { useFarmData } from '../context/FarmContext';
@@ -13,10 +14,13 @@ import { SummaryCard, PaginationControls } from '../components/summaries/Summary
 
 type SortField = 'name' | 'type';
 type SortDirection = 'asc' | 'desc';
+type TenureFilter = 'all' | 'owned' | 'rented';
 
 const Lands: React.FC = () => {
-  const { lands, isLoading, services, permissions } = useFarmData();
+  const { lands, travels, landExpenses, isLoading, services, permissions } = useFarmData();
 
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [tenureFilter, setTenureFilter] = useState<TenureFilter>('all');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingLand, setEditingLand] = useState<Land | null>(null);
 
@@ -26,7 +30,7 @@ const Lands: React.FC = () => {
 
   // Pagination, Search & Sort State
   const [currentPage, setCurrentPage] = useState(1);
-  const [entriesPerPage, setEntriesPerPage] = useState(10);
+  const [entriesPerPage, setEntriesPerPage] = useState(12);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField | null>(null);
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -38,6 +42,31 @@ const Lands: React.FC = () => {
 
   const rentedCount = useMemo(() => lands.filter(l => l.isRent).length, [lands]);
   const ownedCount = lands.length - rentedCount;
+
+  const { landStatsMap, totalLandTons } = useMemo(() => {
+    const map: Record<string, { trips: number; tons: number; expenses: number }> = {};
+    let totalTons = 0;
+
+    lands.forEach(l => {
+      map[l.id] = { trips: 0, tons: 0, expenses: 0 };
+    });
+
+    travels.forEach(t => {
+      if (!t.land) return;
+      if (!map[t.land]) map[t.land] = { trips: 0, tons: 0, expenses: 0 };
+      map[t.land].trips += 1;
+      map[t.land].tons += t.tons || 0;
+      totalTons += t.tons || 0;
+    });
+
+    landExpenses.forEach(exp => {
+      if (!exp.landId) return;
+      if (!map[exp.landId]) map[exp.landId] = { trips: 0, tons: 0, expenses: 0 };
+      map[exp.landId].expenses += exp.amount || 0;
+    });
+
+    return { landStatsMap: map, totalLandTons: totalTons };
+  }, [lands, travels, landExpenses]);
 
   const handleAdd = () => {
     if (!permissions.canCreate) return;
@@ -95,11 +124,15 @@ const Lands: React.FC = () => {
 
   const filteredLands = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = lands.filter(land =>
-      !q ||
-      land.name.toLowerCase().includes(q) ||
-      land.id.toLowerCase().includes(q)
-    );
+    const list = lands.filter(land => {
+      if (tenureFilter === 'owned' && land.isRent) return false;
+      if (tenureFilter === 'rented' && !land.isRent) return false;
+      return (
+        !q ||
+        land.name.toLowerCase().includes(q) ||
+        land.id.toLowerCase().includes(q)
+      );
+    });
 
     if (!sortField) {
       return [...list].sort((a, b) => a.name.localeCompare(b.name));
@@ -114,7 +147,7 @@ const Lands: React.FC = () => {
       }
       return sortDirection === 'asc' ? cmp : -cmp;
     });
-  }, [lands, searchQuery, sortField, sortDirection]);
+  }, [lands, tenureFilter, searchQuery, sortField, sortDirection]);
 
   const totalPages = Math.max(1, Math.ceil(filteredLands.length / entriesPerPage));
   const safePage = Math.min(currentPage, totalPages);
@@ -125,9 +158,9 @@ const Lands: React.FC = () => {
   const renderSortIcon = (field: SortField) => {
     const active = sortField === field;
     return (
-      <span className={`inline-flex flex-col ml-1 transition-opacity ${active ? 'opacity-100 text-sage-700' : 'opacity-40 group-hover:opacity-80'}`}>
-        <ChevronUp size={9} className={active && sortDirection === 'asc' ? 'text-sage-800' : 'opacity-50'} />
-        <ChevronDown size={9} className={`-mt-1 ${active && sortDirection === 'desc' ? 'text-sage-800' : 'opacity-50'}`} />
+      <span className={`inline-flex flex-col ml-1 transition-opacity ${active ? 'opacity-100 text-sage-800' : 'opacity-40 group-hover:opacity-80'}`}>
+        <ChevronUp size={9} className={active && sortDirection === 'asc' ? 'text-sage-900' : 'opacity-50'} />
+        <ChevronDown size={9} className={`-mt-1 ${active && sortDirection === 'desc' ? 'text-sage-900' : 'opacity-50'}`} />
       </span>
     );
   };
@@ -143,46 +176,99 @@ const Lands: React.FC = () => {
           </p>
         </div>
 
-        {permissions.canCreate && (
-          <button
-            onClick={handleAdd}
-            className="self-start sm:self-auto bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
-          >
-            <Plus size={15} /> Add Land
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="inline-flex items-center bg-sage-100/80 p-1 rounded-xl border border-sage-200/70">
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                viewMode === 'cards'
+                  ? 'bg-white text-sage-900 shadow-xs'
+                  : 'text-sage-600 hover:text-sage-900'
+              }`}
+            >
+              <LayoutGrid size={14} /> Cards
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-all ${
+                viewMode === 'table'
+                  ? 'bg-white text-sage-900 shadow-xs'
+                  : 'text-sage-600 hover:text-sage-900'
+              }`}
+            >
+              <TableIcon size={14} /> Table
+            </button>
+          </div>
+
+          {permissions.canCreate && (
+            <button
+              onClick={handleAdd}
+              className="bg-sage-800 hover:bg-sage-900 text-sage-50 px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
+            >
+              <Plus size={15} /> Add Land
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Minimalist Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 4-Card KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SummaryCard
           label="Total Lands"
           value={lands.length}
           icon={Map}
-          iconBgClass="bg-sage-50 text-sage-600"
+          iconBgClass="bg-sage-200/70 text-sage-800"
+          subValue={<span>Registered plots</span>}
         />
         <SummaryCard
           label="Rented Lands"
           value={rentedCount}
           icon={Sprout}
-          iconBgClass="bg-amber-50 text-amber-600"
+          iconBgClass="bg-amber-100/70 text-amber-800"
+          subValue={<span>Active lease terms</span>}
         />
         <SummaryCard
           label="Owned / Standard"
           value={ownedCount}
           icon={Home}
-          iconBgClass="bg-emerald-50 text-emerald-600"
+          iconBgClass="bg-emerald-100/70 text-emerald-800"
+          subValue={<span>Company-owned plots</span>}
+        />
+        <SummaryCard
+          label="Total Tonnage"
+          value={`${totalLandTons.toFixed(1)} t`}
+          icon={Weight}
+          iconBgClass="bg-slate-200/70 text-slate-700"
+          subValue={<span>Harvested across lands</span>}
         />
       </div>
 
-      {/* Search & Count Strip */}
-      <div className="bg-[#EEF2EB] px-4 py-3 rounded-2xl border border-sage-300/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <span className="text-xs font-medium text-sage-700 tabular-nums">
-          {filteredLands.length} {filteredLands.length === 1 ? 'land' : 'lands'}
-          {searchQuery.trim() ? ' matching search' : ''}
-        </span>
+      {/* Filter Pills & Search Strip */}
+      <div className="bg-[#EEF2EB] px-4 py-3 rounded-2xl border border-sage-300/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'all' as const, label: `All (${lands.length})` },
+            { id: 'owned' as const, label: `Owned (${ownedCount})` },
+            { id: 'rented' as const, label: `Rented (${rentedCount})` },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => { setTenureFilter(tab.id); setCurrentPage(1); }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                tenureFilter === tab.id
+                  ? 'bg-sage-800 text-sage-50 shadow-xs'
+                  : 'bg-[#F4F7F1] text-sage-700 hover:bg-sage-200/70 hover:text-sage-900 border border-sage-300/50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-        <div className="relative w-full sm:w-64">
+        <div className="relative w-full md:w-64">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-500" />
           <input
             type="text"
@@ -194,21 +280,149 @@ const Lands: React.FC = () => {
         </div>
       </div>
 
-      {/* Table Card */}
-      <div className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 overflow-hidden">
-        {isLoading ? (
-          <div className="flex flex-col items-center justify-center h-64 text-sage-500">
-            <Loader2 size={32} className="animate-spin mb-2" />
-            <p className="text-sm">Loading lands...</p>
+      {/* Cards OR Table */}
+      {isLoading ? (
+        <div className="bg-[#EEF2EB] rounded-2xl border border-sage-300/70 flex flex-col items-center justify-center h-64 text-sage-500">
+          <Loader2 size={32} className="animate-spin mb-2" />
+          <p className="text-sm">Loading lands...</p>
+        </div>
+      ) : viewMode === 'cards' ? (
+        <div className="space-y-4">
+          {currentItems.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {currentItems.map((land) => {
+                const stats = landStatsMap[land.id] || { trips: 0, tons: 0, expenses: 0 };
+                return (
+                  <div
+                    key={land.id}
+                    className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 hover:bg-[#EAF0E6] hover:border-sage-400 p-5 shadow-xs transition-all flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-xl bg-sage-200/90 text-sage-800 flex items-center justify-center shrink-0">
+                            <Map size={18} />
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-sage-900 text-sm truncate">{land.name}</h3>
+                            {land.size && (
+                              <p className="text-[11px] text-sage-600 mt-0.5">Size: {land.size}</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {land.isRent ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100/80 text-amber-800 border border-amber-300/70 shrink-0">
+                            RENTED
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100/70 text-emerald-800 border border-emerald-300/60 shrink-0">
+                            Standard
+                          </span>
+                        )}
+                      </div>
+
+                      {land.isRent && (
+                        <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-amber-100/40 border border-amber-300/50 text-[11px] text-amber-900 tabular-nums">
+                          {land.rentDuration} Yrs ({land.rentYears}) ·{' '}
+                          <span className="font-bold">
+                            ₱{((land.rentDuration || 0) * (land.rentCost || 0)).toLocaleString()}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-3 gap-2 text-xs mt-3.5">
+                        <div className="rounded-xl bg-sage-200/45 border border-sage-300/60 px-2.5 py-2 text-center">
+                          <div className="text-[10px] text-sage-600 font-semibold flex items-center justify-center gap-1">
+                            <Truck size={11} /> Trips
+                          </div>
+                          <div className="font-mono font-bold text-sage-900 tabular-nums mt-0.5">
+                            {stats.trips}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-sage-200/45 border border-sage-300/60 px-2.5 py-2 text-center">
+                          <div className="text-[10px] text-emerald-800 font-semibold">Tons</div>
+                          <div className="font-mono font-bold text-emerald-900 tabular-nums mt-0.5">
+                            {stats.tons.toFixed(1)}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-sage-200/45 border border-sage-300/60 px-2.5 py-2 text-center">
+                          <div className="text-[10px] text-rose-800 font-semibold">Expenses</div>
+                          <div className="font-mono font-bold text-rose-900 tabular-nums mt-0.5">
+                            ₱{stats.expenses.toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-sage-300/50">
+                      <button
+                        onClick={() => setActiveSummaryLand(land)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-sage-800 hover:bg-sage-900 text-sage-50 text-xs font-semibold transition-colors shadow-xs"
+                        title="View Summary"
+                      >
+                        <FileText size={13} /> Summary
+                      </button>
+                      {permissions.canEdit && (
+                        <button
+                          onClick={() => setActiveExpensesLand(land)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sage-200/60 hover:bg-emerald-800 hover:text-white text-sage-800 text-xs font-semibold transition-colors"
+                          title="Manage Expenses"
+                        >
+                          <DollarSign size={13} /> Expenses
+                        </button>
+                      )}
+                      {permissions.canEdit && (
+                        <button
+                          onClick={() => handleEdit(land)}
+                          className="p-1.5 text-sage-600 hover:text-sage-900 hover:bg-sage-200/70 rounded-xl transition-colors"
+                          title="Edit Land"
+                        >
+                          <Edit2 size={14} />
+                        </button>
+                      )}
+                      {permissions.canDelete && (
+                        <button
+                          onClick={() => handleDeleteClick(land.id)}
+                          className="p-1.5 text-sage-500 hover:text-rose-700 hover:bg-rose-100/70 rounded-xl transition-colors"
+                          title="Delete Land"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="bg-[#EEF2EB] rounded-2xl border border-sage-300/70 px-6 py-12 text-center text-sm text-sage-500">
+              No lands found. Add one to get started.
+            </div>
+          )}
+
+          <div className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 overflow-hidden">
+            <PaginationControls
+              totalItems={filteredLands.length}
+              totalPages={filteredLands.length > 0 ? totalPages : 0}
+              indexOfFirstItem={indexOfFirstItem}
+              indexOfLastItem={indexOfLastItem}
+              currentPage={safePage}
+              setCurrentPage={setCurrentPage}
+              entriesPerPage={entriesPerPage}
+              setEntriesPerPage={setEntriesPerPage}
+            />
           </div>
-        ) : (
+        </div>
+      ) : (
+        <div className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[700px]">
               <thead>
                 <tr className="bg-[#E6ECE1] border-b border-sage-300/60 text-[11px] font-semibold text-sage-600 uppercase tracking-wider">
                   <th
                     onClick={() => handleSort('name')}
-                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-900 group select-none"
                   >
                     <div className="inline-flex items-center">
                       Land {renderSortIcon('name')}
@@ -216,7 +430,7 @@ const Lands: React.FC = () => {
                   </th>
                   <th
                     onClick={() => handleSort('type')}
-                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-900 group select-none"
                   >
                     <div className="inline-flex items-center">
                       Tenure {renderSortIcon('type')}
@@ -231,7 +445,7 @@ const Lands: React.FC = () => {
                   <tr key={land.id} className="hover:bg-[#EAEFE5] transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-xl bg-sage-200/90 text-sage-800 flex items-center justify-center shrink-0">
                           <Map size={17} />
                         </div>
                         <span className="font-semibold text-sm text-sage-900">{land.name}</span>
@@ -239,27 +453,27 @@ const Lands: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       {land.isRent ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-100">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100/80 text-amber-800 border border-amber-300/70">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                           RENTED
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-sage-50 text-sage-600 border border-sage-200/70">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100/70 text-emerald-800 border border-emerald-300/60">
                           Standard
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-xs text-sage-600">
+                    <td className="px-6 py-4 text-xs text-sage-700">
                       <div className="space-y-0.5">
                         {land.size && (
                           <div>
-                            Size: <span className="font-semibold text-sage-800">{land.size}</span>
+                            Size: <span className="font-semibold text-sage-900">{land.size}</span>
                           </div>
                         )}
                         {land.isRent && (
-                          <div className="text-sage-500 tabular-nums">
+                          <div className="text-sage-600 tabular-nums">
                             {land.rentDuration} Yrs ({land.rentYears}) ·{' '}
-                            <span className="font-semibold text-sage-800">
+                            <span className="font-semibold text-sage-900">
                               ₱{((land.rentDuration || 0) * (land.rentCost || 0)).toLocaleString()}
                             </span>
                           </div>
@@ -271,7 +485,7 @@ const Lands: React.FC = () => {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => setActiveSummaryLand(land)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-sage-200/80 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 text-blue-600 text-xs font-medium transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F4F7F1] border border-sage-300/70 hover:bg-sage-800 hover:text-white text-sage-800 text-xs font-medium transition-colors"
                           title="View Summary"
                         >
                           <FileText size={13} />
@@ -280,7 +494,7 @@ const Lands: React.FC = () => {
                         {permissions.canEdit && (
                           <button
                             onClick={() => setActiveExpensesLand(land)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-sage-200/80 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 text-emerald-600 text-xs font-medium transition-colors"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F4F7F1] border border-sage-300/70 hover:bg-emerald-800 hover:text-white text-emerald-800 text-xs font-medium transition-colors"
                             title="Manage Expenses"
                           >
                             <DollarSign size={13} />
@@ -288,10 +502,10 @@ const Lands: React.FC = () => {
                           </button>
                         )}
                         {permissions.canEdit && (
-                          <div className="flex items-center gap-0.5 pl-1.5 ml-1 border-l border-sage-100">
+                          <div className="flex items-center gap-0.5 pl-1.5 ml-1 border-l border-sage-300/50">
                             <button
                               onClick={() => handleEdit(land)}
-                              className="p-1.5 text-sage-400 hover:text-sage-700 hover:bg-sage-100 rounded-lg transition-colors"
+                              className="p-1.5 text-sage-600 hover:text-sage-900 hover:bg-sage-200/70 rounded-lg transition-colors"
                               title="Edit Land"
                             >
                               <Edit2 size={15} />
@@ -299,7 +513,7 @@ const Lands: React.FC = () => {
                             {permissions.canDelete && (
                               <button
                                 onClick={() => handleDeleteClick(land.id)}
-                                className="p-1.5 text-sage-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                className="p-1.5 text-sage-500 hover:text-rose-700 hover:bg-rose-100/70 rounded-lg transition-colors"
                                 title="Delete Land"
                               >
                                 <Trash2 size={15} />
@@ -312,7 +526,7 @@ const Lands: React.FC = () => {
                   </tr>
                 )) : (
                   <tr>
-                    <td colSpan={4} className="px-6 py-12 text-center text-sm text-sage-400">
+                    <td colSpan={4} className="px-6 py-12 text-center text-sm text-sage-500">
                       No lands found. Add one to get started.
                     </td>
                   </tr>
@@ -320,19 +534,19 @@ const Lands: React.FC = () => {
               </tbody>
             </table>
           </div>
-        )}
 
-        <PaginationControls
-          totalItems={filteredLands.length}
-          totalPages={filteredLands.length > 0 ? totalPages : 0}
-          indexOfFirstItem={indexOfFirstItem}
-          indexOfLastItem={indexOfLastItem}
-          currentPage={safePage}
-          setCurrentPage={setCurrentPage}
-          entriesPerPage={entriesPerPage}
-          setEntriesPerPage={setEntriesPerPage}
-        />
-      </div>
+          <PaginationControls
+            totalItems={filteredLands.length}
+            totalPages={filteredLands.length > 0 ? totalPages : 0}
+            indexOfFirstItem={indexOfFirstItem}
+            indexOfLastItem={indexOfLastItem}
+            currentPage={safePage}
+            setCurrentPage={setCurrentPage}
+            entriesPerPage={entriesPerPage}
+            setEntriesPerPage={setEntriesPerPage}
+          />
+        </div>
+      )}
 
       <LandModal
         isOpen={isModalOpen}
