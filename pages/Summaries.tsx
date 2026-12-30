@@ -561,7 +561,7 @@ const Summaries: React.FC = () => {
 
       relevantEmployees.forEach((emp, empIdx) => {
         const row = worksheet.getRow(currentRow);
-        const stripeFill: ExcelJS.Fill | undefined = (currentRow - DATA_START_ROW) % 2 === 1
+        const stripeFill: ExcelJS.Fill | undefined = empIdx % 2 === 1
           ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F5F5' } }
           : undefined;
 
@@ -582,9 +582,10 @@ const Summaries: React.FC = () => {
           const isPresent = att?.present;
           const group = groups.find(g => g.id === t.groupId);
 
-          const WAGE_ROW_IDX = START_ROW + relevantEmployees.length + 2;
-          const ADD_POT_ROW_IDX = START_ROW + relevantEmployees.length + 3;
-          const TONS_ROW_IDX = START_ROW + relevantEmployees.length + 5;
+          const EMP_BLOCK_ROWS = relevantEmployees.length * 2;
+          const WAGE_ROW_IDX = START_ROW + EMP_BLOCK_ROWS + 2;
+          const ADD_POT_ROW_IDX = START_ROW + EMP_BLOCK_ROWS + 3;
+          const TONS_ROW_IDX = START_ROW + EMP_BLOCK_ROWS + 5;
 
           if (isPresent && group && t.tons !== undefined) {
             const presentStaffCount = t.attendance?.filter(a => {
@@ -641,6 +642,22 @@ const Summaries: React.FC = () => {
           if (stripeFill) netCell.fill = stripeFill;
         }
 
+        currentRow++;
+
+        // Blank notes row below each employee
+        const noteRow = worksheet.getRow(currentRow);
+        noteRow.height = 18;
+        const noteBorder: Partial<ExcelJS.Borders> = {
+          bottom: { style: 'thin', color: { argb: 'FFD1D5DB' } },
+          left: { style: 'thin', color: { argb: 'FFE5E7EB' } },
+          right: { style: 'thin', color: { argb: 'FFE5E7EB' } }
+        };
+        const totalCols = headers.length;
+        for (let c = 1; c <= totalCols; c++) {
+          const nCell = noteRow.getCell(c);
+          nCell.value = '';
+          nCell.border = noteBorder;
+        }
         currentRow++;
       });
 
@@ -737,7 +754,7 @@ const Summaries: React.FC = () => {
 
       const totalColLetter = worksheet.getColumn(earningsColIdx).letter;
       const firstEmpRow = EMP_START_ROW;
-      const lastEmpRow = EMP_START_ROW + relevantEmployees.length - 1;
+      const lastEmpRow = EMP_START_ROW + (relevantEmployees.length * 2) - 1;
 
       if (relevantEmployees.length > 0) {
         const grandTotalCell = tonsRow.getCell(earningsColIdx);
