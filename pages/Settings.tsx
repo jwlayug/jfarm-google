@@ -38,7 +38,8 @@ const COLLECTIONS = [
   'storePurchases',
   'storeReceipts',
   'budgets',
-  'budgetUsages'
+  'budgetUsages',
+  'auditLogs'
 ];
 
 const Settings: React.FC = () => {
@@ -47,7 +48,7 @@ const Settings: React.FC = () => {
     employees, groups, travels, lands, plates, destinations,
     drivers, debts, expenses, loans, works, workEmployees, computations, permissions,
     landExpenses, storeItems, storePurchases, storeReceipts,
-    budgets, budgetUsages
+    budgets, budgetUsages, auditLogs
   } = useFarmData();
 
   // State
@@ -110,12 +111,13 @@ const Settings: React.FC = () => {
       plates.length + destinations.length + drivers.length + debts.length +
       expenses.length + loans.length + works.length + workEmployees.length +
       computations.length + landExpenses.length + storeItems.length +
-      storePurchases.length + storeReceipts.length + budgets.length + budgetUsages.length
+      storePurchases.length + storeReceipts.length + budgets.length + budgetUsages.length +
+      auditLogs.length
     );
   }, [
     employees, groups, travels, lands, plates, destinations, drivers, debts,
     expenses, loans, works, workEmployees, computations, landExpenses,
-    storeItems, storePurchases, storeReceipts, budgets, budgetUsages
+    storeItems, storePurchases, storeReceipts, budgets, budgetUsages, auditLogs
   ]);
 
   // Helper: Get collection ref based on current context (Farm or Root)
@@ -155,7 +157,8 @@ const Settings: React.FC = () => {
       storePurchases,
       storeReceipts,
       budgets,
-      budgetUsages
+      budgetUsages,
+      auditLogs
     };
   };
 
@@ -467,27 +470,37 @@ const Settings: React.FC = () => {
     setLoading('deleteRoot');
     setStatusMsg(null);
     try {
-      for (const colName of COLLECTIONS) {
-        // Use Firestore directly for deletion to ensure thoroughness
-        const q = query(getContextCollection(colName));
-        const snapshot = await getDocs(q);
-        const chunks = [];
-        let currentChunk: any[] = [];
-        snapshot.docs.forEach(doc => {
-          currentChunk.push(doc);
-          if (currentChunk.length === 450) {
-            chunks.push([...currentChunk]);
-            currentChunk = [];
-          }
-        });
-        if (currentChunk.length > 0) chunks.push(currentChunk);
-
-        for (const chunk of chunks) {
-          const batch = writeBatch(db);
-          chunk.forEach(docSnap => {
-            batch.delete(docSnap.ref);
+      if (isSqliteMode()) {
+        const sqlDb = await getSqliteDb();
+        for (const colName of COLLECTIONS) {
+          const targetCol = activeFarmId ? `farms/${activeFarmId}/${colName}` : colName;
+          sqlDb.run(`DELETE FROM records WHERE collection = ?`, [targetCol]);
+          notifySqliteCollection(targetCol);
+        }
+        await persistSqliteDb();
+      } else {
+        for (const colName of COLLECTIONS) {
+          // Use Firestore directly for deletion to ensure thoroughness
+          const q = query(getContextCollection(colName));
+          const snapshot = await getDocs(q);
+          const chunks = [];
+          let currentChunk: any[] = [];
+          snapshot.docs.forEach(doc => {
+            currentChunk.push(doc);
+            if (currentChunk.length === 450) {
+              chunks.push([...currentChunk]);
+              currentChunk = [];
+            }
           });
-          await batch.commit();
+          if (currentChunk.length > 0) chunks.push(currentChunk);
+
+          for (const chunk of chunks) {
+            const batch = writeBatch(db);
+            chunk.forEach(docSnap => {
+              batch.delete(docSnap.ref);
+            });
+            await batch.commit();
+          }
         }
       }
       void logAuditEvent({

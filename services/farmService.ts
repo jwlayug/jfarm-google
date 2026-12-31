@@ -24,8 +24,11 @@ const COLLECTION_NAME = 'farms';
 
 // List of all subcollections that need to be cleaned up when a farm is deleted
 const SUB_COLLECTIONS = [
-  'employees', 'groups', 'travels', 'lands', 'plates', 
-  'destinations', 'drivers', 'debts', 'expenses', 'loans'
+  'employees', 'groups', 'travels', 'lands', 'plates',
+  'destinations', 'drivers', 'debts', 'expenses', 'loans',
+  'works', 'workEmployees', 'computations', 'landExpenses',
+  'storeItems', 'storePurchases', 'storeReceipts',
+  'budgets', 'budgetUsages', 'auditLogs'
 ];
 
 export const addFarm = async (name: string): Promise<Farm> => {
