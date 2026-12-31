@@ -110,8 +110,11 @@ export interface Work {
   id: string;
   type: string;
   wage: number;
+  landId?: string;
+  notes?: string;
   attendance: {
     employeeId: string; // References WorkEmployee
+    status?: 'full' | 'half'; // Defaults to 'full' for legacy records
   }[];
   date: string;
   createdAt: string;
