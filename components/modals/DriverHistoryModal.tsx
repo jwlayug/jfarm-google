@@ -58,26 +58,31 @@ const DriverHistoryModal: React.FC<DriverHistoryModalProps> = ({
    const formatCurrency = (val: number) => '₱' + val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-         <div className="bg-white rounded-xl shadow-xl w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
+      <div className="fixed inset-0 bg-sage-950/45 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+         <div className="bg-white rounded-2xl shadow-2xl border border-sage-200/80 w-full max-w-3xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[85vh]">
 
             {/* Header */}
-            <div className="bg-sage-600 px-6 py-4 flex justify-between items-center shrink-0">
-               <div>
-                  <h2 className="text-white font-bold text-lg flex items-center gap-2">
-                     <Truck size={20} className="text-sage-200" /> Driver History
-                  </h2>
-                  <p className="text-sage-200 text-xs">
-                     {employee?.name || 'Unknown Driver'} • Base Rate: {formatCurrency(baseWage)}
-                  </p>
+            <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex justify-between items-center shrink-0">
+               <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center">
+                     <Truck size={18} />
+                  </div>
+                  <div>
+                     <h2 className="text-white font-bold text-lg tracking-tight">
+                        Driver History
+                     </h2>
+                     <p className="text-sage-200 text-xs">
+                        {employee?.name || 'Unknown Driver'} • Base Rate: {formatCurrency(baseWage)}
+                     </p>
+                  </div>
                </div>
-               <button onClick={onClose} className="text-sage-200 hover:text-white transition-colors">
+               <button onClick={onClose} className="p-1.5 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors">
                   <X size={20} />
                </button>
             </div>
 
             {/* Summary Cards */}
-            <div className="grid grid-cols-4 gap-4 p-6 bg-sage-50 border-b border-sage-100 shrink-0">
+            <div className="grid grid-cols-4 gap-4 p-6 bg-sage-50/80 border-b border-sage-100 shrink-0">
                <div className="bg-white p-4 rounded-xl border border-sage-100 shadow-sm">
                   <p className="text-xs font-bold text-sage-400 uppercase">Total Trips & Tons</p>
                   <p><span className=" text-xs text-blue-600 px-1.5 py-0.5 rounded">{totalTrips} trips</span><span className="text-xs">-</span><span className=" text-xs text-green-600 px-1.5 py-0.5 rounded">{totalTons.toFixed(2)} tons</span></p>
@@ -170,7 +175,7 @@ const DriverHistoryModal: React.FC<DriverHistoryModalProps> = ({
 
             {/* Pagination Footer */}
             {totalPages > 1 && (
-               <div className="p-4 border-t border-sage-100 flex items-center justify-between bg-sage-50 shrink-0">
+               <div className="px-6 py-4 border-t border-sage-100 flex items-center justify-between bg-sage-50/80 shrink-0">
                   <div className="text-xs text-sage-500">
                      Showing {startIndex + 1} - {Math.min(startIndex + itemsPerPage, totalTrips)} of {totalTrips}
                   </div>

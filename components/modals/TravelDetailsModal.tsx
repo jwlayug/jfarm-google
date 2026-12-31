@@ -86,20 +86,25 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
    const absentMembers = resolveMembers(absentIdSet);
 
    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm">
-         <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
+      <div className="fixed inset-0 bg-sage-950/45 z-[60] flex items-center justify-center p-4 backdrop-blur-xs">
+         <div className="bg-white rounded-2xl shadow-2xl border border-sage-200/80 w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]">
 
             {/* Header */}
-            <div className="bg-sage-600 px-6 py-4 flex justify-between items-center shrink-0">
-               <div>
-                  <h2 className="text-white font-bold text-lg flex items-center gap-2">
-                     <FileText size={20} className="text-sage-200" /> Travel Details
-                  </h2>
-                  <p className="text-sage-200 text-xs">
-                     {travel.date} • {travel.name}
-                  </p>
+            <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex justify-between items-center shrink-0">
+               <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center">
+                     <FileText size={18} />
+                  </div>
+                  <div>
+                     <h2 className="text-white font-bold text-lg tracking-tight">
+                        Travel Details
+                     </h2>
+                     <p className="text-sage-200 text-xs">
+                        {travel.date} • {travel.name}
+                     </p>
+                  </div>
                </div>
-               <button onClick={onClose} className="text-sage-200 hover:text-white transition-colors">
+               <button onClick={onClose} className="p-1.5 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors">
                   <X size={20} />
                </button>
             </div>
@@ -298,6 +303,16 @@ const TravelDetailsModal: React.FC<TravelDetailsModalProps> = ({
                      )}
                   </div>
                </section>
+            </div>
+
+            <div className="bg-sage-50/80 px-6 py-4 border-t border-sage-100 flex justify-end shrink-0">
+               <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 text-sm font-semibold text-sage-700 bg-white border border-sage-200 rounded-xl hover:bg-sage-100 transition-colors"
+               >
+                  Close
+               </button>
             </div>
          </div>
       </div>
