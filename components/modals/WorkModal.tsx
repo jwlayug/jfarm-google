@@ -233,18 +233,18 @@ const WorkModal: React.FC<WorkModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-[#EEF2EB] rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] border border-sage-300/80 animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh] border border-sage-200/80 animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-sage-300/60 bg-[#E6ECE1] flex justify-between items-center shrink-0">
+        <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex justify-between items-center shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-sage-800 text-sage-50 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center">
               <Sprout size={18} />
             </div>
             <div>
-              <h2 className="text-sage-900 font-bold text-lg tracking-tight">
+              <h2 className="text-white font-bold text-lg tracking-tight">
                 {initialData ? 'Edit Araw / Work Entry' : 'New Araw / Work Entry'}
               </h2>
-              <p className="text-xs text-sage-600">
+              <p className="text-xs text-sage-200">
                 Fixed daily wage · Half day automatically divides wage by 2
               </p>
             </div>
@@ -252,7 +252,7 @@ const WorkModal: React.FC<WorkModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-sage-500 hover:text-sage-900 hover:bg-sage-200/70 transition-colors"
+            className="p-1.5 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors"
           >
             <X size={18} />
           </button>

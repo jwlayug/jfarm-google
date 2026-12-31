@@ -142,14 +142,14 @@ const TravelListModal: React.FC<TravelListModalProps> = ({
         aria-modal="true"
         aria-labelledby="travel-history-title"
       >
-        <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 border border-sage-100">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 border border-sage-200/80">
           {/* Header */}
-          <div className="px-6 py-4 border-b border-sage-100 bg-sage-50/40 flex flex-wrap justify-between items-center gap-3 shrink-0">
+          <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex flex-wrap justify-between items-center gap-3 shrink-0">
             <div className="min-w-0">
-              <h2 id="travel-history-title" className="text-sage-900 font-bold text-lg tracking-tight">
+              <h2 id="travel-history-title" className="text-white font-bold text-lg tracking-tight">
                 Travel History
               </h2>
-              <p className="text-sage-500 text-xs mt-0.5 truncate">
+              <p className="text-sage-200 text-xs mt-0.5 truncate">
                 {group.name} · {travels.length} {travels.length === 1 ? 'travel' : 'travels'}
               </p>
             </div>
@@ -158,7 +158,7 @@ const TravelListModal: React.FC<TravelListModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onAddTravel(group)}
-                  className="bg-white hover:bg-sage-50 text-sage-800 border border-sage-200 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm"
+                  className="bg-white/15 hover:bg-white/25 text-white border border-white/25 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Plus size={14} /> Add Travel
                 </button>
@@ -166,14 +166,14 @@ const TravelListModal: React.FC<TravelListModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsSummaryOpen(true)}
-                className="bg-sage-700 hover:bg-sage-800 text-white px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm"
+                className="bg-white text-sage-800 hover:bg-sage-50 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm"
               >
                 <BarChart3 size={14} /> Summary
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 rounded-xl text-sage-400 hover:text-sage-700 hover:bg-sage-100 transition-colors"
+                className="p-2 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors"
                 aria-label="Close travel history"
               >
                 <X size={18} />

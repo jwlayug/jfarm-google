@@ -377,14 +377,14 @@ const TravelModal: React.FC<TravelModalProps> = ({
       aria-modal="true"
       aria-labelledby="travel-modal-title"
     >
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 border border-sage-100">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200 border border-sage-200/80">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-sage-100 bg-sage-50/40 flex flex-wrap justify-between items-center gap-3 shrink-0">
+        <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex flex-wrap justify-between items-center gap-3 shrink-0">
           <div>
-            <h2 id="travel-modal-title" className="text-sage-900 font-bold text-lg tracking-tight">
+            <h2 id="travel-modal-title" className="text-white font-bold text-lg tracking-tight">
               {initialData ? 'Edit Travel' : 'Add New Travel'}
             </h2>
-            <p className="text-sage-500 text-xs mt-0.5">Group: {group.name}</p>
+            <p className="text-sage-200 text-xs mt-0.5">Group: {group.name}</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -392,7 +392,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyLastTrip}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-sage-200 text-sage-700 hover:bg-sage-50 hover:border-sage-300 text-xs font-semibold transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white hover:bg-white/25 text-xs font-semibold transition-colors"
                 title="Pre-fill Land, Plate, Destination, Driver & Wage from latest trip"
               >
                 <Copy size={13} /> Copy Last Trip
@@ -401,7 +401,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl text-sage-400 hover:text-sage-700 hover:bg-sage-100 transition-colors"
+              className="p-2 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors"
               aria-label="Close modal"
             >
               <X size={18} />

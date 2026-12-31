@@ -125,25 +125,30 @@ const GroupModal: React.FC<GroupModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 bg-sage-900/40 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+      className="fixed inset-0 bg-sage-950/45 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
     >
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] border border-sage-200 animate-in fade-in zoom-in-95 duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] border border-sage-200/80 animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-sage-100 bg-sage-50/40 flex justify-between items-center shrink-0">
-          <div>
-            <h2 className="text-sage-900 font-bold text-lg tracking-tight">
-              {initialData ? 'Edit Group' : 'Create New Group'}
-            </h2>
-            <p className="text-xs text-sage-500 mt-0.5">
-              Set the group name, per-ton wage rate, and active crew members.
-            </p>
+        <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex justify-between items-center shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/20 text-white flex items-center justify-center">
+              <Users size={18} />
+            </div>
+            <div>
+              <h2 className="text-white font-bold text-base tracking-tight">
+                {initialData ? 'Edit Group' : 'Create New Group'}
+              </h2>
+              <p className="text-[11px] text-sage-200 mt-0.5">
+                Set the group name, per-ton wage rate, and active crew members.
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-sage-400 hover:text-sage-700 hover:bg-sage-100 transition-colors"
+            className="p-1.5 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors"
             aria-label="Close modal"
           >
             <X size={18} />

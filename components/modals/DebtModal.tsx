@@ -104,17 +104,17 @@ const DebtModal: React.FC<DebtModalProps> = ({
    };
 
    return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-         <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+      <div className="fixed inset-0 bg-sage-950/45 z-50 flex items-center justify-center p-4 backdrop-blur-xs">
+         <div className="bg-white rounded-2xl shadow-2xl border border-sage-200/80 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
 
             {/* Header */}
-            <div className="bg-sage-600 px-6 py-4 flex justify-between items-center shrink-0">
+            <div className="bg-gradient-to-r from-sage-700 via-sage-700 to-emerald-800 px-6 py-4 flex justify-between items-center shrink-0">
                <div>
-                  <h2 className="text-white font-bold text-lg">Manage Debts</h2>
+                  <h2 className="text-white font-bold text-lg tracking-tight">Manage Debts</h2>
                   <p className="text-sage-200 text-xs">{employee.name}</p>
                </div>
-               <button onClick={onClose} className="text-sage-200 hover:text-white transition-colors">
-                  <X size={20} />
+               <button onClick={onClose} className="p-1.5 rounded-xl text-sage-200 hover:text-white hover:bg-white/15 transition-colors">
+                  <X size={18} />
                </button>
             </div>
 
