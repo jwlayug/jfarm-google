@@ -29,6 +29,7 @@ import {
   extractRecordLabel,
   buildFieldChanges,
 } from '../services/auditService';
+import { playSound } from '../utils/soundEffects';
 
 function applySqliteConstraints<T extends Record<string, any>>(
   items: T[],
@@ -145,6 +146,7 @@ export class FirestoreService<T extends { id: string }> {
       );
       await persistSqliteDb();
       notifySqliteCollection(this.collectionName);
+      playSound('create');
 
       if (this.enableAudit) {
         const entity = formatEntityLabel(this.collectionName);
@@ -163,6 +165,7 @@ export class FirestoreService<T extends { id: string }> {
     }
 
     const docRef = await addDoc(collection(this.db, this.collectionName), data);
+    playSound('create');
     if (this.enableAudit) {
       const entity = formatEntityLabel(this.collectionName);
       const label = extractRecordLabel(data as Record<string, any>);
@@ -198,6 +201,7 @@ export class FirestoreService<T extends { id: string }> {
       );
       await persistSqliteDb();
       notifySqliteCollection(this.collectionName);
+      playSound('update');
 
       if (this.enableAudit) {
         const entity = formatEntityLabel(this.collectionName);
@@ -228,6 +232,7 @@ export class FirestoreService<T extends { id: string }> {
     }
 
     await updateDoc(docRef, data as any);
+    playSound('update');
 
     if (this.enableAudit) {
       const entity = formatEntityLabel(this.collectionName);
@@ -263,6 +268,7 @@ export class FirestoreService<T extends { id: string }> {
       db.run(`DELETE FROM records WHERE id = ? AND collection = ?`, [id, this.collectionName]);
       await persistSqliteDb();
       notifySqliteCollection(this.collectionName);
+      playSound('delete');
 
       if (this.enableAudit) {
         const entity = formatEntityLabel(this.collectionName);
@@ -292,6 +298,7 @@ export class FirestoreService<T extends { id: string }> {
     }
 
     await deleteDoc(docRef);
+    playSound('delete');
 
     if (this.enableAudit) {
       const entity = formatEntityLabel(this.collectionName);

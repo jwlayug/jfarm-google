@@ -8,6 +8,7 @@ import Header from './components/Header';
 import Login from './components/Login';
 import Assistant from './components/Assistant';
 import { FarmProvider, useFarmData } from './context/FarmContext';
+import { playSound } from './utils/soundEffects';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Employees = lazy(() => import('./pages/Employees'));
@@ -147,6 +148,33 @@ const StoreRoute = ({ children }: { children: React.ReactElement }) => {
 export default function App() {
   const [user, setUser] = useState<AppUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    const handleGlobalClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest('[data-no-click-sound="true"]')) return;
+
+      const interactive = target.closest(
+        'button, a, [role="button"], [role="tab"], summary, select, input[type="checkbox"], input[type="radio"]'
+      ) as HTMLElement | null;
+      if (!interactive) return;
+      if ((interactive as HTMLButtonElement).disabled) return;
+
+      if (
+        interactive.tagName === 'SELECT' ||
+        (interactive instanceof HTMLInputElement &&
+          (interactive.type === 'checkbox' || interactive.type === 'radio'))
+      ) {
+        playSound('toggle');
+      } else {
+        playSound('click');
+      }
+    };
+
+    document.addEventListener('click', handleGlobalClick, true);
+    return () => document.removeEventListener('click', handleGlobalClick, true);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAppAuthStateChanged((currentUser) => {
