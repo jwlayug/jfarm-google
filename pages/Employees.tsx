@@ -150,10 +150,17 @@ const Employees: React.FC = () => {
   };
 
   const getTypeBadgeClass = (type: string) => {
-    if (type === 'Driver') return 'bg-slate-200/70 text-slate-700 border-slate-300/70';
-    if (type === 'Staff') return 'bg-sage-200/70 text-sage-800 border-sage-300/70';
-    if (type === 'Resigned') return 'bg-stone-200/80 text-stone-700 border-stone-300/70';
-    return 'bg-amber-100/70 text-amber-800 border-amber-300/60';
+    if (type === 'Driver') return 'bg-sky-50 text-sky-700 border-sky-200/80';
+    if (type === 'Staff') return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
+    if (type === 'Resigned') return 'bg-rose-50 text-rose-700 border-rose-200/80';
+    return 'bg-amber-50 text-amber-700 border-amber-200/80';
+  };
+
+  const getAvatarClass = (type: string) => {
+    if (type === 'Driver') return 'bg-sky-50 text-sky-700';
+    if (type === 'Staff') return 'bg-sage-100 text-sage-700';
+    if (type === 'Resigned') return 'bg-rose-50 text-rose-600';
+    return 'bg-amber-50 text-amber-700';
   };
 
   return (
@@ -196,7 +203,7 @@ const Employees: React.FC = () => {
           {permissions.canCreate && (
             <button
               onClick={handleAdd}
-              className="bg-sage-800 hover:bg-sage-900 text-sage-50 px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
+              className="bg-sage-700 hover:bg-sage-800 text-white px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors shadow-sm text-xs font-semibold"
             >
               <Plus size={15} /> Add Employee
             </button>
@@ -210,34 +217,34 @@ const Employees: React.FC = () => {
           label="Total Employees"
           value={employees.length}
           icon={Users}
-          iconBgClass="bg-sage-200/70 text-sage-800"
+          iconBgClass="bg-sage-100 text-sage-700"
           subValue={<span>{employees.length - resignedCount} active</span>}
         />
         <SummaryCard
           label="Staff"
           value={staffCount}
           icon={Briefcase}
-          iconBgClass="bg-emerald-100/70 text-emerald-800"
+          iconBgClass="bg-indigo-50 text-indigo-600"
           subValue={<span>Field & crew members</span>}
         />
         <SummaryCard
           label="Drivers"
           value={driverCount}
           icon={Car}
-          iconBgClass="bg-slate-200/70 text-slate-700"
+          iconBgClass="bg-sky-50 text-sky-600"
           subValue={<span>Hauling & truck drivers</span>}
         />
         <SummaryCard
           label="Resigned"
           value={resignedCount}
           icon={UserX}
-          iconBgClass="bg-stone-200/70 text-stone-700"
+          iconBgClass="bg-rose-50 text-rose-600"
           subValue={<span>Listed at bottom</span>}
         />
       </div>
 
       {/* Filter Pills & Search Strip */}
-      <div className="bg-[#EEF2EB] px-4 py-3 rounded-2xl border border-sage-300/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white px-4 py-3 rounded-2xl border border-sage-200/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all' as const, label: `All (${employees.length})` },
@@ -251,8 +258,8 @@ const Employees: React.FC = () => {
               onClick={() => { setRoleFilter(tab.id); setCurrentPage(1); }}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                 roleFilter === tab.id
-                  ? 'bg-sage-800 text-sage-50 shadow-xs'
-                  : 'bg-[#F4F7F1] text-sage-700 hover:bg-sage-200/70 hover:text-sage-900 border border-sage-300/50'
+                  ? 'bg-sage-700 text-white shadow-xs'
+                  : 'bg-sage-50/70 text-sage-600 hover:bg-sage-100 hover:text-sage-900 border border-sage-200/70'
               }`}
             >
               {tab.label}
@@ -261,20 +268,20 @@ const Employees: React.FC = () => {
         </div>
 
         <div className="relative w-full md:w-64">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-500" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-sage-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
             placeholder="Search employees..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#F4F7F1] border border-sage-300/70 rounded-xl text-sage-900 placeholder-sage-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-600/20 focus:border-sage-500 transition-all"
+            className="w-full pl-8 pr-3 py-1.5 text-xs bg-sage-50/60 border border-sage-200/80 rounded-xl text-sage-800 placeholder-sage-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sage-500/15 focus:border-sage-400 transition-all"
           />
         </div>
       </div>
 
       {/* Cards OR Table */}
       {isLoading ? (
-        <div className="bg-[#EEF2EB] rounded-2xl border border-sage-300/70 flex flex-col items-center justify-center h-64 text-sage-500">
+        <div className="bg-white rounded-2xl border border-sage-200/70 flex flex-col items-center justify-center h-64 text-sage-400">
           <Loader2 size={32} className="animate-spin mb-2" />
           <p className="text-sm">Loading employees...</p>
         </div>
@@ -287,19 +294,13 @@ const Employees: React.FC = () => {
                 return (
                   <div
                     key={emp.id}
-                    className={`rounded-2xl border p-5 shadow-xs transition-all flex flex-col justify-between gap-4 ${
-                      isResigned
-                        ? 'bg-[#E9ECE6] border-sage-300/60 opacity-85'
-                        : 'bg-[#F3F6F0] border-sage-300/70 hover:bg-[#EAF0E6] hover:border-sage-400'
+                    className={`bg-white rounded-2xl border border-sage-200/80 p-5 shadow-xs hover:border-sage-300 hover:shadow-sm transition-all flex flex-col justify-between gap-4 ${
+                      isResigned ? 'opacity-75' : ''
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center shrink-0 ${
-                          isResigned
-                            ? 'bg-stone-300/70 text-stone-700'
-                            : 'bg-sage-200/90 text-sage-800'
-                        }`}>
+                        <div className={`w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center shrink-0 ${getAvatarClass(emp.type)}`}>
                           {emp.name.charAt(0)}
                         </div>
                         <div className="min-w-0">
@@ -313,15 +314,15 @@ const Employees: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-sage-300/50">
-                      <span className="text-[11px] font-mono text-sage-500 truncate max-w-[140px]" title={emp.id}>
+                    <div className="flex items-center justify-between gap-3 pt-3 border-t border-sage-100">
+                      <span className="text-[11px] font-mono text-sage-400 truncate max-w-[110px]" title={emp.id}>
                         ID: {emp.id}
                       </span>
                       {permissions.canEdit && (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => handleEdit(emp)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sage-200/60 hover:bg-sage-800 hover:text-sage-50 text-sage-800 text-xs font-semibold transition-colors"
+                            className="inline-flex items-center justify-center gap-1.5 px-4 py-1.5 min-w-[92px] rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-semibold transition-colors shadow-xs"
                             title="Edit Employee"
                           >
                             <Edit2 size={13} /> Edit
@@ -329,7 +330,7 @@ const Employees: React.FC = () => {
                           {permissions.canDelete && (
                             <button
                               onClick={() => handleDeleteClick(emp.id)}
-                              className="p-1.5 text-sage-500 hover:text-rose-700 hover:bg-rose-100/70 rounded-xl transition-colors"
+                              className="p-1.5 text-sage-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
                               title="Delete Employee"
                             >
                               <Trash2 size={14} />
@@ -343,12 +344,12 @@ const Employees: React.FC = () => {
               })}
             </div>
           ) : (
-            <div className="bg-[#EEF2EB] rounded-2xl border border-sage-300/70 px-6 py-12 text-center text-sm text-sage-500">
+            <div className="bg-white rounded-2xl border border-sage-200/70 px-6 py-12 text-center text-sm text-sage-400">
               No matching employees found.
             </div>
           )}
 
-          <div className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 overflow-hidden">
+          <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
             <PaginationControls
               totalItems={filteredEmployees.length}
               totalPages={filteredEmployees.length > 0 ? totalPages : 0}
@@ -362,14 +363,14 @@ const Employees: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="bg-[#F3F6F0] rounded-2xl border border-sage-300/70 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-sage-200/70 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
-                <tr className="bg-[#E6ECE1] border-b border-sage-300/60 text-[11px] font-semibold text-sage-600 uppercase tracking-wider">
+                <tr className="bg-sage-50/70 border-b border-sage-100 text-[11px] font-semibold text-sage-500 uppercase tracking-wider">
                   <th
                     onClick={() => handleSort('name')}
-                    className="px-6 py-3.5 cursor-pointer hover:text-sage-900 group select-none"
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
                   >
                     <div className="inline-flex items-center">
                       Name {renderSortIcon('name')}
@@ -377,7 +378,7 @@ const Employees: React.FC = () => {
                   </th>
                   <th
                     onClick={() => handleSort('type')}
-                    className="px-6 py-3.5 cursor-pointer hover:text-sage-900 group select-none"
+                    className="px-6 py-3.5 cursor-pointer hover:text-sage-800 group select-none"
                   >
                     <div className="inline-flex items-center">
                       Type {renderSortIcon('type')}
@@ -387,15 +388,15 @@ const Employees: React.FC = () => {
                   {permissions.canEdit && <th className="px-6 py-3.5 text-right">Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sage-300/50">
+              <tbody className="divide-y divide-sage-100/80">
                 {currentItems.length > 0 ? currentItems.map((emp) => (
                   <tr
                     key={emp.id}
-                    className={`hover:bg-[#EAEFE5] transition-colors ${emp.type === 'Resigned' ? 'opacity-80' : ''}`}
+                    className={`hover:bg-sage-50/50 transition-colors ${emp.type === 'Resigned' ? 'opacity-75' : ''}`}
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-sage-200/90 text-sage-800 font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className={`w-8 h-8 rounded-full font-bold text-xs flex items-center justify-center shrink-0 ${getAvatarClass(emp.type)}`}>
                           {emp.name.charAt(0)}
                         </div>
                         <span className="font-semibold text-sm text-sage-900">{emp.name}</span>
@@ -408,13 +409,13 @@ const Employees: React.FC = () => {
                         {emp.type}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sage-500 text-xs font-mono">{emp.id}</td>
+                    <td className="px-6 py-4 text-sage-400 text-xs font-mono">{emp.id}</td>
                     {permissions.canEdit && (
                       <td className="px-6 py-4">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => handleEdit(emp)}
-                            className="p-1.5 text-sage-600 hover:text-sage-900 hover:bg-sage-200/70 rounded-lg transition-colors"
+                            className="p-1.5 bg-sage-700 hover:bg-sage-800 text-white rounded-lg transition-colors shadow-xs"
                             title="Edit Employee"
                           >
                             <Edit2 size={15} />
@@ -422,7 +423,7 @@ const Employees: React.FC = () => {
                           {permissions.canDelete && (
                             <button
                               onClick={() => handleDeleteClick(emp.id)}
-                              className="p-1.5 text-sage-500 hover:text-rose-700 hover:bg-rose-100/70 rounded-lg transition-colors"
+                              className="p-1.5 text-sage-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                               title="Delete Employee"
                             >
                               <Trash2 size={15} />
@@ -434,7 +435,7 @@ const Employees: React.FC = () => {
                   </tr>
                 )) : (
                   <tr>
-                    <td colSpan={permissions.canEdit ? 4 : 3} className="px-6 py-12 text-center text-sm text-sage-500">
+                    <td colSpan={permissions.canEdit ? 4 : 3} className="px-6 py-12 text-center text-sm text-sage-400">
                       No matching employees found.
                     </td>
                   </tr>
