@@ -179,6 +179,28 @@ export interface TicketOwner {
   name: string;
 }
 
+export interface SmartAlertSettings {
+  loansEnabled: boolean;
+  loanDaysBefore: number;
+  budgetsEnabled: boolean;
+  budgetThresholdPercent: number;
+  storeEnabled: boolean;
+  storeLowStockThreshold: number;
+  travelRemindersEnabled: boolean;
+  customRemindersEnabled: boolean;
+}
+
+export interface CustomReminder {
+  id: string;
+  title: string;
+  message?: string;
+  dueDate: string; // YYYY-MM-DD
+  daysBefore: number;
+  priority: 'low' | 'medium' | 'high';
+  completed: boolean;
+  createdAt: string;
+}
+
 export interface Destination {
   id: string;
   name: string;

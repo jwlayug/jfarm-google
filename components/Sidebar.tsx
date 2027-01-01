@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   LayoutDashboard, Users, Layers, Car, CreditCard, Map,
-  Hash, Navigation, Receipt, Landmark, FileText, Settings, Ticket, Truck,
+  Hash, Navigation, Receipt, Landmark, FileText, Settings, Ticket, Truck, Bell,
   Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag, Wallet2, Activity
 } from 'lucide-react';
 
@@ -250,6 +250,19 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
                 active={isActive('/work')}
                 onClick={() => {
                   navigate('/work');
+                  if (window.innerWidth < 1024) {
+                    setIsOpen(false);
+                  }
+                }}
+              />
+            )}
+            {(permissions.canEdit || permissions.role === 'store_owner') && (
+              <SidebarItem
+                icon={Bell}
+                label="Smart Alerts"
+                active={isActive('/smart-alerts')}
+                onClick={() => {
+                  navigate('/smart-alerts');
                   if (window.innerWidth < 1024) {
                     setIsOpen(false);
                   }

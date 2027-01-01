@@ -26,6 +26,7 @@ const Calculator = lazy(() => import('./pages/Calculator'));
 const Combine = lazy(() => import('./pages/Combine'));
 const CalendarPage = lazy(() => import('./pages/Calendar'));
 const Work = lazy(() => import('./pages/Work'));
+const SmartAlerts = lazy(() => import('./pages/SmartAlerts'));
 const Store = lazy(() => import('./pages/Store'));
 const Audit = lazy(() => import('./pages/Audit'));
 const WordConverter = lazy(() => import('./pages/WordConverter'));
@@ -104,6 +105,7 @@ const MainApp = () => {
             <Route path="/budgeting" element={<AdminRoute><Budgeting /></AdminRoute>} />
 
             <Route path="/work" element={<AdminRoute><Work /></AdminRoute>} />
+            <Route path="/smart-alerts" element={<StoreRoute><SmartAlerts /></StoreRoute>} />
             <Route path="/audit" element={<AdminRoute><Audit /></AdminRoute>} />
             <Route path="/store" element={<StoreRoute><Store /></StoreRoute>} />
             <Route path="/calculator" element={<AdminRoute><Calculator /></AdminRoute>} />

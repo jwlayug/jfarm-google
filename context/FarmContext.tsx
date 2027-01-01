@@ -8,7 +8,7 @@ import {
   Employee, Group, Travel, Land, Plate, TicketOwner,
   Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
   PermissionContext, UserFarmAccess, Work, WorkEmployee, LandExpense, StoreItem, StorePurchase, StoreReceipt,
-  Budget, BudgetUsage, AuditLog
+  Budget, BudgetUsage, AuditLog, CustomReminder
 } from '../types';
 
 interface FarmContextType {
@@ -38,6 +38,7 @@ interface FarmContextType {
   storeReceipts: StoreReceipt[];
   budgets: Budget[];
   budgetUsages: BudgetUsage[];
+  customReminders: CustomReminder[];
   auditLogs: AuditLog[];
 
   // Permissions
@@ -69,6 +70,7 @@ interface FarmContextType {
     storeReceipts: FirestoreService<StoreReceipt>;
     budgets: FirestoreService<Budget>;
     budgetUsages: FirestoreService<BudgetUsage>;
+    customReminders: FirestoreService<CustomReminder>;
   }
 }
 
@@ -113,6 +115,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [storeReceipts, setStoreReceipts] = useState<StoreReceipt[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [budgetUsages, setBudgetUsages] = useState<BudgetUsage[]>([]);
+  const [customReminders, setCustomReminders] = useState<CustomReminder[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
   const [loadingState, setLoadingState] = useState({
@@ -122,7 +125,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     expenses: true, loans: true, computations: true,
     works: true, workEmployees: true, landExpenses: true,
     storeItems: true, storePurchases: true, storeReceipts: true,
-    budgets: true, budgetUsages: true
+    budgets: true, budgetUsages: true, customReminders: true
   });
   const [error, setError] = useState<Error | null>(null);
 
@@ -264,6 +267,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setStoreReceipts([]);
     setBudgets([]);
     setBudgetUsages([]);
+    setCustomReminders([]);
     setAuditLogs([]);
 
     setActiveFarmId(id);
@@ -277,7 +281,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       expenses: true, loans: true, computations: true,
       works: true, workEmployees: true, landExpenses: true,
       storeItems: true, storePurchases: true, storeReceipts: true,
-      budgets: true, budgetUsages: true
+      budgets: true, budgetUsages: true, customReminders: true
     }));
   };
 
@@ -334,6 +338,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       storeReceipts: new FirestoreService<StoreReceipt>(getPath('storeReceipts'), opts),
       budgets: new FirestoreService<Budget>(getPath('budgets'), opts),
       budgetUsages: new FirestoreService<BudgetUsage>(getPath('budgetUsages'), opts),
+      customReminders: new FirestoreService<CustomReminder>(getPath('customReminders'), opts),
       auditLogs: new FirestoreService<AuditLog>(getPath('auditLogs'), { farmId: activeFarmId, enableAudit: false }),
     };
   }, [activeFarmId]);
@@ -347,7 +352,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
       setWorks([]); setWorkEmployees([]); setLandExpenses([]);
       setStoreItems([]); setStorePurchases([]); setStoreReceipts([]);
-      setBudgets([]); setBudgetUsages([]); setAuditLogs([]);
+      setBudgets([]); setBudgetUsages([]); setCustomReminders([]); setAuditLogs([]);
       setLoadingState(prev => ({
         ...prev,
         employees: false, groups: false, travels: false, lands: false,
@@ -355,7 +360,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
         expenses: false, loans: false, computations: false,
         works: false, workEmployees: false, landExpenses: false,
         storeItems: false, storePurchases: false, storeReceipts: false,
-        budgets: false, budgetUsages: false
+        budgets: false, budgetUsages: false, customReminders: false
       }));
 
       return;
@@ -453,6 +458,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (err) => { setError(err); loaded('budgetUsages'); },
       [orderBy('createdAt', 'desc')]
     );
+    const unsubCustomReminders = services.customReminders.subscribe(
+      data => { setCustomReminders(data); loaded('customReminders'); },
+      (err) => { setError(err); loaded('customReminders'); },
+      [orderBy('dueDate', 'asc')]
+    );
 
     const unsubAuditLogs = services.auditLogs.subscribe(
       data => setAuditLogs(data),
@@ -484,7 +494,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubExp(); unsubLn(); unsubComp();
       unsubWorks(); unsubWorkEmps(); unsubLandExp();
       unsubStoreItems(); unsubStorePurchases(); unsubStoreReceipts();
-      unsubBudgets(); unsubBudgetUsages(); unsubAuditLogs();
+      unsubBudgets(); unsubBudgetUsages(); unsubCustomReminders(); unsubAuditLogs();
     };
   }, [services, permissions.canView]);
 
@@ -500,7 +510,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     farms, activeFarmId, setActiveFarmId: handleSetActiveFarm, createFarm: handleCreateFarm, removeFarm: handleRemoveFarm,
     employees, groups, travels, lands, plates, ticketOwners, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
     landExpenses, storeItems, storePurchases, storeReceipts,
-    budgets, budgetUsages, auditLogs,
+    budgets, budgetUsages, customReminders, auditLogs,
     isLoading,
     error,
     services,
@@ -509,7 +519,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     farms, activeFarmId,
     employees, groups, travels, lands, plates, ticketOwners, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
     landExpenses, storeItems, storePurchases, storeReceipts,
-    budgets, budgetUsages, auditLogs,
+    budgets, budgetUsages, customReminders, auditLogs,
     isLoading, error, services, permissions
   ]);
 

@@ -31,6 +31,7 @@ const ENTITY_LABELS: Record<string, string> = {
   storeReceipts: 'Store Receipts',
   budgets: 'Budgets',
   budgetUsages: 'Budget Usages',
+  customReminders: 'Custom Reminders',
   farms: 'Farms',
   userFarmAccess: 'User Access',
   system: 'System',

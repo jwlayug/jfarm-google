@@ -40,6 +40,7 @@ const COLLECTIONS = [
   'storeReceipts',
   'budgets',
   'budgetUsages',
+  'customReminders',
   'auditLogs'
 ];
 
@@ -49,7 +50,7 @@ const Settings: React.FC = () => {
     employees, groups, travels, lands, plates, ticketOwners, destinations,
     drivers, debts, expenses, loans, works, workEmployees, computations, permissions,
     landExpenses, storeItems, storePurchases, storeReceipts,
-    budgets, budgetUsages, auditLogs
+    budgets, budgetUsages, customReminders, auditLogs
   } = useFarmData();
 
   // State
@@ -113,7 +114,7 @@ const Settings: React.FC = () => {
       expenses.length + loans.length + works.length + workEmployees.length +
       computations.length + landExpenses.length + storeItems.length +
       storePurchases.length + storeReceipts.length + budgets.length + budgetUsages.length +
-      auditLogs.length
+      customReminders.length + auditLogs.length
     );
   }, [
     employees, groups, travels, lands, plates, ticketOwners, destinations, drivers, debts,
@@ -160,6 +161,7 @@ const Settings: React.FC = () => {
       storeReceipts,
       budgets,
       budgetUsages,
+      customReminders,
       auditLogs
     };
   };
