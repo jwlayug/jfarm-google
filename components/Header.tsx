@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Menu, Volume2, VolumeX, Bell, BellRing, Landmark, Wallet2, Package, MessageSquareWarning, ChevronRight, CheckCircle2, SlidersHorizontal
+  Menu, Volume2, VolumeX, Bell, BellRing, Landmark, Wallet2, Package,
+  MessageSquareWarning, ChevronRight, CheckCircle2, SlidersHorizontal,
+  Clock, Calendar as CalendarIcon
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { isSoundEnabled, setSoundEnabled, SOUND_SETTING_EVENT } from '../utils/soundEffects';
@@ -26,6 +28,26 @@ interface SmartAlert {
   route: string;
 }
 
+const formatGmt8DateTime = (now: Date) => {
+  const dayDate = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(now);
+
+  const time = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Manila',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(now);
+
+  return { dayDate, time };
+}
+
 const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
   const navigate = useNavigate();
   const {
@@ -39,6 +61,7 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
     permissions,
   } = useFarmData();
 
+  const [now, setNow] = useState<Date>(() => new Date());
   const [soundOn, setSoundOn] = useState<boolean>(() => isSoundEnabled());
   const [alertSettings, setAlertSettings] = useState<SmartAlertSettings>(() =>
     getSmartAlertSettings(activeFarmId)
@@ -46,6 +69,11 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [alertFilter, setAlertFilter] = useState<AlertCategory>('all');
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     setAlertSettings(getSmartAlertSettings(activeFarmId));
@@ -72,6 +100,8 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [alertsOpen]);
+
+  const { dayDate, time } = useMemo(() => formatGmt8DateTime(now), [now]);
 
   const alerts = useMemo<SmartAlert[]>(() => {
     const list: SmartAlert[] = [];
@@ -216,14 +246,40 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
   };
 
   return (
-    <header className="h-20 bg-white border-b border-sage-100 flex items-center justify-between px-4 lg:px-8 shadow-sm shrink-0 z-20">
-      <div className="flex items-center gap-4">
-        <button onClick={() => setSidebarOpen(true)} className="lg:hidden text-sage-600">
-          <Menu size={24} />
+    <header className="h-[72px] bg-white/95 backdrop-blur-md border-b border-sage-200/70 flex items-center justify-between gap-4 px-4 lg:px-8 shadow-xs shrink-0 z-20">
+      {/* Left: Mobile Menu + Live GMT+8 Date, Day & Time */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="lg:hidden p-2 rounded-xl text-sage-700 hover:bg-sage-100 transition-colors shrink-0"
+          aria-label="Open menu"
+        >
+          <Menu size={20} />
         </button>
+
+        <div
+          className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-sage-50/90 border border-sage-200/80 text-sage-800"
+          title="Philippine Standard Time (GMT+8)"
+        >
+          <div className="flex items-center gap-1.5 text-xs font-medium text-sage-600">
+            <CalendarIcon size={13} className="text-emerald-700 shrink-0" />
+            <span>{dayDate}</span>
+          </div>
+          <span className="h-3.5 w-px bg-sage-200" />
+          <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-sage-900 tabular-nums">
+            <Clock size={13} className="text-emerald-700 shrink-0" />
+            <span>{time}</span>
+          </div>
+          <span className="px-1.5 py-0.5 rounded-md bg-sage-200/70 text-[10px] font-bold text-sage-700 tracking-wide">
+            GMT+8
+          </span>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2.5 md:gap-4">
+      {/* Right: Smart Alerts + Sound + Brand */}
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+
         {/* Smart Alerts Bell */}
         <div className="relative" ref={dropdownRef}>
           <button
@@ -375,7 +431,7 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
           onClick={() => setSoundEnabled(!soundOn)}
           data-no-click-sound="true"
           title={soundOn ? 'Mute UI Sounds' : 'Enable UI Sounds'}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+          className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-semibold border transition-colors ${
             soundOn
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
               : 'bg-sage-50 text-sage-500 border-sage-200 hover:bg-sage-100'
@@ -385,10 +441,11 @@ const Header: React.FC<HeaderProps> = ({ setSidebarOpen }) => {
           <span className="hidden sm:inline">{soundOn ? 'Sounds On' : 'Muted'}</span>
         </button>
 
-        <div className="flex items-center gap-3 pl-3 border-l border-sage-100">
-          <div className="text-right hidden md:block">
-            <div className="text-sm font-bold text-sage-800">JFARM</div>
-            <div className="text-xs text-sage-400">Sugarcane Management System</div>
+        {/* Brand Badge */}
+        <div className="hidden xl:flex items-center gap-2.5 pl-3 border-l border-sage-200/80">
+          <div className="text-right leading-tight">
+            <div className="text-xs font-bold text-sage-900 tracking-wide">JFARM</div>
+            <div className="text-[10px] text-sage-500">Sugarcane Management</div>
           </div>
         </div>
       </div>
