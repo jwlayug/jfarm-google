@@ -16,9 +16,7 @@ const Groups = lazy(() => import('./pages/Groups'));
 const Drivers = lazy(() => import('./pages/Drivers'));
 const Debts = lazy(() => import('./pages/Debts'));
 const Lands = lazy(() => import('./pages/Lands'));
-const Plates = lazy(() => import('./pages/Plates'));
-const TicketOwners = lazy(() => import('./pages/TicketOwners'));
-const Destinations = lazy(() => import('./pages/Destinations'));
+const Logistics = lazy(() => import('./pages/Logistics'));
 const Expenses = lazy(() => import('./pages/Expenses'));
 const Loans = lazy(() => import('./pages/Loans'));
 const Summaries = lazy(() => import('./pages/Summaries'));
@@ -95,9 +93,10 @@ const MainApp = () => {
             <Route path="/debts" element={<AdminRoute><Debts /></AdminRoute>} />
 
             <Route path="/lands" element={<Lands />} />
-            <Route path="/plates" element={<Plates />} />
-            <Route path="/ticket-owners" element={<TicketOwners />} />
-            <Route path="/destinations" element={<Destinations />} />
+            <Route path="/logistics" element={<Logistics />} />
+            <Route path="/plates" element={<Navigate to="/logistics?tab=plates" replace />} />
+            <Route path="/ticket-owners" element={<Navigate to="/logistics?tab=ticket-owners" replace />} />
+            <Route path="/destinations" element={<Navigate to="/logistics?tab=destinations" replace />} />
 
             {/* Protected Routes */}
             <Route path="/expenses" element={<AdminRoute><Expenses /></AdminRoute>} />
