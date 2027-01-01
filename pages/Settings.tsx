@@ -18,6 +18,11 @@ import DeleteConfirmationModal from '../components/modals/DeleteConfirmationModa
 import MigrateFarmModal from '../components/modals/MigrateFarmModal';
 import UserManagementPanel from '../components/UserManagementPanel';
 import { logAuditEvent } from '../services/auditService';
+import {
+  getSmartAlertSettings,
+  saveSmartAlertSettings,
+  resetSmartAlertSettings,
+} from '../utils/smartAlertsConfig';
 
 const COLLECTIONS = [
   'employees',
@@ -162,6 +167,7 @@ const Settings: React.FC = () => {
       budgets,
       budgetUsages,
       customReminders,
+      smartAlertSettings: getSmartAlertSettings(activeFarmId),
       auditLogs
     };
   };
@@ -355,7 +361,10 @@ const Settings: React.FC = () => {
       const backupData = getBackupDataFromContext();
 
       // Validate Data
-      const totalRecords = Object.values(backupData).reduce((acc, arr) => acc + arr.length, 0);
+      const totalRecords = Object.values(backupData).reduce(
+        (acc, val) => acc + (Array.isArray(val) ? val.length : 0),
+        0
+      );
       if (totalRecords === 0) {
         // We allow upload, but maybe log a warning
         console.warn("Backing up empty dataset.");
@@ -446,7 +455,10 @@ const Settings: React.FC = () => {
       const backupData = getBackupDataFromContext();
 
       // Validate empty backup
-      const totalRecords = Object.values(backupData).reduce((acc, arr) => acc + arr.length, 0);
+      const totalRecords = Object.values(backupData).reduce(
+        (acc, val) => acc + (Array.isArray(val) ? val.length : 0),
+        0
+      );
       if (totalRecords === 0) {
         setStatusMsg({ type: 'error', text: 'Warning: The generated backup is empty because there is no data in the current farm.' });
       } else {
@@ -507,6 +519,7 @@ const Settings: React.FC = () => {
           }
         }
       }
+      resetSmartAlertSettings(activeFarmId);
       void logAuditEvent({
         action: 'reset',
         collection: 'system',
@@ -551,16 +564,24 @@ const Settings: React.FC = () => {
         const json = JSON.parse(event.target?.result as string);
 
         // Verify data exists
-        let hasData = false;
-        for (const key in json) {
-          if (Array.isArray(json[key]) && json[key].length > 0) {
-            hasData = true;
-            break;
+        let hasData = Boolean(
+          json.smartAlertSettings && typeof json.smartAlertSettings === 'object'
+        );
+        if (!hasData) {
+          for (const key in json) {
+            if (Array.isArray(json[key]) && json[key].length > 0) {
+              hasData = true;
+              break;
+            }
           }
         }
 
         if (!hasData) {
           throw new Error("The backup file contains no data records.");
+        }
+
+        if (json.smartAlertSettings && typeof json.smartAlertSettings === 'object') {
+          saveSmartAlertSettings(activeFarmId, json.smartAlertSettings);
         }
 
         for (const [colName, items] of Object.entries(json)) {

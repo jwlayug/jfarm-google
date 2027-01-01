@@ -52,3 +52,11 @@ export function saveSmartAlertSettings(
   localStorage.setItem(getStorageKey(farmId), JSON.stringify(settings));
   window.dispatchEvent(new CustomEvent(SMART_ALERT_SETTINGS_EVENT, { detail: settings }));
 }
+
+export function resetSmartAlertSettings(farmId: string | null | undefined): void {
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(getStorageKey(farmId));
+  window.dispatchEvent(
+    new CustomEvent(SMART_ALERT_SETTINGS_EVENT, { detail: DEFAULT_SMART_ALERT_SETTINGS })
+  );
+}
