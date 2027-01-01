@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   LayoutDashboard, Users, Layers, Car, CreditCard, Map,
-  Hash, Navigation, Receipt, Landmark, FileText, Settings,
+  Hash, Navigation, Receipt, Landmark, FileText, Settings, Ticket,
   Calculator, X, Sprout, LogOut, ChevronDown, Plus, Check, Trash2, GitMerge, Calendar, Briefcase, ShoppingBag, Wallet2, Activity
 } from 'lucide-react';
 
@@ -62,6 +62,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
     ...(permissions.canEdit ? [{ label: 'Debts', icon: CreditCard, path: '/debts' }] : []),
     { label: 'Lands', icon: Map, path: '/lands' },
     { label: 'Plates', icon: Hash, path: '/plates' },
+    { label: 'Ticket Owners', icon: Ticket, path: '/ticket-owners' },
     { label: 'Destinations', icon: Navigation, path: '/destinations' },
 
     { label: 'Summaries', icon: FileText, path: '/summaries' },

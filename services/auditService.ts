@@ -16,6 +16,7 @@ const ENTITY_LABELS: Record<string, string> = {
   travels: 'Travels',
   lands: 'Lands',
   plates: 'Plates',
+  ticketOwners: 'Ticket Owners',
   destinations: 'Destinations',
   drivers: 'Drivers',
   debts: 'Debts',

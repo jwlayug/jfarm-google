@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { Travel, Employee, Land, Plate, Destination, Group } from '../../types';
 import { getLocalDateISOString } from '../../utils/dateUtils';
+import { useFarmData } from '../../context/FarmContext';
 
 interface TravelModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ const TravelModal: React.FC<TravelModalProps> = ({
   plates,
   destinations
 }) => {
+  const { ticketOwners } = useFarmData();
   const [isLoading, setIsLoading] = useState(false);
   const [justSavedToast, setJustSavedToast] = useState(false);
   const [copiedBanner, setCopiedBanner] = useState(false);
@@ -543,10 +545,14 @@ const TravelModal: React.FC<TravelModalProps> = ({
                     className={inputClass}
                   >
                     <option value="">Select Owner</option>
-                    <option value="James">James</option>
-                    <option value="Zenie">Zenie</option>
-                    <option value="Rey">Rey</option>
-                    <option value="Others">Others</option>
+                    {Array.from(new Set([
+                      ...ticketOwners.map(o => o.name),
+                      ...(ticketOwner ? [ticketOwner] : [])
+                    ]))
+                      .sort((a, b) => a.localeCompare(b))
+                      .map(ownerName => (
+                        <option key={ownerName} value={ownerName}>{ownerName}</option>
+                      ))}
                   </select>
                 </div>
                 <div>

@@ -25,6 +25,7 @@ const COLLECTIONS = [
   'travels',
   'lands',
   'plates',
+  'ticketOwners',
   'destinations',
   'drivers',
   'debts',
@@ -45,7 +46,7 @@ const COLLECTIONS = [
 const Settings: React.FC = () => {
   const {
     activeFarmId, farms, removeFarm, isLoading: isDataLoading,
-    employees, groups, travels, lands, plates, destinations,
+    employees, groups, travels, lands, plates, ticketOwners, destinations,
     drivers, debts, expenses, loans, works, workEmployees, computations, permissions,
     landExpenses, storeItems, storePurchases, storeReceipts,
     budgets, budgetUsages, auditLogs
@@ -108,14 +109,14 @@ const Settings: React.FC = () => {
   const totalRecordCount = useMemo(() => {
     return (
       employees.length + groups.length + travels.length + lands.length +
-      plates.length + destinations.length + drivers.length + debts.length +
+      plates.length + ticketOwners.length + destinations.length + drivers.length + debts.length +
       expenses.length + loans.length + works.length + workEmployees.length +
       computations.length + landExpenses.length + storeItems.length +
       storePurchases.length + storeReceipts.length + budgets.length + budgetUsages.length +
       auditLogs.length
     );
   }, [
-    employees, groups, travels, lands, plates, destinations, drivers, debts,
+    employees, groups, travels, lands, plates, ticketOwners, destinations, drivers, debts,
     expenses, loans, works, workEmployees, computations, landExpenses,
     storeItems, storePurchases, storeReceipts, budgets, budgetUsages, auditLogs
   ]);
@@ -144,6 +145,7 @@ const Settings: React.FC = () => {
       travels,
       lands,
       plates,
+      ticketOwners,
       destinations,
       drivers,
       debts,

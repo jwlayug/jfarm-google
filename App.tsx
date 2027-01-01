@@ -17,6 +17,7 @@ const Drivers = lazy(() => import('./pages/Drivers'));
 const Debts = lazy(() => import('./pages/Debts'));
 const Lands = lazy(() => import('./pages/Lands'));
 const Plates = lazy(() => import('./pages/Plates'));
+const TicketOwners = lazy(() => import('./pages/TicketOwners'));
 const Destinations = lazy(() => import('./pages/Destinations'));
 const Expenses = lazy(() => import('./pages/Expenses'));
 const Loans = lazy(() => import('./pages/Loans'));
@@ -95,6 +96,7 @@ const MainApp = () => {
 
             <Route path="/lands" element={<Lands />} />
             <Route path="/plates" element={<Plates />} />
+            <Route path="/ticket-owners" element={<TicketOwners />} />
             <Route path="/destinations" element={<Destinations />} />
 
             {/* Protected Routes */}

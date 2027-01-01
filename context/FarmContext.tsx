@@ -5,7 +5,7 @@ import { getFarms, addFarm, deleteFarm } from '../services/farmService';
 import { getUserAccess } from '../services/permissionService';
 import { onAppAuthStateChanged } from '../lib/authAdapter';
 import {
-  Employee, Group, Travel, Land, Plate,
+  Employee, Group, Travel, Land, Plate, TicketOwner,
   Destination, Driver, Debt, OtherExpense, Loan, Farm, CalculatorComputation,
   PermissionContext, UserFarmAccess, Work, WorkEmployee, LandExpense, StoreItem, StorePurchase, StoreReceipt,
   Budget, BudgetUsage, AuditLog
@@ -23,6 +23,7 @@ interface FarmContextType {
   travels: Travel[];
   lands: Land[];
   plates: Plate[];
+  ticketOwners: TicketOwner[];
   destinations: Destination[];
   drivers: Driver[];
   debts: Debt[];
@@ -53,6 +54,7 @@ interface FarmContextType {
     travels: FirestoreService<Travel>;
     lands: FirestoreService<Land>;
     plates: FirestoreService<Plate>;
+    ticketOwners: FirestoreService<TicketOwner>;
     destinations: FirestoreService<Destination>;
     drivers: FirestoreService<Driver>;
     debts: FirestoreService<Debt>;
@@ -96,6 +98,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [travels, setTravels] = useState<Travel[]>([]);
   const [lands, setLands] = useState<Land[]>([]);
   const [plates, setPlates] = useState<Plate[]>([]);
+  const [ticketOwners, setTicketOwners] = useState<TicketOwner[]>([]);
   const [destinations, setDestinations] = useState<Destination[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
@@ -115,7 +118,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loadingState, setLoadingState] = useState({
     farms: true,
     employees: true, groups: true, travels: true, lands: true,
-    plates: true, destinations: true, drivers: true, debts: true,
+    plates: true, ticketOwners: true, destinations: true, drivers: true, debts: true,
     expenses: true, loans: true, computations: true,
     works: true, workEmployees: true, landExpenses: true,
     storeItems: true, storePurchases: true, storeReceipts: true,
@@ -246,6 +249,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setTravels([]);
     setLands([]);
     setPlates([]);
+    setTicketOwners([]);
     setDestinations([]);
     setDrivers([]);
     setDebts([]);
@@ -269,7 +273,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoadingState(prev => ({
       ...prev,
       employees: true, groups: true, travels: true, lands: true,
-      plates: true, destinations: true, drivers: true, debts: true,
+      plates: true, ticketOwners: true, destinations: true, drivers: true, debts: true,
       expenses: true, loans: true, computations: true,
       works: true, workEmployees: true, landExpenses: true,
       storeItems: true, storePurchases: true, storeReceipts: true,
@@ -315,6 +319,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       travels: new FirestoreService<Travel>(getPath('travels'), opts),
       lands: new FirestoreService<Land>(getPath('lands'), opts),
       plates: new FirestoreService<Plate>(getPath('plates'), opts),
+      ticketOwners: new FirestoreService<TicketOwner>(getPath('ticketOwners'), opts),
       destinations: new FirestoreService<Destination>(getPath('destinations'), opts),
       drivers: new FirestoreService<Driver>(getPath('drivers'), opts),
       debts: new FirestoreService<Debt>(getPath('debts'), opts),
@@ -338,7 +343,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Only subscribe if we have access
     if (!permissions.canView) {
       // Clear data if permission revoked while viewing
-      setEmployees([]); setGroups([]); setTravels([]); setLands([]); setPlates([]);
+      setEmployees([]); setGroups([]); setTravels([]); setLands([]); setPlates([]); setTicketOwners([]);
       setDestinations([]); setDrivers([]); setDebts([]); setExpenses([]); setLoans([]); setComputations([]);
       setWorks([]); setWorkEmployees([]); setLandExpenses([]);
       setStoreItems([]); setStorePurchases([]); setStoreReceipts([]);
@@ -346,7 +351,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoadingState(prev => ({
         ...prev,
         employees: false, groups: false, travels: false, lands: false,
-        plates: false, destinations: false, drivers: false, debts: false,
+        plates: false, ticketOwners: false, destinations: false, drivers: false, debts: false,
         expenses: false, loans: false, computations: false,
         works: false, workEmployees: false, landExpenses: false,
         storeItems: false, storePurchases: false, storeReceipts: false,
@@ -378,6 +383,11 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubPlt = services.plates.subscribe(
       data => { setPlates(data); loaded('plates'); },
       (err) => { setError(err); loaded('plates'); },
+      [orderBy('name')]
+    );
+    const unsubTicketOwners = services.ticketOwners.subscribe(
+      data => { setTicketOwners(data); loaded('ticketOwners'); },
+      (err) => { setError(err); loaded('ticketOwners'); },
       [orderBy('name')]
     );
     const unsubDst = services.destinations.subscribe(
@@ -470,7 +480,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       unsubEmp(); unsubGrp(); unsubTrv(); unsubLnd();
-      unsubPlt(); unsubDst(); unsubDrv(); unsubDbt();
+      unsubPlt(); unsubTicketOwners(); unsubDst(); unsubDrv(); unsubDbt();
       unsubExp(); unsubLn(); unsubComp();
       unsubWorks(); unsubWorkEmps(); unsubLandExp();
       unsubStoreItems(); unsubStorePurchases(); unsubStoreReceipts();
@@ -488,7 +498,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const value = useMemo(() => ({
     farms, activeFarmId, setActiveFarmId: handleSetActiveFarm, createFarm: handleCreateFarm, removeFarm: handleRemoveFarm,
-    employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
+    employees, groups, travels, lands, plates, ticketOwners, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
     landExpenses, storeItems, storePurchases, storeReceipts,
     budgets, budgetUsages, auditLogs,
     isLoading,
@@ -497,7 +507,7 @@ export const FarmProvider: React.FC<{ children: React.ReactNode }> = ({ children
     permissions
   }), [
     farms, activeFarmId,
-    employees, groups, travels, lands, plates, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
+    employees, groups, travels, lands, plates, ticketOwners, destinations, drivers, debts, expenses, loans, computations, works, workEmployees,
     landExpenses, storeItems, storePurchases, storeReceipts,
     budgets, budgetUsages, auditLogs,
     isLoading, error, services, permissions

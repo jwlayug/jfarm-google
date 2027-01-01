@@ -14,7 +14,7 @@ interface MigrateFarmModalProps {
 const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) => {
     const {
         createFarm,
-        lands, destinations, loans, employees, groups, plates, drivers
+        lands, destinations, loans, employees, groups, plates, ticketOwners, drivers
     } = useFarmData();
 
     const [newFarmName, setNewFarmName] = useState('');
@@ -30,6 +30,7 @@ const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) 
         employees: false,
         groups: false,
         plates: false,
+        ticketOwners: false,
         drivers: false
     });
 
@@ -75,6 +76,7 @@ const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) 
                 employees: selectedItems.employees ? [...employees] : [],
                 groups: selectedItems.groups ? [...groups] : [],
                 plates: selectedItems.plates ? [...plates] : [],
+                ticketOwners: selectedItems.ticketOwners ? [...ticketOwners] : [],
                 drivers: selectedItems.drivers ? [...drivers] : []
             };
 
@@ -112,6 +114,7 @@ const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) 
             if (selectedItems.employees) addToBatch('employees', dataToMigrate.employees);
             if (selectedItems.groups) addToBatch('groups', dataToMigrate.groups); // Groups depend on Employees
             if (selectedItems.plates) addToBatch('plates', dataToMigrate.plates);
+            if (selectedItems.ticketOwners) addToBatch('ticketOwners', dataToMigrate.ticketOwners);
             if (selectedItems.drivers) addToBatch('drivers', dataToMigrate.drivers); // Drivers depend on Employees
 
             await batch.commit();
@@ -244,6 +247,13 @@ const MigrateFarmModal: React.FC<MigrateFarmModalProps> = ({ isOpen, onClose }) 
                                 <input type="checkbox" className="hidden" checked={selectedItems.plates} onChange={() => handleCheckboxChange('plates')} />
                                 {selectedItems.plates ? <CheckSquare size={18} className="text-sage-600" /> : <Square size={18} className="text-sage-300" />}
                                 <span className="text-sm text-sage-700">Plates ({plates.length})</span>
+                            </label>
+
+                            {/* Ticket Owners */}
+                            <label className={`flex items-center gap-2 p-3 rounded-lg border cursor-pointer transition-all ${selectedItems.ticketOwners ? 'border-sage-500 bg-sage-50' : 'border-sage-100 hover:border-sage-300'}`}>
+                                <input type="checkbox" className="hidden" checked={selectedItems.ticketOwners} onChange={() => handleCheckboxChange('ticketOwners')} />
+                                {selectedItems.ticketOwners ? <CheckSquare size={18} className="text-sage-600" /> : <Square size={18} className="text-sage-300" />}
+                                <span className="text-sm text-sage-700">Ticket Owners ({ticketOwners.length})</span>
                             </label>
                         </div>
                     </div>

@@ -174,6 +174,11 @@ export interface Plate {
   name: string;
 }
 
+export interface TicketOwner {
+  id: string;
+  name: string;
+}
+
 export interface Destination {
   id: string;
   name: string;

@@ -34,7 +34,7 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
     destinationName = 'Unknown Destination',
     plateName = 'Unknown Plate'
 }) => {
-    const { employees, permissions, services, travels } = useFarmData();
+    const { employees, permissions, services, travels, ticketOwners } = useFarmData();
     const [activeTab, setActiveTab] = useState<'present' | 'absent'>('present');
 
     // --- Edit Mode State ---
@@ -245,7 +245,10 @@ const CalendarEventModal: React.FC<CalendarEventModalProps> = ({
                                         label="Ticket Owner"
                                         value={formData.ticketOwner}
                                         onChange={(v) => setFormData(p => ({ ...p, ticketOwner: v }))}
-                                        options={['James', 'Zenie', 'Rey', 'Others']}
+                                        options={Array.from(new Set([
+                                            ...ticketOwners.map(o => o.name),
+                                            ...(formData.ticketOwner ? [formData.ticketOwner] : [])
+                                        ])).sort((a, b) => a.localeCompare(b))}
                                         colorClass="bg-amber-50 text-amber-600"
                                     />
                                 </>
