@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
    Filter, FileText, ChevronLeft, ChevronRight,
-   AlertCircle, CheckCircle, Search
+   AlertCircle, CheckCircle, Search, LayoutDashboard, Calendar as CalendarIcon, Sprout
 } from 'lucide-react';
 import {
    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -14,6 +14,10 @@ interface WelcomeSectionProps {
    periodFilter: string;
    onPeriodChange: (period: string) => void;
    availableYears: string[];
+   activeTab: 'overview' | 'calendar';
+   onTabChange: (tab: 'overview' | 'calendar') => void;
+   activeFarmName?: string;
+   tripCount?: number;
 }
 
 interface StatCardProps {
@@ -66,32 +70,83 @@ interface DailyTonnageProps {
 export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
    periodFilter,
    onPeriodChange,
-   availableYears
+   availableYears,
+   activeTab,
+   onTabChange,
+   activeFarmName,
+   tripCount
 }) => (
-   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
-      <div>
-         <h1 className="text-2xl font-bold text-sage-900 tracking-tight">Dashboard</h1>
-         <p className="text-sage-500 text-sm mt-0.5">
+   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#F3F6F0] px-5 py-4 rounded-2xl border border-sage-300/70">
+      <div className="min-w-0">
+         <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl font-bold text-sage-900 tracking-tight">Dashboard</h1>
+            {activeFarmName && (
+               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100/80 border border-emerald-300/60 text-emerald-800 text-[11px] font-semibold">
+                  <Sprout size={11} className="text-emerald-700" />
+                  {activeFarmName}
+               </span>
+            )}
+            {typeof tripCount === 'number' && (
+               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sage-200/70 text-sage-700 text-[11px] font-semibold tabular-nums">
+                  {tripCount} {tripCount === 1 ? 'trip' : 'trips'}
+               </span>
+            )}
+         </div>
+         <p className="text-sage-500 text-xs sm:text-sm mt-0.5">
             Track farm operations, logistics, and finances at a glance.
          </p>
       </div>
-      <div className="inline-flex items-center gap-2 bg-white border border-sage-200/80 rounded-xl px-3 py-1.5 self-start sm:self-auto">
-         <Filter size={14} className="text-sage-400" />
-         <select
-            value={periodFilter}
-            onChange={(e) => onPeriodChange(e.target.value)}
-            className="text-xs font-semibold text-sage-800 bg-transparent focus:outline-none pr-1 cursor-pointer"
-            aria-label="Filter dashboard period"
-         >
-            <option value="all">All Time</option>
-            <option value="this_month">This Month</option>
-            <option value="last_30">Last 30 Days</option>
-            {availableYears.map((yr) => (
-               <option key={yr} value={`year:${yr}`}>
-                  Year {yr}
-               </option>
-            ))}
-         </select>
+
+      <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+         {/* Segmented Tabs */}
+         <div className="bg-sage-200/70 p-1 rounded-xl border border-sage-300/60 inline-flex">
+            <button
+               type="button"
+               onClick={() => onTabChange('overview')}
+               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === 'overview'
+                     ? 'bg-white text-sage-900 shadow-xs'
+                     : 'text-sage-600 hover:text-sage-900'
+               }`}
+            >
+               <LayoutDashboard size={14} />
+               Overview
+            </button>
+            <button
+               type="button"
+               onClick={() => onTabChange('calendar')}
+               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === 'calendar'
+                     ? 'bg-white text-sage-900 shadow-xs'
+                     : 'text-sage-600 hover:text-sage-900'
+               }`}
+            >
+               <CalendarIcon size={14} />
+               Calendar
+            </button>
+         </div>
+
+         {/* Period Filter */}
+         {activeTab === 'overview' && (
+            <div className="inline-flex items-center gap-2 bg-white border border-sage-300/70 rounded-xl px-3 py-1.5 shadow-2xs">
+               <Filter size={13} className="text-sage-500" />
+               <select
+                  value={periodFilter}
+                  onChange={(e) => onPeriodChange(e.target.value)}
+                  className="text-xs font-semibold text-sage-800 bg-transparent focus:outline-none pr-1 cursor-pointer"
+                  aria-label="Filter dashboard period"
+               >
+                  <option value="all">All Time</option>
+                  <option value="this_month">This Month</option>
+                  <option value="last_30">Last 30 Days</option>
+                  {availableYears.map((yr) => (
+                     <option key={yr} value={`year:${yr}`}>
+                        Year {yr}
+                     </option>
+                  ))}
+               </select>
+            </div>
+         )}
       </div>
    </div>
 );

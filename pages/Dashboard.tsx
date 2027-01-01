@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Users, DollarSign, CreditCard, Loader2, ShieldAlert,
-  TrendingUp, Calendar as CalendarIcon, LayoutDashboard, Weight
+  TrendingUp, Weight
 } from 'lucide-react';
 import { useFarmData } from '../context/FarmContext';
 import { AnalyticsEngine } from '../utils/AnalyticsEngine';
@@ -53,9 +53,10 @@ function matchesPeriodFilter(ms: number, periodFilter: string): boolean {
 
 const Dashboard: React.FC = () => {
   const {
-    travels, employees, debts, lands, groups, plates, destinations, drivers, expenses,
+    farms, activeFarmId, travels, employees, debts, lands, groups, plates, destinations, drivers, expenses,
     isLoading, permissions
   } = useFarmData();
+  const activeFarmName = farms.find(f => f.id === activeFarmId)?.name;
 
   // --- Modal & Tab State ---
   const [viewingTravel, setViewingTravel] = useState<Travel | null>(null);
@@ -182,6 +183,10 @@ const Dashboard: React.FC = () => {
         periodFilter={periodFilter}
         onPeriodChange={setPeriodFilter}
         availableYears={availableYears}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        activeFarmName={activeFarmName}
+        tripCount={filteredTravels.length}
       />
 
       {!permissions.canEdit && (
@@ -193,30 +198,6 @@ const Dashboard: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* Segmented Tabs */}
-      <div className="bg-sage-100/70 p-1 rounded-xl border border-sage-200/50 inline-flex">
-        <button
-          onClick={() => setActiveTab('overview')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${activeTab === 'overview'
-              ? 'bg-white text-sage-900 shadow-sm'
-              : 'text-sage-500 hover:text-sage-800'
-            }`}
-        >
-          <LayoutDashboard size={15} />
-          Overview
-        </button>
-        <button
-          onClick={() => setActiveTab('calendar')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all ${activeTab === 'calendar'
-              ? 'bg-white text-sage-900 shadow-sm'
-              : 'text-sage-500 hover:text-sage-800'
-            }`}
-        >
-          <CalendarIcon size={15} />
-          Calendar
-        </button>
-      </div>
 
       {activeTab === 'calendar' ? (
         <div className="min-h-[680px]">
