@@ -21,6 +21,7 @@ import {
   DailyTonnageChart
 } from '../features/dashboard/DashboardWidgets';
 import CalendarPage from './Calendar';
+import LandWorldTab from '../components/dashboard/LandWorldTab';
 
 function getTravelDateMs(t: Travel): number {
   const nameTime = new Date(t.name).getTime();
@@ -61,7 +62,7 @@ const Dashboard: React.FC = () => {
   // --- Modal & Tab State ---
   const [viewingTravel, setViewingTravel] = useState<Travel | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'overview' | 'calendar'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'calendar' | 'land'>('overview');
   const [periodFilter, setPeriodFilter] = useState<string>('all');
 
   // Extract distinct years from travels for the Year filter
@@ -203,6 +204,8 @@ const Dashboard: React.FC = () => {
         <div className="min-h-[680px]">
           <CalendarPage />
         </div>
+      ) : activeTab === 'land' ? (
+        <LandWorldTab travels={filteredTravels} onSelectTravel={handleViewTravel} />
       ) : (
         <div className="space-y-5">
           {/* 1. Hero KPI Strip */}
