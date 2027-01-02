@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
    Filter, FileText, ChevronLeft, ChevronRight,
-   AlertCircle, CheckCircle, Search, LayoutDashboard, Calendar as CalendarIcon, Sprout, MapPin
+   AlertCircle, CheckCircle, Search, LayoutDashboard, Calendar as CalendarIcon, Sprout, MapPin, Workflow
 } from 'lucide-react';
 import {
    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -14,8 +14,8 @@ interface WelcomeSectionProps {
    periodFilter: string;
    onPeriodChange: (period: string) => void;
    availableYears: string[];
-   activeTab: 'overview' | 'calendar' | 'land';
-   onTabChange: (tab: 'overview' | 'calendar' | 'land') => void;
+   activeTab: 'overview' | 'calendar' | 'land' | 'workflow';
+   onTabChange: (tab: 'overview' | 'calendar' | 'land' | 'workflow') => void;
    activeFarmName?: string;
    tripCount?: number;
 }
@@ -136,10 +136,22 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
                <MapPin size={14} />
                Land
             </button>
+            <button
+               type="button"
+               onClick={() => onTabChange('workflow')}
+               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeTab === 'workflow'
+                     ? 'bg-white text-sage-900 shadow-xs'
+                     : 'text-sage-600 hover:text-sage-900'
+               }`}
+            >
+               <Workflow size={14} />
+               System Workflow
+            </button>
          </div>
 
          {/* Period Filter */}
-         {activeTab !== 'calendar' && (
+         {(activeTab === 'overview' || activeTab === 'land') && (
             <div className="inline-flex items-center gap-2 bg-white border border-sage-300/70 rounded-xl px-3 py-1.5 shadow-2xs">
                <Filter size={13} className="text-sage-500" />
                <select
